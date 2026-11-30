@@ -44,7 +44,7 @@ jobs:
         id: pr-reviewer-token
         uses: actions/create-github-app-token@v3
         with:
-          client-id: ${{ vars.PR_REVIEWER_CLIENT_ID }}
+          client-id: ${{ secrets.PR_REVIEWER_CLIENT_ID }}
           private-key: ${{ secrets.PR_REVIEWER_APP_PRIVATE_KEY }}
           owner: blanketops
           repositories: ${{ github.event.repository.name }}
@@ -54,6 +54,6 @@ jobs:
           GH_TOKEN: ${{ steps.pr-reviewer-token.outputs.token }}
           PR: ${{ github.event.pull_request.number }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
-          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
         run: pr-reviewer review -pr "${PR}"
