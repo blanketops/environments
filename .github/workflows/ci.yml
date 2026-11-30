@@ -311,8 +311,8 @@ jobs:
 
       - name: Test
         timeout-minutes: 15
-        run: go test -mod=vendor ./... \
-          -skip 'TestKustomizeStrategyProvider_Teardown_RemovesCommittedManifests|TestSecretStoreReconciler_Reconcile_UnimplementedProvidersError|TestResolveEnvironment_ContractSecretStoreNonVaultProviderNoVaultRequired'
+        run: go test -mod=vendor ./... 
+        #\  # -skip 'TestKustomizeStrategyProvider_Teardown_RemovesCommittedManifests|TestSecretStoreReconciler_Reconcile_UnimplementedProvidersError|TestResolveEnvironment_ContractSecretStoreNonVaultProviderNoVaultRequired'
 
       - name: Summary
         if: always()
