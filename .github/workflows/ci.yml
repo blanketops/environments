@@ -25,6 +25,9 @@
 #                        schedule, or manual dispatch.
 #   7. vendor-cleanup  — prunes old vendor-snapshot GHCR images past the 10
 #                        most recent. Runs weekly, or manual dispatch.
+#
+# Go is installed once per self-hosted runner to /usr/local/go and reused
+# across workflow runs — no actions/setup-go downloads on subsequent runs.
 # =============================================================================
 
 name: CI
@@ -140,12 +143,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: true
-          cache-dependency-path: go.sum
+      - name: Ensure Go installed
+        run: |
+          GO_VERSION=$(grep '^go ' go.mod | awk '{print $2}')
+          if [ ! -x "/usr/local/go/bin/go" ] || ! /usr/local/go/bin/go version | grep -q "go${GO_VERSION}"; then
+            echo "Installing Go $GO_VERSION"
+            cd /tmp
+            curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o go.tar.gz
+            sudo rm -rf /usr/local/go
+            sudo tar -C /usr/local -xzf go.tar.gz
+          fi
+          echo "/usr/local/go/bin" >> $GITHUB_PATH
+          go version
 
       - name: Build
         run: go build ./...
@@ -214,13 +223,19 @@ jobs:
             echo "hit=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Install Go
+      - name: Ensure Go installed
         if: steps.check.outputs.hit == 'false'
-        uses: actions/setup-go@v7
-        with:
-          go-version: ${{ steps.goversion.outputs.full }}
-          cache: true
-          cache-dependency-path: go.sum
+        run: |
+          GO_VERSION=${{ steps.goversion.outputs.full }}
+          if [ ! -x "/usr/local/go/bin/go" ] || ! /usr/local/go/bin/go version | grep -q "go${GO_VERSION}"; then
+            echo "Installing Go $GO_VERSION"
+            cd /tmp
+            curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o go.tar.gz
+            sudo rm -rf /usr/local/go
+            sudo tar -C /usr/local -xzf go.tar.gz
+          fi
+          echo "/usr/local/go/bin" >> $GITHUB_PATH
+          go version
 
       - name: Vendor dependencies
         if: steps.check.outputs.hit == 'false'
@@ -257,12 +272,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: true
-          cache-dependency-path: go.sum
+      - name: Ensure Go installed
+        run: |
+          GO_VERSION=$(grep '^go ' go.mod | awk '{print $2}')
+          if [ ! -x "/usr/local/go/bin/go" ] || ! /usr/local/go/bin/go version | grep -q "go${GO_VERSION}"; then
+            echo "Installing Go $GO_VERSION"
+            cd /tmp
+            curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o go.tar.gz
+            sudo rm -rf /usr/local/go
+            sudo tar -C /usr/local -xzf go.tar.gz
+          fi
+          echo "/usr/local/go/bin" >> $GITHUB_PATH
+          go version
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
@@ -341,7 +362,7 @@ jobs:
 
   # ───────────────────────────────────────────────────────────────────────────
   # Job 4: Coverage
-  # Runs full coverage with proper Go module caching (actions/setup-go@v7).
+  # Runs full coverage with pre-installed Go (self-hosted runner cache).
   # Uses default covermode (set) for speed; atomic only if needed.
   # Timeout prevents hangs.
   # ───────────────────────────────────────────────────────────────────────────
@@ -364,12 +385,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Go (with module cache)
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: true
-          cache-dependency-path: go.sum
+      - name: Ensure Go installed
+        run: |
+          GO_VERSION=$(grep '^go ' go.mod | awk '{print $2}')
+          if [ ! -x "/usr/local/go/bin/go" ] || ! /usr/local/go/bin/go version | grep -q "go${GO_VERSION}"; then
+            echo "Installing Go $GO_VERSION"
+            cd /tmp
+            curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o go.tar.gz
+            sudo rm -rf /usr/local/go
+            sudo tar -C /usr/local -xzf go.tar.gz
+          fi
+          echo "/usr/local/go/bin" >> $GITHUB_PATH
+          go version
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
@@ -457,7 +484,7 @@ jobs:
         continue-on-error: true
         uses: actions/create-github-app-token@v3
         with:
-          client-id: ${{ vars.DEVELOPER_CLIENT_ID }}
+          client-id: ${{ secrets.DEVELOPER_CLIENT_ID }}
           private-key: ${{ secrets.DEVELOPER_APP_PRIVATE_KEY }}
           owner: blanketops
           repositories: environments
@@ -506,7 +533,7 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@v3
         with:
-          client-id: ${{ vars.APP_CLIENT_ID }}
+          client-id: ${{ secrets.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_ID_PRIVATE_KEY }}
           owner: blanketops
           repositories: environments
@@ -517,14 +544,16 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
 
-      - name: Install Go manually (bypass runner tool cache permission issue)
+      - name: Ensure Go installed
         run: |
           GO_VERSION=$(grep '^go ' go.mod | awk '{print $2}')
-          echo "Installing Go $GO_VERSION"
-          cd /tmp
-          curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o go.tar.gz
-          sudo rm -rf /usr/local/go
-          sudo tar -C /usr/local -xzf go.tar.gz
+          if [ ! -x "/usr/local/go/bin/go" ] || ! /usr/local/go/bin/go version | grep -q "go${GO_VERSION}"; then
+            echo "Installing Go $GO_VERSION"
+            cd /tmp
+            curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o go.tar.gz
+            sudo rm -rf /usr/local/go
+            sudo tar -C /usr/local -xzf go.tar.gz
+          fi
           echo "/usr/local/go/bin" >> $GITHUB_PATH
           go version
 
@@ -594,12 +623,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: true
-          cache-dependency-path: go.sum
+      - name: Ensure Go installed
+        run: |
+          GO_VERSION=$(grep '^go ' go.mod | awk '{print $2}')
+          if [ ! -x "/usr/local/go/bin/go" ] || ! /usr/local/go/bin/go version | grep -q "go${GO_VERSION}"; then
+            echo "Installing Go $GO_VERSION"
+            cd /tmp
+            curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o go.tar.gz
+            sudo rm -rf /usr/local/go
+            sudo tar -C /usr/local -xzf go.tar.gz
+          fi
+          echo "/usr/local/go/bin" >> $GITHUB_PATH
+          go version
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
