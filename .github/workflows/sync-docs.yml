@@ -78,13 +78,12 @@ jobs:
             echo "::notice::sync-docs is a stub: ANTHROPIC_API_KEY is not set, nothing was run."
           fi
 
-      - name: Generate GitHub App token
-        if: steps.config.outputs.configured == 'true'
-        id: app-token
+      - name: Generate Developer App token
+        id: app
         uses: actions/create-github-app-token@v3
         with:
-          client-id: ${{ vars.APP_CLIENT_ID }}
-          private-key: ${{ secrets.APP_ID_PRIVATE_KEY }}
+          client-id: ${{ secrets.DEVELOPER_CLIENT_ID }}
+          private-key: ${{ secrets.DEVELOPER_APP_PRIVATE_KEY }}
           owner: blanketops
           repositories: environments,environments-contract,environments-install,environments-docs
 
