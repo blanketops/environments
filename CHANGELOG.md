@@ -1,9 +1,19 @@
+## [0.9.9] - 2026-12-01
+
+### ⚙️ Miscellaneous Tasks
+
+- Sync develop with main after release/v0.9.8
+
+### 💼 Other
+
+- Merge release/v0.9.9 into main
 ## [0.9.8] - 2026-12-01
 
 ### ⚙️ Miscellaneous Tasks
 
 - Sync develop with main after release/v0.9.7
 - *(mod)* Update go sum
+- *(release)* Update changelog for v0.9.8 (#670)
 
 ### 💼 Other
 
