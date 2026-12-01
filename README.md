@@ -27,8 +27,6 @@ The result is a delivery model that is:
 - **Governed** — domain boundaries are enforced structurally, not by convention.
 - **Composable** — primitives chain together without tight coupling.
 
-This is not a pipeline runner. It is a reconciliation engine. The difference matters at scale.
-
 ---
 
 ## About BlanketOps Environments
@@ -107,7 +105,7 @@ The goal is to reduce delivery entropy through structured reconciliation.
 
 | | |
 |---|---|
-| **Current Version** | `v0.8.8` |
+| **Current Version** | `v1.0.0` |
 | **API Status** | Evolving — breaking changes possible before `v1.0.0` |
 | **Intended Use** | Integration with BlanketOps Environments controllers |
 | **Versioning** | Semantic Versioning — `v1.0.0` will signal a stable public contract |
