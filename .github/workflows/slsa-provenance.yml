@@ -1,52 +1,37 @@
 # ===================================================================================
-# slsa-provenance.yml — SLSA level-3 provenance for the docs bundle
+# slsa-provenance.yml — build provenance for the docs bundle
 #
-# Generates SLSA level-3 build provenance (slsa-framework/slsa-github-generator)
-# for the one artifact this repo actually builds: the gomarkdoc docs bundle
-# (docs-{version}.tar.gz). This repo has no cmd/ of its own — the CRD/install
-# manifests and CLI binaries attached to a release come from
-# BlanketOps/environments-install and BlanketOps/environments-cli
-# respectively (bundled by release-assets.yml), so provenance for those is
-# each of those repos' own responsibility, not something this workflow
-# should claim to attest.
+# Attests the one artifact this repo builds: the gomarkdoc docs bundle
+# (docs-{version}.tar.gz). CRD/install manifests and CLI binaries come from
+# BlanketOps/environments-install and BlanketOps/environments-cli, which attest
+# their own artifacts.
 #
-# The `build` job rebuilds the docs bundle independently, in its own job, so
-# the hash it feeds to the provenance generator is guaranteed to match
-# exactly what it built (no cross-workflow reproducibility assumption). It
-# does not re-upload docs-{version}.tar.gz itself — release-assets.yml's
-# `docs` job remains the sole owner of that upload. Only the provenance
-# attestation (*.intoto.jsonl) is uploaded here, by the reusable workflow.
+# Uses GitHub artifact attestations (actions/attest-build-provenance), which
+# runs on self-hosted runners: SLSA provenance, signed keylessly via Sigstore
+# using this workflow's OIDC identity. The slsa-github-generator reusable
+# workflow needs GitHub-hosted runners, which are unavailable while the org's
+# hosted-runner billing is locked.
 #
-# This is a Signed-Releases (OpenSSF Scorecard) fix — that check scans
-# release assets for exactly this kind of file.
+# The signed Sigstore bundle is uploaded to the release as
+# docs-{version}.tar.gz.sigstore.json so the OpenSSF Scorecard Signed-Releases
+# check can find it. release-assets.yml's `docs` job still owns the upload of
+# docs-{version}.tar.gz itself.
 #
-# Fixed version pin: v2.1.0 is the actual latest upstream tag as of writing
-# (verified against the slsa-github-generator repo directly) — the version
-# pinned in GitHub's own starter template for this workflow (v1.4.0) is
-# stale, do not copy it from there again.
+# Verify:  gh attestation verify docs-vX.Y.Z.tar.gz -R blanketops/environments
 #
-# PAUSED (2026-10-10): the generator's reusable workflow only runs on
-# GitHub-hosted runners, and the organization cannot start those at the
-# moment ("account is locked due to a billing issue"). It failed on every
-# release, so the release trigger is removed and the workflow only runs when
-# started by hand. No release since v0.8.5 has provenance. When hosted runners
-# work again, put the `release: types: [created]` trigger back, and restore
-# the provenance line in SECURITY.md, README.md and ROADMAP.md.
-#
-# Generates SLSA build provenance locally on self-hosted runners using direct
-# binary tooling, bypassing GitHub-hosted runner billing constraints while
-# preserving structural integrity for the gomarkdoc docs bundle (docs-{version}.tar.gz).
-# ========================================================================================
+# Manual trigger only for now. To attest every release automatically, add:
+#   release:
+#     types: [published]
+# ===================================================================================
 
-name: SLSA Local Generator
+name: SLSA Provenance
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to attribute (e.g. v0.8.6)'
-        required: false
-        default: 'v0.8.6'
+        description: 'Release tag to attest (e.g. v0.9.6)'
+        required: true
 
 env:
   GO_VERSION_FILE: go.mod
@@ -57,6 +42,9 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ github.event.inputs.tag || github.event.release.tag_name }}
     steps:
       - name: Generate Developer App token
         id: app
@@ -69,6 +57,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ env.VERSION }}
 
       - name: Setup Go
         uses: actions/setup-go@v7
@@ -82,63 +72,53 @@ jobs:
       - name: Build docs artifact
         run: |
           mkdir -p .release-docs
-          gomarkdoc --output .release-docs/cache.md             ./cache/...                 || true
-          gomarkdoc --output .release-docs/core.md              ./core/...                  || true
-          gomarkdoc --output .release-docs/pkg-build.md         ./pkg/apis/build/...          || true
-          gomarkdoc --output .release-docs/pkg-deployment.md    ./pkg/apis/deployment/...     || true
-          gomarkdoc --output .release-docs/pkg-domain.md        ./pkg/apis/domain/...         || true
-          gomarkdoc --output .release-docs/pkg-environment.md   ./pkg/apis/environment/...    || true
-          gomarkdoc --output .release-docs/pkg-route.md         ./pkg/apis/route/...          || true
-          gomarkdoc --output .release-docs/pkg-packages.md      ./pkg/apis/packages/...       || true
-          gomarkdoc --output .release-docs/pkg-gitrepository.md ./pkg/apis/gitrepository/...  || true
-          gomarkdoc --output .release-docs/pkg-githubevent.md   ./pkg/apis/githubevent/...    || true
-          gomarkdoc --output .release-docs/pkg-utils.md         ./pkg/utils/...               || true
-          gomarkdoc --output .release-docs/pkg-secrets.md       ./pkg/secrets/...             || true
-          gomarkdoc --output .release-docs/pkg-intent.md        ./pkg/intent/...              || true
-          gomarkdoc --output .release-docs/pkg-resolution.md    ./resolution/...              || true
-
-          VERSION="${{ github.event.inputs.tag || github.event.release.tag_name || github.ref_name }}"
+          gomarkdoc --output .release-docs/cache.md             ./cache/...                  || true
+          gomarkdoc --output .release-docs/core.md              ./core/...                   || true
+          gomarkdoc --output .release-docs/pkg-build.md         ./pkg/apis/build/...         || true
+          gomarkdoc --output .release-docs/pkg-deployment.md    ./pkg/apis/deployment/...    || true
+          gomarkdoc --output .release-docs/pkg-domain.md        ./pkg/apis/domain/...        || true
+          gomarkdoc --output .release-docs/pkg-environment.md   ./pkg/apis/environment/...   || true
+          gomarkdoc --output .release-docs/pkg-route.md         ./pkg/apis/route/...         || true
+          gomarkdoc --output .release-docs/pkg-packages.md      ./pkg/apis/packages/...      || true
+          gomarkdoc --output .release-docs/pkg-gitrepository.md ./pkg/apis/gitrepository/... || true
+          gomarkdoc --output .release-docs/pkg-githubevent.md   ./pkg/apis/githubevent/...   || true
+          gomarkdoc --output .release-docs/pkg-utils.md         ./pkg/utils/...              || true
+          gomarkdoc --output .release-docs/pkg-secrets.md       ./pkg/secrets/...            || true
+          gomarkdoc --output .release-docs/pkg-intent.md        ./pkg/intent/...             || true
+          gomarkdoc --output .release-docs/pkg-resolution.md    ./resolution/...             || true
           tar -czf "docs-${VERSION}.tar.gz" -C .release-docs .
 
-      - name: Generate Local Provenance Attestation
-        run: |
-          VERSION="${{ github.event.inputs.tag || github.event.release.tag_name || github.ref_name }}"
-          
-          # Ensure local generation tool is available on runner or download binary
-          if ! command -v slsa-gen-gopath &> /dev/null; then
-            echo "Installing SLSA generator utility..."
-            go install github.com/slsa-framework/slsa-github-generator/cli/slsa-generator@v2.1.0
-          fi
+      - name: Attest build provenance
+        id: attest
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: docs-${{ env.VERSION }}.tar.gz
 
-          echo "Generating provenance for docs-${VERSION}.tar.gz..."
-          slsa-generator generate \
-            --subject "docs-${VERSION}.tar.gz" \
-            --output "docs-${VERSION}.tar.gz.intoto.jsonl"
-          
-          echo "Provenance generated successfully."
-
-      - name: Attach Provenance to Release
-        run: |
-          VERSION="${{ github.event.inputs.tag || github.event.release.tag_name || github.ref_name }}"
-          
-          # If running against an existing release or pushing assets via GitHub CLI
-          if gh release view "${VERSION}" &>/dev/null; then
-            gh release upload "${VERSION}" "docs-${VERSION}.tar.gz.intoto.jsonl" --clobber
-            echo "Uploaded provenance asset to GitHub Release ${VERSION}."
-          else
-            echo "Release ${VERSION} not found; provenance stored as workflow artifact."
-          fi
-
-      - name: Upload local provenance artifact to GitHub Release
+      - name: Upload signed provenance bundle to release
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
-          VERSION="${{ steps.version.outputs.tag }}"
-          
-          # Upload all generated in-toto provenance files directly to the release
-          for prov in docs-*.tar.gz.intoto.jsonl; do
-            if [ -f "$prov" ]; then
-              echo "Attaching provenance $prov to release $VERSION..."
-              gh release upload "$VERSION" "$prov" --repo "${{ github.repository }}" --clobber
-            fi
-          done
+          if ! gh release view "${VERSION}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "::warning::Release ${VERSION} not found; attestation is stored on GitHub but not attached as an asset."
+            exit 0
+          fi
+          cp "${BUNDLE}" "docs-${VERSION}.tar.gz.sigstore.json"
+          gh release upload "${VERSION}" "docs-${VERSION}.tar.gz.sigstore.json" \
+            --repo "${{ github.repository }}" --clobber
+          echo "Attached docs-${VERSION}.tar.gz.sigstore.json to ${VERSION}."
+
+      - name: Summary
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          # 🔏 Docs Provenance
+          **Tag:** \`${VERSION}\`
+          **Subject:** \`docs-${VERSION}.tar.gz\`
+          **Status:** ${{ job.status == 'success' && '✅ Attested' || '❌ Failed' }}
+
+          Verify with:
+          \`\`\`
+          gh attestation verify docs-${VERSION}.tar.gz -R ${{ github.repository }}
+          \`\`\`
+          EOF
