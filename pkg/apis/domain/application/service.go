@@ -45,9 +45,10 @@ import (
 	"fmt"
 	"time"
 
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
 	"github.com/blanketops/environments/pkg/apis/domain/domain"
 	domainResolution "github.com/blanketops/environments/resolution/domain/resolve"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // DomainService orchestrates the domain reconciliation pipeline.

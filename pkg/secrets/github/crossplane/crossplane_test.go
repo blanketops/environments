@@ -19,10 +19,11 @@ import (
 	"context"
 	"testing"
 
-	testutil "github.com/blanketops/environments/pkg/secrets/internal/testutil"
 	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	testutil "github.com/blanketops/environments/pkg/secrets/internal/testutil"
 )
 
 func TestGitHubProviderSecretReconciler_Reconcile_Creates(t *testing.T) {

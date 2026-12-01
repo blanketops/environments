@@ -31,11 +31,12 @@ import (
 	"context"
 	"fmt"
 
-	environmentresolve "github.com/blanketops/environments/resolution/environment/resolve"
 	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+
+	environmentresolve "github.com/blanketops/environments/resolution/environment/resolve"
 )
 
 // SecretStoreReconciler converges the ESO ClusterSecretStore/SecretStore

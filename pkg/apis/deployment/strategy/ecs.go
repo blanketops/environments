@@ -21,10 +21,11 @@ package strategy
 import (
 	"context"
 
-	intent "github.com/blanketops/environments/pkg/intent/deployment"
-	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
 	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	intent "github.com/blanketops/environments/pkg/intent/deployment"
+	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
 )
 
 // ECSReconciler is a placeholder for the ECS runtime backend — not yet

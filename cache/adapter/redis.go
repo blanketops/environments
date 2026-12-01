@@ -24,8 +24,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/blanketops/environments/core/cache"
 	goredis "github.com/redis/go-redis/v9"
+
+	"github.com/blanketops/environments/core/cache"
 )
 
 const scanCount = 100
@@ -77,7 +78,7 @@ func (c *RedisCache) Del(ctx context.Context, key string) error {
 }
 
 func (c *RedisCache) DelPrefix(ctx context.Context, prefix string) error {
-	iter := c.client.Scan(ctx, 0, prefix+"*", 100).Iterator()
+	iter := c.client.Scan(ctx, 0, prefix+"*", scanCount).Iterator()
 	for iter.Next(ctx) {
 		if err := c.client.Del(ctx, iter.Val()).Err(); err != nil {
 			return err

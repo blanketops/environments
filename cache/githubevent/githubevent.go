@@ -26,10 +26,11 @@ package githubevent
 import (
 	"context"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 // GitHubEventCache provides domain-specific, field-level caching for GitHubEvent resources.

@@ -19,10 +19,11 @@ import (
 	"context"
 	"testing"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	"github.com/blanketops/environments/cache/internal/testutil"
 	"github.com/blanketops/environments/core/cache"
 	domainResolution "github.com/blanketops/environments/resolution/domain/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 func newTestDomainCache(t *testing.T) *DomainCache {

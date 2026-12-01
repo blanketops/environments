@@ -54,14 +54,15 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/blanketops/environments/pkg/apis/route/domain"
-	routeResolution "github.com/blanketops/environments/resolution/route/resolve"
 	"github.com/go-logr/logr"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	duckv1 "knative.dev/pkg/apis/duck/v1"
 	knservingv1beta1 "knative.dev/serving/pkg/apis/serving/v1beta1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+
+	"github.com/blanketops/environments/pkg/apis/route/domain"
+	routeResolution "github.com/blanketops/environments/resolution/route/resolve"
 )
 
 // KnativeProvider implements Provider for the Knative serving runtime.

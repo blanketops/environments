@@ -23,17 +23,18 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-logr/logr"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	serviceunitCache "github.com/blanketops/environments/cache/serviceunit"
 	corecache "github.com/blanketops/environments/core/cache"
 	"github.com/blanketops/environments/pkg/apis/serviceunit/domain"
 	serviceunitResolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
-	"github.com/go-logr/logr"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
 
 // fakeExternalCache is a minimal in-memory core/cache.ExternalCache. Not

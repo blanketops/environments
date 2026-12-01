@@ -19,8 +19,9 @@ import (
 	"strings"
 	"testing"
 
-	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 )
 
 func evWithContract(raw string) *eventsv1alpha1.GitHubEvent {

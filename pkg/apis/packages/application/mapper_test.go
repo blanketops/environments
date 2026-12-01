@@ -21,16 +21,17 @@ import (
 	"errors"
 	"testing"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/packages/domain"
-	pkgintent "github.com/blanketops/environments/pkg/intent/package"
-	pkgResolution "github.com/blanketops/environments/resolution/packages/resolve"
 	"github.com/go-logr/logr"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/packages/domain"
+	pkgintent "github.com/blanketops/environments/pkg/intent/package"
+	pkgResolution "github.com/blanketops/environments/resolution/packages/resolve"
 )
 
 func TestMapResolvedToDomain_NilStateRepository_DefaultsToPlainYAML(t *testing.T) {

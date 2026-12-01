@@ -20,13 +20,14 @@ import (
 	"encoding/json"
 	"testing"
 
-	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/build/domain"
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/build/domain"
 )
 
 func newStatusTestScheme(t *testing.T) *runtime.Scheme {

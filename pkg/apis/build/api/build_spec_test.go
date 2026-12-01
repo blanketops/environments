@@ -20,15 +20,16 @@ import (
 	"errors"
 	"testing"
 
-	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/build/domain"
-	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 	"github.com/go-logr/logr"
 	shipwrightv1alpha1 "github.com/shipwright-io/build/pkg/apis/build/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
+
+	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/build/domain"
+	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 )
 
 type createBuildSpecFunc func(domain.BuildSpec, *buildResolution.ResolvedBuild) (*shipwrightv1alpha1.Build, error)

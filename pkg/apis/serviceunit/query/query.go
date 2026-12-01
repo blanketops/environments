@@ -27,13 +27,14 @@ import (
 	"errors"
 	"fmt"
 
+	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
 	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	builddomain "github.com/blanketops/environments/pkg/apis/build/domain"
 	buildresolution "github.com/blanketops/environments/resolution/build/resolve"
 	serviceunitresolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
-	"k8s.io/apimachinery/pkg/types"
-	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 // BuildKey is the Build a resolved ServiceUnit takes its image from. The

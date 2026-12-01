@@ -30,10 +30,6 @@ import (
 	"strings"
 	"time"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/deployment/render/builders"
-	"github.com/blanketops/environments/pkg/gitops"
-	intent "github.com/blanketops/environments/pkg/intent/deployment"
 	kustomizev1 "github.com/fluxcd/kustomize-controller/api/v1"
 	fluxmeta "github.com/fluxcd/pkg/apis/meta"
 	sourcev1 "github.com/fluxcd/source-controller/api/v1"
@@ -46,6 +42,11 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/serializer/json"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/deployment/render/builders"
+	"github.com/blanketops/environments/pkg/gitops"
+	intent "github.com/blanketops/environments/pkg/intent/deployment"
 )
 
 const fieldManager = "blanketops-kustomize-provider"

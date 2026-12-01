@@ -27,9 +27,10 @@ import (
 	"context"
 	"time"
 
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
 	"github.com/blanketops/environments/pkg/apis/githubevent/domain"
 	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // GitHubEventService orchestrates GitHubEvent reconciliation.

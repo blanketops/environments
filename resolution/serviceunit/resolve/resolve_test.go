@@ -18,9 +18,10 @@ package resolve
 import (
 	"testing"
 
+	"k8s.io/apimachinery/pkg/runtime"
+
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
-	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func newServiceUnit(t *testing.T, name string, contract string) *environmentv1alpha1.ServiceUnit {

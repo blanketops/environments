@@ -26,9 +26,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/blanketops/environments/pkg/apis/deployment/domain"
-	intent "github.com/blanketops/environments/pkg/intent/deployment"
-	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
 	"github.com/go-logr/logr"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -40,6 +37,10 @@ import (
 	"k8s.io/client-go/tools/events"
 	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/blanketops/environments/pkg/apis/deployment/domain"
+	intent "github.com/blanketops/environments/pkg/intent/deployment"
+	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
 )
 
 // K8SProvider applies and tears down the Kubernetes Deployment and Service

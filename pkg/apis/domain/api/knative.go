@@ -47,8 +47,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/blanketops/environments/pkg/apis/domain/domain"
-	domainResolution "github.com/blanketops/environments/resolution/domain/resolve"
 	cmacme "github.com/cert-manager/cert-manager/pkg/apis/acme/v1"
 	certmanagerv1 "github.com/cert-manager/cert-manager/pkg/apis/certmanager/v1"
 	cmmeta "github.com/cert-manager/cert-manager/pkg/apis/meta/v1"
@@ -58,6 +56,9 @@ import (
 	knnetworkingv1alpha1 "knative.dev/networking/pkg/apis/networking/v1alpha1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+
+	"github.com/blanketops/environments/pkg/apis/domain/domain"
+	domainResolution "github.com/blanketops/environments/resolution/domain/resolve"
 )
 
 // ACMEConfig holds HTTP01 ACME issuer settings injected at construction time
@@ -303,4 +304,3 @@ func sanitizeHost(host string) string {
 }
 
 //go:fix inline
-func stringPtr(s string) *string { return new(s) }

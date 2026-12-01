@@ -31,10 +31,11 @@ import (
 	"errors"
 	"fmt"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	environmentResolution "github.com/blanketops/environments/resolution/environment/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 // EnvironmentCache provides domain-specific, field-level caching for Environment resources.

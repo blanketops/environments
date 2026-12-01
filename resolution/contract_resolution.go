@@ -27,13 +27,14 @@ import (
 	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 
 	// networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
 	build "github.com/blanketops/environments/resolution/build/adapter"
 	deployment "github.com/blanketops/environments/resolution/deployment/adapter"
 	gitHubEvent "github.com/blanketops/environments/resolution/githubevent/adapter"
 	gitRepository "github.com/blanketops/environments/resolution/gitrepository/adapter"
 	packages "github.com/blanketops/environments/resolution/packages/adapter"
 	serviceunit "github.com/blanketops/environments/resolution/serviceunit/adapter"
-	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 // Adapter dispatches resolution for any supported CR type to that type's

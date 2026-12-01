@@ -21,9 +21,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/go-logr/logr"
+
 	"github.com/blanketops/environments/pkg/apis/deployment/api"
 	intent "github.com/blanketops/environments/pkg/intent/deployment"
-	"github.com/go-logr/logr"
 )
 
 // capturingSink records every Info() message so the test can prove which

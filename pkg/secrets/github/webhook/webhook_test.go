@@ -19,12 +19,13 @@ import (
 	"context"
 	"testing"
 
-	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
-	"github.com/blanketops/environments/pkg/secrets/internal/testutil"
-	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
+	"github.com/blanketops/environments/pkg/secrets/internal/testutil"
+	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
 )
 
 func newResolvedGitHubEvent(

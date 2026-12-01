@@ -25,11 +25,12 @@ package application
 import (
 	"context"
 
-	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	retry "k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 )
 
 // StatusWriter persists Build conditions to the CR status.

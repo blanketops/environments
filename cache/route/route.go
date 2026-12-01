@@ -25,10 +25,11 @@ package route
 import (
 	"context"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	routeResolution "github.com/blanketops/environments/resolution/route/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 // RouteCache provides domain-specific, field-level caching for Route resources.

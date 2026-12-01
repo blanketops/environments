@@ -26,12 +26,13 @@ Kubernetes objects look like.
 package builders
 
 import (
-	intent "github.com/blanketops/environments/pkg/intent/deployment"
-	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
+
+	intent "github.com/blanketops/environments/pkg/intent/deployment"
+	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
 )
 
 // BuildDeployment renders su's Kubernetes Deployment object literal within

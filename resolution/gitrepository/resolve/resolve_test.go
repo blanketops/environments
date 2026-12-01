@@ -19,8 +19,9 @@ import (
 	"strings"
 	"testing"
 
-	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 )
 
 func repoWithContract(raw string) *sourcesv1alpha1.GitRepository {

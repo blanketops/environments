@@ -35,13 +35,14 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/blanketops/environments/pkg/apis/deployment/api"
-	"github.com/blanketops/environments/pkg/apis/deployment/domain"
-	intent "github.com/blanketops/environments/pkg/intent/deployment"
 	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/blanketops/environments/pkg/apis/deployment/api"
+	"github.com/blanketops/environments/pkg/apis/deployment/domain"
+	intent "github.com/blanketops/environments/pkg/intent/deployment"
 )
 
 // RuntimeProvider dispatches a DeploymentIntent's Runtime (Kubernetes,

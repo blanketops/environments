@@ -18,15 +18,16 @@ package predicates
 import (
 	"testing"
 
-	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
-	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
-	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/event"
+
+	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
+	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
+	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 )
 
 // mismatchedType is a stand-in for "the wrong concrete type" in every

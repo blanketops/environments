@@ -21,9 +21,10 @@ package cache
 import (
 	"fmt"
 
+	ctrl "sigs.k8s.io/controller-runtime"
+
 	"github.com/blanketops/environments/cache/adapter"
 	corecache "github.com/blanketops/environments/core/cache"
-	ctrl "sigs.k8s.io/controller-runtime"
 )
 
 // Backend selects which external cache implementation NewExternal

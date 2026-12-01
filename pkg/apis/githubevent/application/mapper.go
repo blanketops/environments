@@ -68,8 +68,8 @@ func (Mapper) MapResolvedToDomain(r *githubeventResolution.ResolvedGitHubEvent) 
 // validation is the resolver's responsibility. Returns empty owner when the
 // format is unexpected.
 func splitRepo(full string) (owner, name string) {
-	parts := strings.SplitN(full, "/", 2)
-	if len(parts) == 2 {
+	parts := strings.SplitN(full, "/", repoPathParts)
+	if len(parts) == repoPathParts {
 		return parts[0], parts[1]
 	}
 	return "", full

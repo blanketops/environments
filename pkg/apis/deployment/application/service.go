@@ -35,11 +35,12 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/go-logr/logr"
+
 	"github.com/blanketops/environments/pkg/apis/deployment/reconcile"
 	intent "github.com/blanketops/environments/pkg/intent/deployment"
 	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
 	serviceunitResolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
-	"github.com/go-logr/logr"
 )
 
 // DeploymentService is the single entry point that orchestrates a

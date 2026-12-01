@@ -26,10 +26,6 @@ import (
 	"fmt"
 	"strings"
 
-	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/gitrepository/domain"
-	"github.com/blanketops/environments/pkg/secrets/github/hookurl"
-	"github.com/blanketops/environments/pkg/secrets/github/webhooksecret"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -37,6 +33,11 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/events"
 	ctrlclient "sigs.k8s.io/controller-runtime/pkg/client"
+
+	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/gitrepository/domain"
+	"github.com/blanketops/environments/pkg/secrets/github/hookurl"
+	"github.com/blanketops/environments/pkg/secrets/github/webhooksecret"
 )
 
 const fieldOwner = "blanketops"
@@ -270,7 +271,6 @@ func (p *GitHubProvider) apply(ctx context.Context, obj ctrlclient.Object) error
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 //go:fix inline
-func ptr[T any](v T) *T { return new(v) }
 
 func (p *GitHubProvider) recordEvent(
 	cr *sourcesv1alpha1.GitRepository,

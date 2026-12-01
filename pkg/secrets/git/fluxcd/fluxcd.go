@@ -29,13 +29,14 @@ import (
 	"encoding/pem"
 	"fmt"
 
-	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
 	"github.com/go-logr/logr"
 	"golang.org/x/crypto/ssh"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+
+	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
 )
 
 const githubKnownHosts = "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"

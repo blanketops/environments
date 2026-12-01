@@ -29,10 +29,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	contractv1 "github.com/blanketops/environments-contract/blanketops/environments/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/build/domain"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+
+	contractv1 "github.com/blanketops/environments-contract/blanketops/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/build/domain"
 )
 
 const shortHashLen = 12
@@ -167,7 +168,7 @@ func PrintRepoTree(basePath string) error {
 // ShortHash truncates hash to its first 12 characters, or returns it
 // unchanged if it's already shorter.
 func ShortHash(hash string) string {
-	if len(hash) > 12 {
+	if len(hash) > shortHashLen {
 		return hash[:12]
 	}
 	return hash

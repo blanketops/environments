@@ -22,10 +22,6 @@ import (
 	"context"
 	"maps"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/packages/domain"
-	intent "github.com/blanketops/environments/pkg/intent/package"
-	packageResolution "github.com/blanketops/environments/resolution/packages/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -33,6 +29,11 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/packages/domain"
+	intent "github.com/blanketops/environments/pkg/intent/package"
+	packageResolution "github.com/blanketops/environments/resolution/packages/resolve"
 )
 
 // PackageServiceAccountReconciler converges the ServiceAccount a Package's

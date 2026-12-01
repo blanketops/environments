@@ -19,10 +19,11 @@ import (
 	"context"
 	"testing"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	"github.com/blanketops/environments/cache/internal/testutil"
 	"github.com/blanketops/environments/core/cache"
 	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 func newTestDeploymentCache(t *testing.T) *DeploymentCache {

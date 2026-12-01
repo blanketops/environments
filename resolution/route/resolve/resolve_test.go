@@ -19,8 +19,9 @@ import (
 	"strings"
 	"testing"
 
-	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 )
 
 func routeWithContract(raw string) *networksv1alpha1.Route {

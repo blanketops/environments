@@ -19,11 +19,12 @@ import (
 	"context"
 	"testing"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	"github.com/blanketops/environments/cache/internal/testutil"
 	"github.com/blanketops/environments/core/cache"
 	serviceunitResolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 func newTestServiceUnitCache(t *testing.T) *ServiceUnitCache {

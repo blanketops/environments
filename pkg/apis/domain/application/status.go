@@ -34,11 +34,12 @@ package application
 import (
 	"context"
 
-	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 )
 
 // StatusWriter persists Domain conditions to the CR status.

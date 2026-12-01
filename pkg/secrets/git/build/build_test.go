@@ -19,13 +19,14 @@ import (
 	"context"
 	"testing"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	"github.com/blanketops/environments/pkg/secrets/internal/testutil"
-	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/secrets/internal/testutil"
+	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 )
 
 func newResolvedBuild(name, namespace, secretName string) *buildResolution.ResolvedBuild {

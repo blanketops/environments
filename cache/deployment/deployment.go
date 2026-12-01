@@ -28,10 +28,11 @@ package deployment
 import (
 	"context"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 // DeploymentCache provides domain-specific, field-level caching for Deployment resources.

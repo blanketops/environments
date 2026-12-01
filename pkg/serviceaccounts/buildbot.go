@@ -21,7 +21,6 @@ package serviceaccounts
 import (
 	"context"
 
-	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -29,6 +28,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 )
 
 // ServiceAccountReconciler converges the ServiceAccount a Build's execution

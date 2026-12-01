@@ -28,11 +28,12 @@ package serviceunit
 import (
 	"context"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	serviceunitResolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 // ServiceUnitCache provides domain-specific, field-level caching for ServiceUnit resources.

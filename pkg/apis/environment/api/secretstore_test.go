@@ -20,14 +20,15 @@ import (
 	"strings"
 	"testing"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	environmentresolve "github.com/blanketops/environments/resolution/environment/resolve"
 	"github.com/go-logr/logr"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	environmentresolve "github.com/blanketops/environments/resolution/environment/resolve"
 )
 
 func newScheme(t *testing.T) *runtime.Scheme {

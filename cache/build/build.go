@@ -26,10 +26,11 @@ package build
 import (
 	"context"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 // BuildCache provides domain-specific, field-level caching for Build resources.

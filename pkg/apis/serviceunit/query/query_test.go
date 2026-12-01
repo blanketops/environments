@@ -22,15 +22,16 @@ import (
 	"strings"
 	"testing"
 
-	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
-	builddomain "github.com/blanketops/environments/pkg/apis/build/domain"
-	serviceunitresolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
+	builddomain "github.com/blanketops/environments/pkg/apis/build/domain"
+	serviceunitresolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
 )
 
 const pushedImage = "ghcr.io/example-org/app:main@sha256:1111111111111111111111111111111111111111111111111111111111111111"

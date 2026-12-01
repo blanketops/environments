@@ -25,13 +25,14 @@ import (
 	"context"
 	"fmt"
 
-	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+
+	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 
 // HookURLSecretKey is the key under which the webhook URL is stored in the

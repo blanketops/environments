@@ -43,9 +43,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/go-logr/logr"
+
 	command "github.com/blanketops/environments/core/command"
 	registry "github.com/blanketops/environments/core/registry"
-	"github.com/go-logr/logr"
 )
 
 const commandQueueSize = 1024
@@ -97,7 +98,7 @@ type Engine struct {
 func NewEngine(registry *registry.Registry, logger logr.Logger) *Engine {
 	return &Engine{
 		registry:   registry,
-		queue:      make(chan command.Command, 1024),
+		queue:      make(chan command.Command, commandQueueSize),
 		workers:    0,
 		workerStop: make(chan struct{}),
 		logger:     logger.WithName("core.Engine"),

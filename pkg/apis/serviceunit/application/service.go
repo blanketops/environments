@@ -42,11 +42,12 @@ import (
 	"fmt"
 	"time"
 
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+
 	serviceunitCache "github.com/blanketops/environments/cache/serviceunit"
 	"github.com/blanketops/environments/pkg/apis/serviceunit/domain"
 	serviceunitResolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 // ServiceUnitService orchestrates the ServiceUnit reconciliation pipeline.

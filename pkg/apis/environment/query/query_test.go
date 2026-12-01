@@ -17,10 +17,11 @@ import (
 	"context"
 	"testing"
 
-	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	environmentapi "github.com/blanketops/environments/pkg/apis/environment/api"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	environmentapi "github.com/blanketops/environments/pkg/apis/environment/api"
 )
 
 const vaultContract = `{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`

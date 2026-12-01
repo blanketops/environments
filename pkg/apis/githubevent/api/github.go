@@ -27,8 +27,6 @@ import (
 	"fmt"
 
 	argoeventsv1alpha1 "github.com/argoproj/argo-events/pkg/apis/events/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/githubevent/domain"
-	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
@@ -37,6 +35,9 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/blanketops/environments/pkg/apis/githubevent/domain"
+	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
 )
 
 const argoEventsNamespace = "argo-events"
@@ -432,7 +433,7 @@ func (p *GitHubProvider) Teardown(
 	)
 
 	err := p.Client.Delete(ctx, sensor, &client.DeleteOptions{
-		PropagationPolicy: ptrTo(metav1.DeletePropagationBackground),
+		PropagationPolicy: new(metav1.DeletePropagationBackground),
 	})
 	if err != nil && !apierrors.IsNotFound(err) {
 		p.Log.Error(err, "provider.teardown: failed deleting sensor", "sensor", sensorName)
@@ -444,9 +445,4 @@ func (p *GitHubProvider) Teardown(
 	}
 
 	return nil
-}
-
-//go:fix inline
-func ptrTo[T any](v T) *T {
-	return new(v)
 }

@@ -20,13 +20,14 @@ import (
 	"strings"
 	"testing"
 
-	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
-	testutil "github.com/blanketops/environments/pkg/secrets/internal/testutil"
-	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
+	testutil "github.com/blanketops/environments/pkg/secrets/internal/testutil"
+	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 
 func newResolvedGitRepository(

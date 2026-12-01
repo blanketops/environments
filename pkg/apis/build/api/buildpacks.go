@@ -29,10 +29,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/blanketops/environments/pkg/apis/build/domain"
-	"github.com/blanketops/environments/pkg/utils"
-	buildContract "github.com/blanketops/environments/resolution/build/contract"
-	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 	"github.com/go-logr/logr"
 	shipwrightv1alpha1 "github.com/shipwright-io/build/pkg/apis/build/v1alpha1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -40,6 +36,11 @@ import (
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+
+	"github.com/blanketops/environments/pkg/apis/build/domain"
+	"github.com/blanketops/environments/pkg/utils"
+	buildContract "github.com/blanketops/environments/resolution/build/contract"
+	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 )
 
 // BuildpacksProvider orchestrates Shipwright Build and BuildRun resources

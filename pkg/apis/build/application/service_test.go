@@ -20,11 +20,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/go-logr/logr"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
 	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/build/domain"
 	bldResolution "github.com/blanketops/environments/resolution/build/resolve"
-	"github.com/go-logr/logr"
-	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
 
 func newResolved(mutate func(*bldResolution.ResolvedBuildSpec)) *bldResolution.ResolvedBuild {

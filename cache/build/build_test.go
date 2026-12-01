@@ -19,10 +19,11 @@ import (
 	"context"
 	"testing"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	"github.com/blanketops/environments/cache/internal/testutil"
 	"github.com/blanketops/environments/core/cache"
 	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 func newTestBuildCache(t *testing.T) *BuildCache {

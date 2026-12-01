@@ -26,12 +26,13 @@ import (
 	"time"
 
 	kappctrlv1alpha1 "carvel.dev/kapp-controller/pkg/apis/kappctrl/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/packages/domain"
-	intent "github.com/blanketops/environments/pkg/intent/package"
 	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/blanketops/environments/pkg/apis/packages/domain"
+	intent "github.com/blanketops/environments/pkg/intent/package"
 )
 
 // PackageProvider executes a Package via a kapp-controller App, replacing

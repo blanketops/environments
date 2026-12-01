@@ -29,8 +29,9 @@ immutable plan" shape used by pkg/intent/deployment.IntentBuilder.
 package intent
 
 import (
-	"github.com/blanketops/environments/pkg/apis/packages/domain"
 	"k8s.io/apimachinery/pkg/types"
+
+	"github.com/blanketops/environments/pkg/apis/packages/domain"
 )
 
 // PackageIntent is the compiled, immutable execution plan.

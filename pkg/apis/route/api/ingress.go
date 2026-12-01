@@ -60,13 +60,14 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/blanketops/environments/pkg/apis/route/domain"
-	routeResolution "github.com/blanketops/environments/resolution/route/resolve"
 	"github.com/go-logr/logr"
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+
+	"github.com/blanketops/environments/pkg/apis/route/domain"
+	routeResolution "github.com/blanketops/environments/resolution/route/resolve"
 )
 
 const (

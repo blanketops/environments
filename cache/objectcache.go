@@ -38,8 +38,9 @@ import (
 	"fmt"
 	"time"
 
-	corecache "github.com/blanketops/environments/core/cache"
 	"k8s.io/apimachinery/pkg/types"
+
+	corecache "github.com/blanketops/environments/core/cache"
 )
 
 // ObjectCache provides namespace-aware, generation-scoped field caching

@@ -19,10 +19,11 @@ import (
 	"errors"
 	"testing"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/packages/domain"
 	"github.com/blanketops/environments/resolution/packages/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 func newResolvedPackage(labels map[string]string) *resolve.ResolvedPackage {

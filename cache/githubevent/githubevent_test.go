@@ -19,10 +19,11 @@ import (
 	"context"
 	"testing"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	"github.com/blanketops/environments/cache/internal/testutil"
 	"github.com/blanketops/environments/core/cache"
 	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 func newTestGitHubEventCache(t *testing.T) *GitHubEventCache {

@@ -21,15 +21,6 @@ import (
 	"strings"
 	"testing"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
-	"github.com/blanketops/environments/pkg/apis/deployment/api"
-	"github.com/blanketops/environments/pkg/apis/deployment/domain"
-	"github.com/blanketops/environments/pkg/apis/deployment/reconcile"
-	"github.com/blanketops/environments/pkg/apis/deployment/strategy"
-	intent "github.com/blanketops/environments/pkg/intent/deployment"
-	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
-	serviceunitResolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
 	"github.com/go-logr/logr"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -40,6 +31,16 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
+
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
+	"github.com/blanketops/environments/pkg/apis/deployment/api"
+	"github.com/blanketops/environments/pkg/apis/deployment/domain"
+	"github.com/blanketops/environments/pkg/apis/deployment/reconcile"
+	"github.com/blanketops/environments/pkg/apis/deployment/strategy"
+	intent "github.com/blanketops/environments/pkg/intent/deployment"
+	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
+	serviceunitResolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
 )
 
 func newServiceTestScheme(t *testing.T) *runtime.Scheme {

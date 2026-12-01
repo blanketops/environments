@@ -27,10 +27,11 @@ package packages
 import (
 	"context"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	packagesResolution "github.com/blanketops/environments/resolution/packages/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 // PackageCache provides domain-specific, field-level caching for Package resources.

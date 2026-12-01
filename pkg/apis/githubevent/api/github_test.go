@@ -20,15 +20,16 @@ import (
 	"testing"
 
 	argoeventsv1alpha1 "github.com/argoproj/argo-events/pkg/apis/events/v1alpha1"
-	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/githubevent/domain"
-	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/githubevent/domain"
+	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
 )
 
 func newGitHubEventTestScheme(t *testing.T) *runtime.Scheme {

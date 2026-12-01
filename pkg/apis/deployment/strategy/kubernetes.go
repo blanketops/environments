@@ -23,10 +23,11 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/go-logr/logr"
+
 	"github.com/blanketops/environments/pkg/apis/deployment/api"
 	"github.com/blanketops/environments/pkg/apis/deployment/domain"
 	intent "github.com/blanketops/environments/pkg/intent/deployment"
-	"github.com/go-logr/logr"
 )
 
 // K8SStrategy dispatches a DeploymentIntent's Strategy (Rolling, BlueGreen)

@@ -29,10 +29,11 @@ package domain
 import (
 	"context"
 
+	"k8s.io/apimachinery/pkg/types"
+
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	domainResolution "github.com/blanketops/environments/resolution/domain/resolve"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 // DomainCache provides domain-specific, field-level caching for Domain resources.
