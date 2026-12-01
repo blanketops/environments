@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package intent compiles ResolvedPackage into immutable PackageIntent (BuildPackageIntent).
 
@@ -34,7 +33,6 @@ import (
 func BuildPackageIntent(
 	rp *resolve.ResolvedPackage,
 ) (*PackageIntent, error) {
-
 	if rp == nil || rp.Package == nil || rp.Spec == nil {
 		return nil, fmt.Errorf("nil ResolvedPackage passed to BuildPackageIntent")
 	}
@@ -89,7 +87,7 @@ func BuildPackageIntent(
 		DiffEnabled: spec.DiffEnabled,
 		Strategy:    strategy,
 		ResolvedRef: spec.PackageRepository.Ref,
-		//ResolvedCommit: spec.ResolvedCommit,
+		// ResolvedCommit: spec.ResolvedCommit,
 	}
 
 	return intent, nil
@@ -113,4 +111,3 @@ func BlanketOpsLabels(labels map[string]string) map[string]string {
 	}
 	return out
 }
-

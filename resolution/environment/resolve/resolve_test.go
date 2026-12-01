@@ -19,8 +19,9 @@ import (
 	"strings"
 	"testing"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 )
 
 func envWithContract(raw string) *environmentv1alpha1.Environment {
@@ -63,11 +64,26 @@ func TestResolveEnvironment_RequiredFieldsMissing(t *testing.T) {
 		name string
 		raw  string
 	}{
-		{"applicationName", `{"branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`},
-		{"branch", `{"applicationName":"app","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`},
-		{"gitOwner", `{"applicationName":"app","branch":"main","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`},
-		{"environmentType", `{"applicationName":"app","branch":"main","gitOwner":"me","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`},
-		{"version", `{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`},
+		{
+			"applicationName",
+			`{"branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`,
+		},
+		{
+			"branch",
+			`{"applicationName":"app","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`,
+		},
+		{
+			"gitOwner",
+			`{"applicationName":"app","branch":"main","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`,
+		},
+		{
+			"environmentType",
+			`{"applicationName":"app","branch":"main","gitOwner":"me","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`,
+		},
+		{
+			"version",
+			`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -98,7 +114,9 @@ func TestResolveEnvironment_MinimalValid(t *testing.T) {
 }
 
 func TestResolveEnvironment_BuildRef(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"build":{"name":"my-build"}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"build":{"name":"my-build"}}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
@@ -109,7 +127,9 @@ func TestResolveEnvironment_BuildRef(t *testing.T) {
 }
 
 func TestResolveEnvironment_BuildRefMissingName(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"build":{}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"build":{}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "build.name") {
 		t.Fatalf("expected build.name error, got %v", err)
@@ -117,7 +137,9 @@ func TestResolveEnvironment_BuildRefMissingName(t *testing.T) {
 }
 
 func TestResolveEnvironment_GitRepositoryRef(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"gitRepository":{"name":"repo1"}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"gitRepository":{"name":"repo1"}}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
@@ -128,7 +150,9 @@ func TestResolveEnvironment_GitRepositoryRef(t *testing.T) {
 }
 
 func TestResolveEnvironment_GitRepositoryRefMissingName(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"gitRepository":{}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"gitRepository":{}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "gitRepository.name") {
 		t.Fatalf("expected gitRepository.name error, got %v", err)
@@ -136,7 +160,9 @@ func TestResolveEnvironment_GitRepositoryRefMissingName(t *testing.T) {
 }
 
 func TestResolveEnvironment_GitHubEventRef(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"gitHubEvent":{"name":"ev1"}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"gitHubEvent":{"name":"ev1"}}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
@@ -147,7 +173,9 @@ func TestResolveEnvironment_GitHubEventRef(t *testing.T) {
 }
 
 func TestResolveEnvironment_GitHubEventRefMissingName(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"gitHubEvent":{}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"gitHubEvent":{}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "gitHubEvent.name") {
 		t.Fatalf("expected gitHubEvent.name error, got %v", err)
@@ -155,18 +183,23 @@ func TestResolveEnvironment_GitHubEventRefMissingName(t *testing.T) {
 }
 
 func TestResolveEnvironment_ServiceUnits(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"serviceUnits":[{"name":"su1"},{"name":"su2"}]}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"serviceUnits":[{"name":"su1"},{"name":"su2"}]}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
 	}
-	if len(resolved.Spec.ServiceUnits) != 2 || resolved.Spec.ServiceUnits[0] != "su1" || resolved.Spec.ServiceUnits[1] != "su2" {
+	if len(resolved.Spec.ServiceUnits) != 2 || resolved.Spec.ServiceUnits[0] != "su1" ||
+		resolved.Spec.ServiceUnits[1] != "su2" {
 		t.Fatalf("unexpected ServiceUnits: %+v", resolved.Spec.ServiceUnits)
 	}
 }
 
 func TestResolveEnvironment_ServiceUnitsEntryNotObject(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"serviceUnits":["not-an-object"]}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"serviceUnits":["not-an-object"]}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "serviceUnits[0] must be an object") {
 		t.Fatalf("expected serviceUnits[0] error, got %v", err)
@@ -174,7 +207,9 @@ func TestResolveEnvironment_ServiceUnitsEntryNotObject(t *testing.T) {
 }
 
 func TestResolveEnvironment_ServiceUnitsEntryMissingName(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"serviceUnits":[{}]}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"serviceUnits":[{}]}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "serviceUnits[0].name") {
 		t.Fatalf("expected serviceUnits[0].name error, got %v", err)
@@ -182,12 +217,15 @@ func TestResolveEnvironment_ServiceUnitsEntryMissingName(t *testing.T) {
 }
 
 func TestResolveEnvironment_DeploymentRouteDomainPackageRefs(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"deployment":{"name":"depl1"},"route":{"name":"route1"},"package":{"name":"pkg1"}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"deployment":{"name":"depl1"},"route":{"name":"route1"},"package":{"name":"pkg1"}}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
 	}
-	if resolved.Spec.Deployment != "depl1" || resolved.Spec.Route != "route1" || resolved.Spec.Package != "pkg1" {
+	if resolved.Spec.Deployment != "depl1" || resolved.Spec.Route != "route1" ||
+		resolved.Spec.Package != "pkg1" {
 		t.Fatalf("unexpected refs: %+v", resolved.Spec)
 	}
 }
@@ -197,13 +235,19 @@ func TestResolveEnvironment_DeploymentRouteDomainPackageRefs(t *testing.T) {
 // spec.Domain field (which doesn't exist on ResolvedEnvironmentSpec at all).
 // Declaring "domain" silently overwrites whatever "route" resolved to.
 func TestResolveEnvironment_RouteAndDomainRefsResolveIndependently(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"route":{"name":"route1"},"domain":{"name":"domain1"}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"route":{"name":"route1"},"domain":{"name":"domain1"}}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
 	}
 	if resolved.Spec.Route != "route1" {
-		t.Fatalf("expected Route %q, got %q — domain ref must not overwrite it", "route1", resolved.Spec.Route)
+		t.Fatalf(
+			"expected Route %q, got %q — domain ref must not overwrite it",
+			"route1",
+			resolved.Spec.Route,
+		)
 	}
 	if resolved.Spec.Domain != "domain1" {
 		t.Fatalf("expected Domain %q, got %q", "domain1", resolved.Spec.Domain)
@@ -211,7 +255,9 @@ func TestResolveEnvironment_RouteAndDomainRefsResolveIndependently(t *testing.T)
 }
 
 func TestResolveEnvironment_DeploymentRefMissingName(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"deployment":{}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"deployment":{}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "deployment.name") {
 		t.Fatalf("expected deployment.name error, got %v", err)
@@ -219,7 +265,9 @@ func TestResolveEnvironment_DeploymentRefMissingName(t *testing.T) {
 }
 
 func TestResolveEnvironment_RouteRefMissingName(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"route":{}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"route":{}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "route.name") {
 		t.Fatalf("expected route.name error, got %v", err)
@@ -227,7 +275,9 @@ func TestResolveEnvironment_RouteRefMissingName(t *testing.T) {
 }
 
 func TestResolveEnvironment_DomainRefMissingName(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"domain":{}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"domain":{}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "domain.name") {
 		t.Fatalf("expected domain.name error, got %v", err)
@@ -235,7 +285,9 @@ func TestResolveEnvironment_DomainRefMissingName(t *testing.T) {
 }
 
 func TestResolveEnvironment_PackageRefMissingName(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"package":{}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"package":{}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "package.name") {
 		t.Fatalf("expected package.name error, got %v", err)
@@ -243,7 +295,9 @@ func TestResolveEnvironment_PackageRefMissingName(t *testing.T) {
 }
 
 func TestResolveEnvironment_ContractSecretStore(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
@@ -255,7 +309,8 @@ func TestResolveEnvironment_ContractSecretStore(t *testing.T) {
 	if vault == nil {
 		t.Fatal("expected non-nil Vault config")
 	}
-	if vault.Address != "https://vault:8200" || vault.Path != "secret" || vault.Role != "environments" {
+	if vault.Address != "https://vault:8200" || vault.Path != "secret" ||
+		vault.Role != "environments" {
 		t.Fatalf("unexpected Vault config: %+v", vault)
 	}
 	if vault.MountPath != "kubernetes" {
@@ -270,19 +325,24 @@ func TestResolveEnvironment_ContractSecretStore(t *testing.T) {
 }
 
 func TestResolveEnvironment_ContractSecretStoreVaultOverrides(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments","mountPath":"eso-kubernetes","version":"v1","serviceAccountName":"external-secrets"}}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments","mountPath":"eso-kubernetes","version":"v1","serviceAccountName":"external-secrets"}}}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
 	}
 	vault := resolved.Spec.Contract.SecretStore.Vault
-	if vault.MountPath != "eso-kubernetes" || vault.Version != "v1" || vault.ServiceAccountName != "external-secrets" {
+	if vault.MountPath != "eso-kubernetes" || vault.Version != "v1" ||
+		vault.ServiceAccountName != "external-secrets" {
 		t.Fatalf("unexpected Vault config overrides: %+v", vault)
 	}
 }
 
 func TestResolveEnvironment_ContractSecretStoreVaultMissing(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault"}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault"}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "contract.secretStore.vault is required") {
 		t.Fatalf("expected contract.secretStore.vault error, got %v", err)
@@ -290,7 +350,9 @@ func TestResolveEnvironment_ContractSecretStoreVaultMissing(t *testing.T) {
 }
 
 func TestResolveEnvironment_ContractSecretStoreVaultMissingAddress(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"path":"secret","role":"environments"}}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"path":"secret","role":"environments"}}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "contract.secretStore.vault.address") {
 		t.Fatalf("expected vault.address error, got %v", err)
@@ -298,7 +360,9 @@ func TestResolveEnvironment_ContractSecretStoreVaultMissingAddress(t *testing.T)
 }
 
 func TestResolveEnvironment_ContractSecretStoreVaultMissingPath(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","role":"environments"}}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","role":"environments"}}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "contract.secretStore.vault.path") {
 		t.Fatalf("expected vault.path error, got %v", err)
@@ -306,7 +370,9 @@ func TestResolveEnvironment_ContractSecretStoreVaultMissingPath(t *testing.T) {
 }
 
 func TestResolveEnvironment_ContractSecretStoreVaultMissingRole(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret"}}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret"}}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "contract.secretStore.vault.role") {
 		t.Fatalf("expected vault.role error, got %v", err)
@@ -314,18 +380,25 @@ func TestResolveEnvironment_ContractSecretStoreVaultMissingRole(t *testing.T) {
 }
 
 func TestResolveEnvironment_ContractSecretStoreNonVaultProviderNoVaultRequired(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"aws","aws":{"region":"us-east-1"}}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"aws","aws":{"region":"us-east-1"}}}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
 	}
 	if resolved.Spec.Contract.SecretStore.Vault != nil {
-		t.Fatalf("expected nil Vault config for aws provider, got %+v", resolved.Spec.Contract.SecretStore.Vault)
+		t.Fatalf(
+			"expected nil Vault config for aws provider, got %+v",
+			resolved.Spec.Contract.SecretStore.Vault,
+		)
 	}
 }
 
 func TestResolveEnvironment_ContractMissingSecretStore(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0"}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0"}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "contract.secretStore is required") {
 		t.Fatalf("expected contract.secretStore error, got %v", err)
@@ -333,7 +406,9 @@ func TestResolveEnvironment_ContractMissingSecretStore(t *testing.T) {
 }
 
 func TestResolveEnvironment_ContractSecretStoreMissingProvider(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "contract.secretStore.provider") {
 		t.Fatalf("expected contract.secretStore.provider error, got %v", err)
@@ -341,7 +416,9 @@ func TestResolveEnvironment_ContractSecretStoreMissingProvider(t *testing.T) {
 }
 
 func TestResolveEnvironment_ContractSecretStoreLocal(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"local","storeName":"my-local-store"}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"local","storeName":"my-local-store"}}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
@@ -358,21 +435,35 @@ func TestResolveEnvironment_ContractSecretStoreLocal(t *testing.T) {
 	}
 	// Other provider configs should be nil
 	if resolved.Spec.Contract.SecretStore.Vault != nil {
-		t.Fatalf("expected nil Vault config for local provider, got %+v", resolved.Spec.Contract.SecretStore.Vault)
+		t.Fatalf(
+			"expected nil Vault config for local provider, got %+v",
+			resolved.Spec.Contract.SecretStore.Vault,
+		)
 	}
 	if resolved.Spec.Contract.SecretStore.AWS != nil {
-		t.Fatalf("expected nil AWS config for local provider, got %+v", resolved.Spec.Contract.SecretStore.AWS)
+		t.Fatalf(
+			"expected nil AWS config for local provider, got %+v",
+			resolved.Spec.Contract.SecretStore.AWS,
+		)
 	}
 	if resolved.Spec.Contract.SecretStore.Azure != nil {
-		t.Fatalf("expected nil Azure config for local provider, got %+v", resolved.Spec.Contract.SecretStore.Azure)
+		t.Fatalf(
+			"expected nil Azure config for local provider, got %+v",
+			resolved.Spec.Contract.SecretStore.Azure,
+		)
 	}
 	if resolved.Spec.Contract.SecretStore.GCP != nil {
-		t.Fatalf("expected nil GCP config for local provider, got %+v", resolved.Spec.Contract.SecretStore.GCP)
+		t.Fatalf(
+			"expected nil GCP config for local provider, got %+v",
+			resolved.Spec.Contract.SecretStore.GCP,
+		)
 	}
 }
 
 func TestResolveEnvironment_ContractSecretStoreLocalNoStoreName(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"local"}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"local"}}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
@@ -390,15 +481,23 @@ func TestResolveEnvironment_ContractSecretStoreLocalNoStoreName(t *testing.T) {
 }
 
 func TestResolveEnvironment_ContractSecretStoreLocalUnexpectedConfig(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"local","local":{}}}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"local","local":{}}}`,
+	)
 	_, err := ResolveEnvironment(e)
-	if err == nil || !strings.Contains(err.Error(), "contract.secretStore.local: unexpected configuration object") {
+	if err == nil ||
+		!strings.Contains(
+			err.Error(),
+			"contract.secretStore.local: unexpected configuration object",
+		) {
 		t.Fatalf("expected contract.secretStore.local error, got %v", err)
 	}
 }
 
 func TestResolveEnvironment_ApplicationNameWrongType(t *testing.T) {
-	e := envWithContract(`{"applicationName":5,"branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`)
+	e := envWithContract(
+		`{"applicationName":5,"branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`,
+	)
 	_, err := ResolveEnvironment(e)
 	if err == nil || !strings.Contains(err.Error(), "must be a non-empty string") {
 		t.Fatalf("expected type error, got %v", err)
@@ -406,7 +505,9 @@ func TestResolveEnvironment_ApplicationNameWrongType(t *testing.T) {
 }
 
 func TestResolveEnvironment_DescriptionValid(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"description":"a test env"}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"description":"a test env"}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
@@ -417,7 +518,9 @@ func TestResolveEnvironment_DescriptionValid(t *testing.T) {
 }
 
 func TestResolveEnvironment_DescriptionWrongType(t *testing.T) {
-	e := envWithContract(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"description":5}`)
+	e := envWithContract(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"description":5}`,
+	)
 	resolved, err := ResolveEnvironment(e)
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
@@ -430,12 +533,24 @@ func TestResolveEnvironment_DescriptionWrongType(t *testing.T) {
 func FuzzResolveEnvironment(f *testing.F) {
 	f.Add(minimalValid)
 	f.Add(`{not json`)
-	f.Add(`{"applicationName":5,"branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`)
-	f.Add(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","build":{},"secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`)
-	f.Add(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0"}`)
-	f.Add(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`)
-	f.Add(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":"not-an-object"}}`)
-	f.Add(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"serviceUnits":[{}]}`)
+	f.Add(
+		`{"applicationName":5,"branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`,
+	)
+	f.Add(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","build":{},"secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`,
+	)
+	f.Add(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0"}`,
+	)
+	f.Add(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`,
+	)
+	f.Add(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":"not-an-object"}}`,
+	)
+	f.Add(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}},"serviceUnits":[{}]}`,
+	)
 
 	f.Fuzz(func(t *testing.T, raw string) {
 		e := envWithContract(raw)

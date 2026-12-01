@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package strategy provides the Knative runtime backend placeholder (not yet implemented).
 */
@@ -34,11 +33,16 @@ type KnativeReconciler struct {
 }
 
 // NewKnativeReconciler constructs a KnativeReconciler.
-func NewKnativeReconciler(c client.Client, scheme *runtime.Scheme, log logr.Logger) *KnativeReconciler {
+func NewKnativeReconciler(
+	c client.Client,
+	scheme *runtime.Scheme,
+	log logr.Logger,
+) *KnativeReconciler {
 	return &KnativeReconciler{Client: c, Scheme: scheme, Log: log}
 }
 
-// func (r *KnativeReconciler) ReconcileKnative(ctx context.Context, env *environmentv1alpha1.Environment) (bool, error) {
+// func (r *KnativeReconciler) ReconcileKnative(ctx context.Context, env *environmentv1alpha1.Environment) (bool, error)
+// {
 // 	for _, su := range env.Spec.ServiceUnits {
 // 		// Placeholder: override image if built from Buildpacks
 // 		if su.ImageFromBuild && env.Spec.Build.Image != "" {
@@ -126,4 +130,3 @@ func NewKnativeReconciler(c client.Client, scheme *runtime.Scheme, log logr.Logg
 
 // // simple pointer helper
 // func pointerBool(b bool) *bool { return &b }
-

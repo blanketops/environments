@@ -58,7 +58,11 @@ func TestGitHubProviderSecretReconciler_Reconcile_Creates(t *testing.T) {
 		t.Fatalf("unexpected remoteRef.key: %+v", remoteRef["key"])
 	}
 	if remoteRef["property"] != "token" {
-		t.Fatalf("remoteRef.property must be %q so ESO extracts the bare token, got %+v", "token", remoteRef["property"])
+		t.Fatalf(
+			"remoteRef.property must be %q so ESO extracts the bare token, got %+v",
+			"token",
+			remoteRef["property"],
+		)
 	}
 }
 

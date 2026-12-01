@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package serviceaccounts converges the ServiceAccount a Build's execution runs as (with optional imagePullSecrets).
 */
@@ -64,7 +63,6 @@ func (r *ServiceAccountReconciler) Reconcile(
 	ctx context.Context,
 	build *buildResolution.ResolvedBuild,
 ) error {
-
 	if build == nil || build.Build == nil || build.Spec == nil {
 		return nil
 	}
@@ -87,15 +85,13 @@ func (r *ServiceAccountReconciler) Reconcile(
 	}
 
 	desired := &corev1.ServiceAccount{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      saName,
-			Namespace: namespace,
-			OwnerReferences: []metav1.OwnerReference{
-				*metav1.NewControllerRef(
-					build.Build,
-					build.Build.GroupVersionKind(),
-				),
-			},
+		Name:      saName,
+		Namespace: namespace,
+		OwnerReferences: []metav1.OwnerReference{
+			*metav1.NewControllerRef(
+				build.Build,
+				build.Build.GroupVersionKind(),
+			),
 		},
 	}
 
@@ -119,11 +115,9 @@ func (r *ServiceAccountReconciler) Reconcile(
 		},
 		existing,
 	)
-
 	// ---------------------------------------------------------------------
 	// Create if missing
 	// ---------------------------------------------------------------------
-
 	if err != nil {
 		if apierrors.IsNotFound(err) {
 			r.Log.Info(
@@ -143,7 +137,6 @@ func (r *ServiceAccountReconciler) Reconcile(
 	if secretName != "" {
 		if len(existing.ImagePullSecrets) != 1 ||
 			existing.ImagePullSecrets[0].Name != secretName {
-
 			existing.ImagePullSecrets = desired.ImagePullSecrets
 
 			r.Log.Info(
@@ -179,10 +172,8 @@ func (r *ServiceAccountReconciler) Delete(
 	}
 
 	sa := &corev1.ServiceAccount{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      saName,
-			Namespace: namespace,
-		},
+		Name:      saName,
+		Namespace: namespace,
 	}
 
 	r.Log.Info(
@@ -200,4 +191,3 @@ func (r *ServiceAccountReconciler) Delete(
 
 	return nil
 }
-

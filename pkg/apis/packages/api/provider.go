@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api defines the Provider interface for Package execution (Execute + Teardown).
 
@@ -26,7 +25,7 @@ import (
 	"context"
 
 	"github.com/blanketops/environments/pkg/apis/packages/domain"
-	"github.com/blanketops/environments/pkg/intent/package"
+	intent "github.com/blanketops/environments/pkg/intent/package"
 )
 
 // Provider executes a PackageIntent against a concrete backend (e.g. kapp).
@@ -40,4 +39,3 @@ type Provider interface {
 	// domain.ErrTeardownInProgress; nil means it is gone.
 	Teardown(ctx context.Context, id domain.PackageID) error
 }
-

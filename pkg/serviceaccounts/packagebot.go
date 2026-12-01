@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package serviceaccounts converges the ServiceAccount a Package's kapp App deploys as.
 */
@@ -69,7 +68,6 @@ func (r *PackageServiceAccountReconciler) Reconcile(
 	ctx context.Context,
 	pkg *packageResolution.ResolvedPackage,
 ) error {
-
 	if pkg == nil || pkg.Package == nil || pkg.Spec == nil {
 		return nil
 	}
@@ -79,16 +77,14 @@ func (r *PackageServiceAccountReconciler) Reconcile(
 	labels := intent.BlanketOpsLabels(pkg.Package.Labels)
 
 	desired := &corev1.ServiceAccount{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      saName,
-			Namespace: namespace,
-			Labels:    labels,
-			OwnerReferences: []metav1.OwnerReference{
-				*metav1.NewControllerRef(
-					pkg.Package,
-					environmentv1alpha1.GroupVersion.WithKind("Package"),
-				),
-			},
+		Name:      saName,
+		Namespace: namespace,
+		Labels:    labels,
+		OwnerReferences: []metav1.OwnerReference{
+			*metav1.NewControllerRef(
+				pkg.Package,
+				environmentv1alpha1.GroupVersion.WithKind("Package"),
+			),
 		},
 	}
 
@@ -105,11 +101,9 @@ func (r *PackageServiceAccountReconciler) Reconcile(
 		},
 		existing,
 	)
-
 	// ---------------------------------------------------------------------
 	// Create if missing
 	// ---------------------------------------------------------------------
-
 	if err != nil {
 		if apierrors.IsNotFound(err) {
 			r.Log.Info(
@@ -163,10 +157,8 @@ func (r *PackageServiceAccountReconciler) Delete(
 	saName := packageServiceAccountName(pkg)
 
 	sa := &corev1.ServiceAccount{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      saName,
-			Namespace: pkg.Package.Namespace,
-		},
+		Name:      saName,
+		Namespace: pkg.Package.Namespace,
 	}
 
 	r.Log.Info(
@@ -198,4 +190,3 @@ func packageID(pkg *packageResolution.ResolvedPackage) domain.PackageID {
 		Name:      pkg.Package.Name,
 	}
 }
-

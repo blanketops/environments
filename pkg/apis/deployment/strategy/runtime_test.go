@@ -87,7 +87,11 @@ func TestRuntimeProvider_Execute(t *testing.T) {
 			}
 
 			var gotDeploy appsv1.Deployment
-			if err := c.Get(context.Background(), client.ObjectKey{Name: "api", Namespace: "default"}, &gotDeploy); err != nil {
+			if err := c.Get(
+				context.Background(),
+				client.ObjectKey{Name: "api", Namespace: "default"},
+				&gotDeploy,
+			); err != nil {
 				t.Fatalf("expected the Kubernetes strategy to have applied a Deployment: %v", err)
 			}
 		})
@@ -141,7 +145,11 @@ func TestRuntimeProvider_Teardown(t *testing.T) {
 			}
 
 			var gotDeploy appsv1.Deployment
-			err = c.Get(context.Background(), client.ObjectKey{Name: "api", Namespace: "default"}, &gotDeploy)
+			err = c.Get(
+				context.Background(),
+				client.ObjectKey{Name: "api", Namespace: "default"},
+				&gotDeploy,
+			)
 			if !apierrors.IsNotFound(err) {
 				t.Fatalf("expected the Deployment to be deleted by Teardown, got err = %v", err)
 			}

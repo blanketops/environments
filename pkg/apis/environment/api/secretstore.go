@@ -33,7 +33,6 @@ import (
 
 	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
@@ -77,12 +76,20 @@ func NewSecretStoreReconciler(c client.Client, log logr.Logger) *SecretStoreReco
 // A provider without a builder yet (aws, azure, gcp — stubs pending their
 // own ResolvedXConfig in resolution/environment/resolve) returns an error
 // rather than applying an incomplete store.
-func (r *SecretStoreReconciler) Reconcile(ctx context.Context, resolved *environmentresolve.ResolvedEnvironment, storeKind string) error {
-	if resolved == nil || resolved.Environment == nil || resolved.Spec == nil || resolved.Spec.Contract == nil {
+func (r *SecretStoreReconciler) Reconcile(
+	ctx context.Context,
+	resolved *environmentresolve.ResolvedEnvironment,
+	storeKind string,
+) error {
+	if resolved == nil || resolved.Environment == nil || resolved.Spec == nil ||
+		resolved.Spec.Contract == nil {
 		return nil
 	}
 	if storeKind != "ClusterSecretStore" && storeKind != "SecretStore" {
-		return fmt.Errorf("unrecognized secret store kind %q (expected \"ClusterSecretStore\" or \"SecretStore\")", storeKind)
+		return fmt.Errorf(
+			"unrecognized secret store kind %q (expected \"ClusterSecretStore\" or \"SecretStore\")",
+			storeKind,
+		)
 	}
 
 	contract := resolved.Spec.Contract
@@ -116,7 +123,11 @@ func (r *SecretStoreReconciler) Reconcile(ctx context.Context, resolved *environ
 
 	if storeKind == "SecretStore" {
 		desired.SetNamespace(env.Namespace)
-		if err := controllerutil.SetControllerReference(env, desired, r.Client.Scheme()); err != nil {
+		if err := controllerutil.SetControllerReference(
+			env,
+			desired,
+			r.Client.Scheme(),
+		); err != nil {
 			return err
 		}
 	}
@@ -125,14 +136,16 @@ func (r *SecretStoreReconciler) Reconcile(ctx context.Context, resolved *environ
 		"provider", contract.SecretStore.Provider, "environment", env.Name)
 
 	return r.Client.Patch(ctx, desired, client.Apply, //nolint:staticcheck
-		&client.PatchOptions{FieldManager: "blanketops-environment-api", Force: ptr.To(true)})
+		&client.PatchOptions{FieldManager: "blanketops-environment-api", Force: new(true)})
 }
 
 // buildProviderSpec dispatches on the declared provider and returns the
 // spec.provider.<x> block for it, plus the ClusterSecretStore/SecretStore
 // name to use. A nil, nil return means the provider is unrecognized/empty
 // and nothing should be provisioned.
-func buildProviderSpec(contract *environmentresolve.ResolvedEnvironmentContract) (block map[string]any, storeName string, err error) {
+func buildProviderSpec(
+	contract *environmentresolve.ResolvedEnvironmentContract,
+) (block map[string]any, storeName string, err error) {
 	switch contract.SecretStore.Provider {
 	case "vault", "SECRET_STORE_PROVIDER_VAULT":
 		block, err := buildVaultProviderSpec(contract.SecretStore.Vault)

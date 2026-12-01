@@ -26,14 +26,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"golang.org/x/crypto/ssh"
-
 	kustomizev1 "github.com/fluxcd/kustomize-controller/api/v1"
 	sourcev1 "github.com/fluxcd/source-controller/api/v1"
 	"github.com/go-logr/logr"
+	"golang.org/x/crypto/ssh"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -63,13 +61,22 @@ func commitFile(t *testing.T, remote, name, content string) string {
 	if out, err := utils.RunGit("", "clone", remote, scratch); err != nil {
 		t.Fatalf("clone scratch: %v: %s", err, out)
 	}
-	if err := os.WriteFile(filepath.Join(scratch, name), []byte(content), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(scratch, name), []byte(content), 0o644); err != nil {
 		t.Fatalf("write file: %v", err)
 	}
 	if out, err := utils.RunGit(scratch, "add", name); err != nil {
 		t.Fatalf("add: %v: %s", err, out)
 	}
-	if out, err := utils.RunGit(scratch, "-c", "user.email=test@test", "-c", "user.name=test", "commit", "-m", "commit "+name); err != nil {
+	if out, err := utils.RunGit(
+		scratch,
+		"-c",
+		"user.email=test@test",
+		"-c",
+		"user.name=test",
+		"commit",
+		"-m",
+		"commit "+name,
+	); err != nil {
 		t.Fatalf("commit: %v: %s", err, out)
 	}
 	if out, err := utils.RunGit(scratch, "push"); err != nil {
@@ -125,7 +132,11 @@ func TestEnsureLocalClone_ExistingCloneFetchesNewCommit(t *testing.T) {
 		t.Fatalf("read updated file: %v", err)
 	}
 	if string(got) != "v2" {
-		t.Fatalf("a.txt = %q, want %q (fetch+checkout to the new commit should have happened)", got, "v2")
+		t.Fatalf(
+			"a.txt = %q, want %q (fetch+checkout to the new commit should have happened)",
+			got,
+			"v2",
+		)
 	}
 
 	head, err := utils.RunGit(repoPath, "rev-parse", "HEAD")
@@ -180,7 +191,9 @@ func validSSHSecretData(t *testing.T) map[string][]byte {
 	if err != nil {
 		t.Fatalf("generate rsa key: %v", err)
 	}
-	identity := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
+	identity := pem.EncodeToMemory(
+		&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)},
+	)
 	_, hostPriv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatalf("generate host key: %v", err)
@@ -196,11 +209,11 @@ func validSSHSecretData(t *testing.T) map[string][]byte {
 func TestResolveGitAuth_BuildsInMemoryAuth(t *testing.T) {
 	scheme := newDeploymentTestScheme(t)
 	cr := &environmentv1alpha1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{Name: "my-deploy", Namespace: "default"},
+		Name: "my-deploy", Namespace: "default",
 	}
 	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: "my-deploy-flux-ssh", Namespace: "default"},
-		Data:       validSSHSecretData(t),
+		Name: "my-deploy-flux-ssh", Namespace: "default",
+		Data: validSSHSecretData(t),
 	}
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(secret).Build()
 	m := &KustomizeStrategyProvider{Client: c, Scheme: scheme, Log: logr.Discard()}
@@ -217,7 +230,7 @@ func TestResolveGitAuth_BuildsInMemoryAuth(t *testing.T) {
 func TestResolveGitAuth_SecretNotFound(t *testing.T) {
 	scheme := newDeploymentTestScheme(t)
 	cr := &environmentv1alpha1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{Name: "my-deploy", Namespace: "default"},
+		Name: "my-deploy", Namespace: "default",
 	}
 	c := fake.NewClientBuilder().WithScheme(scheme).Build()
 	m := &KustomizeStrategyProvider{Client: c, Scheme: scheme, Log: logr.Discard()}
@@ -237,11 +250,11 @@ func TestResolveGitAuth_SecretNotFound(t *testing.T) {
 func TestKustomizeStrategyProvider_Teardown_RemovesCommittedManifests(t *testing.T) {
 	scheme := newDeploymentTestScheme(t)
 	cr := &environmentv1alpha1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{Name: "teardown-test-deploy", Namespace: "default"},
+		Name: "teardown-test-deploy", Namespace: "default",
 	}
 	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: "teardown-test-deploy-flux-ssh", Namespace: "default"},
-		Data:       validSSHSecretData(t),
+		Name: "teardown-test-deploy-flux-ssh", Namespace: "default",
+		Data: validSSHSecretData(t),
 	}
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(secret).Build()
 	m := &KustomizeStrategyProvider{Client: c, Scheme: scheme, Log: logr.Discard()}
@@ -283,7 +296,11 @@ func TestKustomizeStrategyProvider_Teardown_RemovesCommittedManifests(t *testing
 	if out, err := utils.RunGit("", "clone", remote, freshClone); err != nil {
 		t.Fatalf("clone fresh: %v: %s", err, out)
 	}
-	if _, err := os.Stat(filepath.Join(freshClone, "overlays", "prod", "api-deployment.yaml")); !os.IsNotExist(err) {
+	if _, err := os.Stat(
+		filepath.Join(freshClone, "overlays", "prod", "api-deployment.yaml"),
+	); !os.IsNotExist(
+		err,
+	) {
 		t.Fatalf("expected manifest removal to be pushed to the remote, stat err = %v", err)
 	}
 }

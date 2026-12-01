@@ -47,7 +47,12 @@ type PackageRegistrySecretReconciler struct {
 
 // NewPackageRegistrySecretReconciler constructs a
 // PackageRegistrySecretReconciler targeting the given ESO store.
-func NewPackageRegistrySecretReconciler(c client.Client, log logr.Logger, storeName string, storeKind string) *PackageRegistrySecretReconciler {
+func NewPackageRegistrySecretReconciler(
+	c client.Client,
+	log logr.Logger,
+	storeName string,
+	storeKind string,
+) *PackageRegistrySecretReconciler {
 	return &PackageRegistrySecretReconciler{
 		Client:    c,
 		Log:       log,
@@ -58,7 +63,10 @@ func NewPackageRegistrySecretReconciler(c client.Client, log logr.Logger, storeN
 
 // Reconcile creates or updates the registry-credential ExternalSecret for
 // resolvedPackage's package repository.
-func (r *PackageRegistrySecretReconciler) Reconcile(ctx context.Context, resolvedPackage *packageResolution.ResolvedPackage) error {
+func (r *PackageRegistrySecretReconciler) Reconcile(
+	ctx context.Context,
+	resolvedPackage *packageResolution.ResolvedPackage,
+) error {
 	if resolvedPackage == nil || resolvedPackage.Package == nil {
 		return nil
 	}
@@ -153,7 +161,10 @@ func (r *PackageRegistrySecretReconciler) Reconcile(ctx context.Context, resolve
 // from it. See git.BuildGitSSHSecretReconciler.Delete for why the Secret
 // must be deleted explicitly rather than left to the ExternalSecret's
 // ownerReference GC cascade.
-func (r *PackageRegistrySecretReconciler) Delete(ctx context.Context, resolvedPackage *packageResolution.ResolvedPackage) error {
+func (r *PackageRegistrySecretReconciler) Delete(
+	ctx context.Context,
+	resolvedPackage *packageResolution.ResolvedPackage,
+) error {
 	if resolvedPackage == nil || resolvedPackage.Package == nil {
 		return nil
 	}

@@ -42,7 +42,9 @@ import (
 // EnvironmentSpec for infrastructure consumers (hashing, comparison, audit).
 //
 // ⚠️ ONE-WAY adapter. MUST NOT be fed back into any controller or domain path.
-func ToEnvironmentContract(s *resolve.ResolvedEnvironmentSpec) *environmentscontractv1alpha1.EnvironmentSpec {
+func ToEnvironmentContract(
+	s *resolve.ResolvedEnvironmentSpec,
+) *environmentscontractv1alpha1.EnvironmentSpec {
 	if s == nil {
 		return nil
 	}

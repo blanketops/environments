@@ -59,7 +59,12 @@ type RuntimeProvider struct {
 
 // NewRuntimeProvider constructs a RuntimeProvider, wiring up its K8S
 // strategy from the given clients.
-func NewRuntimeProvider(c client.Client, scheme *runtime.Scheme, log logr.Logger, Recorder events.EventRecorder) *RuntimeProvider {
+func NewRuntimeProvider(
+	c client.Client,
+	scheme *runtime.Scheme,
+	log logr.Logger,
+	Recorder events.EventRecorder,
+) *RuntimeProvider {
 	return &RuntimeProvider{
 		Client: c,
 		Scheme: scheme,
@@ -74,9 +79,7 @@ func (p *RuntimeProvider) Execute(
 	ctx context.Context,
 	dIntent *intent.DeploymentIntent,
 ) (*domain.DeploymentResult, error) {
-
 	switch dIntent.Runtime {
-
 	case intent.RuntimeKubernetes:
 		return p.K8S.Execute(ctx, dIntent)
 
@@ -98,9 +101,7 @@ func (p *RuntimeProvider) Teardown(
 	ctx context.Context,
 	dIntent *intent.DeploymentIntent,
 ) error {
-
 	switch dIntent.Runtime {
-
 	case intent.RuntimeKubernetes:
 		return p.K8S.Teardown(ctx, dIntent)
 

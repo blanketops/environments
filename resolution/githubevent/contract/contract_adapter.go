@@ -39,7 +39,6 @@ package contract
 import (
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	eventscontractv1alpha1 "github.com/blanketops/environments-contract/blanketops/events/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/githubevent/resolve"
 )
 
@@ -55,7 +54,9 @@ import (
 //
 // ⚠️ ONE-WAY adapter. The returned value MUST NOT be fed back into any
 // controller or domain logic path.
-func ToGitHubEventContract(s *resolve.ResolvedGitHubEventSpec) *eventscontractv1alpha1.GitHubEventSpec {
+func ToGitHubEventContract(
+	s *resolve.ResolvedGitHubEventSpec,
+) *eventscontractv1alpha1.GitHubEventSpec {
 	if s == nil {
 		return nil
 	}

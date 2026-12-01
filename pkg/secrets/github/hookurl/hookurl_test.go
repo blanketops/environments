@@ -22,7 +22,6 @@ import (
 
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -31,10 +30,12 @@ import (
 	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 
-func newResolvedGitRepository(name, namespace, hookURL string) *gitrepoResolution.ResolvedGitRepository {
+func newResolvedGitRepository(
+	name, namespace, hookURL string,
+) *gitrepoResolution.ResolvedGitRepository {
 	return &gitrepoResolution.ResolvedGitRepository{
 		Repository: &sourcesv1alpha1.GitRepository{
-			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace, UID: "repo-uid"},
+			Name: name, Namespace: namespace, UID: "repo-uid",
 		},
 		Spec: &gitrepoResolution.ResolvedGitRepositorySpec{HookURL: hookURL},
 	}
@@ -43,11 +44,15 @@ func newResolvedGitRepository(name, namespace, hookURL string) *gitrepoResolutio
 // seedHookURLSecret creates the hookurl Secret directly with Data populated,
 // simulating the API server's StringData->Data conversion on persist — a
 // step the fake client does not perform.
-func seedHookURLSecret(t *testing.T, c client.Client, repoName, namespace, hookURL string) *corev1.Secret {
+func seedHookURLSecret(
+	t *testing.T,
+	c client.Client,
+	repoName, namespace, hookURL string,
+) *corev1.Secret {
 	t.Helper()
 	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: HookURLSecretName(repoName), Namespace: namespace},
-		Data:       map[string][]byte{HookURLSecretKey: []byte(hookURL)},
+		Name: HookURLSecretName(repoName), Namespace: namespace,
+		Data: map[string][]byte{HookURLSecretKey: []byte(hookURL)},
 	}
 	if err := c.Create(context.Background(), secret); err != nil {
 		t.Fatalf("seed hookurl secret: %v", err)
@@ -101,7 +106,11 @@ func TestHookURLSecretReconciler_Reconcile_Creates(t *testing.T) {
 	}
 
 	secret := &corev1.Secret{}
-	if err := c.Get(context.Background(), client.ObjectKey{Name: "my-repo-hookurl", Namespace: "default"}, secret); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "my-repo-hookurl", Namespace: "default"},
+		secret,
+	); err != nil {
 		t.Fatalf("get hookurl secret: %v", err)
 	}
 	// The fake client stores objects as given and, unlike a real API server,
@@ -126,13 +135,21 @@ func TestHookURLSecretReconciler_Reconcile_UpdatesOnDrift(t *testing.T) {
 	// conversion on persist, which the fake client does not perform.
 	seedHookURLSecret(t, c, "my-repo", "default", "https://hooks.example.com/my-repo")
 
-	updated := newResolvedGitRepository("my-repo", "default", "https://hooks.example.com/my-repo-new")
+	updated := newResolvedGitRepository(
+		"my-repo",
+		"default",
+		"https://hooks.example.com/my-repo-new",
+	)
 	if err := r.Reconcile(context.Background(), updated); err != nil {
 		t.Fatalf("drift Reconcile: %v", err)
 	}
 
 	secret := &corev1.Secret{}
-	if err := c.Get(context.Background(), client.ObjectKey{Name: "my-repo-hookurl", Namespace: "default"}, secret); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "my-repo-hookurl", Namespace: "default"},
+		secret,
+	); err != nil {
 		t.Fatalf("get hookurl secret: %v", err)
 	}
 	if secret.StringData[HookURLSecretKey] != "https://hooks.example.com/my-repo-new" {
@@ -152,7 +169,11 @@ func TestHookURLSecretReconciler_Reconcile_NoopWhenUpToDate(t *testing.T) {
 		t.Fatalf("Reconcile: %v", err)
 	}
 	after := &corev1.Secret{}
-	if err := c.Get(context.Background(), client.ObjectKey{Name: "my-repo-hookurl", Namespace: "default"}, after); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "my-repo-hookurl", Namespace: "default"},
+		after,
+	); err != nil {
 		t.Fatalf("get hookurl secret: %v", err)
 	}
 

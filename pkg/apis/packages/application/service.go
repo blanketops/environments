@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package application orchestrates Package reconciliation: selects backend, executes intent, writes authoritative status.
 
@@ -58,9 +57,10 @@ func (s *PackageService) Reconcile(
 	resolved *pkgResolution.ResolvedPackage,
 	intent *pkgintent.PackageIntent,
 ) error {
-
 	if resolved == nil || resolved.Package == nil || intent == nil {
-		return domain.InvalidSpecError{Msg: "nil ResolvedPackage or PackageIntent passed to PackageService"}
+		return domain.InvalidSpecError{
+			Msg: "nil ResolvedPackage or PackageIntent passed to PackageService",
+		}
 	}
 
 	// ------------------------------------------------
@@ -99,4 +99,3 @@ func (s *PackageService) Teardown(ctx context.Context, id domain.PackageID) erro
 	}
 	return provider.Teardown(ctx, id)
 }
-

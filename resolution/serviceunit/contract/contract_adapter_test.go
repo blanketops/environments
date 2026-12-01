@@ -19,7 +19,6 @@ import (
 	"testing"
 
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
-
 	"github.com/blanketops/environments/resolution/serviceunit/resolve"
 )
 
@@ -77,7 +76,9 @@ func TestToServiceUnitContract_BuildWithNilBuildRef(t *testing.T) {
 }
 
 func TestToServiceUnitContract_UnknownType(t *testing.T) {
-	s := &resolve.ResolvedServiceUnitSpec{Type: commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_UNSPECIFIED}
+	s := &resolve.ResolvedServiceUnitSpec{
+		Type: commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_UNSPECIFIED,
+	}
 	out := ToServiceUnitContract(s)
 	if out.Image != "" || out.BuildRef != nil {
 		t.Fatalf("expected no type-specific fields set, got %+v", out)

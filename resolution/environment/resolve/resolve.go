@@ -179,7 +179,9 @@ type ResolvedLocalConfig struct {
 
 // ResolveEnvironment decodes and validates the raw JSON contract from the
 // Environment CR spec into a ResolvedEnvironment.
-func ResolveEnvironment(environment *environmentv1alpha1.Environment) (*ResolvedEnvironment, error) {
+func ResolveEnvironment(
+	environment *environmentv1alpha1.Environment,
+) (*ResolvedEnvironment, error) {
 	if environment == nil {
 		return &ResolvedEnvironment{}, nil
 	}
@@ -498,7 +500,9 @@ func resolveLocalConfig(ssRaw map[string]any, provider string) (*ResolvedLocalCo
 	// Validate that no unexpected provider-specific config is provided.
 	if _, ok := ssRaw["local"]; ok {
 		// Local provider doesn't use a nested config object
-		return nil, fmt.Errorf("contract.secretStore.local: unexpected configuration object for local provider")
+		return nil, fmt.Errorf(
+			"contract.secretStore.local: unexpected configuration object for local provider",
+		)
 	}
 	return &ResolvedLocalConfig{
 		StoreName: optionalString(ssRaw, "storeName"),

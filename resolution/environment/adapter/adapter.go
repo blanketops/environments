@@ -32,7 +32,6 @@ import (
 	"context"
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/environment/resolve"
 )
 
@@ -51,6 +50,9 @@ func NewAdapter() *Adapter {
 }
 
 // Resolve decodes and validates environment into a ResolvedEnvironment.
-func (a *Adapter) Resolve(ctx context.Context, environment *environmentv1alpha1.Environment) (*resolve.ResolvedEnvironment, error) {
+func (a *Adapter) Resolve(
+	ctx context.Context,
+	environment *environmentv1alpha1.Environment,
+) (*resolve.ResolvedEnvironment, error) {
 	return resolve.ResolveEnvironment(environment)
 }

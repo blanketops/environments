@@ -47,45 +47,94 @@ func NewBuildCache(c *cache.Cache) *BuildCache {
 // Typed Helpers
 // -----------------------------------------------------------------------------
 
-func (b *BuildCache) SetImage(ctx context.Context, nn types.NamespacedName, gen int64, image string) error {
+func (b *BuildCache) SetImage(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	image string,
+) error {
 	return b.SetField(ctx, nn, gen, "image", image)
 }
 
-func (b *BuildCache) GetImage(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (b *BuildCache) GetImage(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var img string
 	found, err := b.GetField(ctx, nn, gen, "image", &img)
 	return img, found, err
 }
 
-func (b *BuildCache) SetStrategy(ctx context.Context, nn types.NamespacedName, gen int64, strategy any) error {
+func (b *BuildCache) SetStrategy(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	strategy any,
+) error {
 	return b.SetField(ctx, nn, gen, "strategy", strategy)
 }
 
-func (b *BuildCache) GetStrategy(ctx context.Context, nn types.NamespacedName, gen int64, into any) (bool, error) {
+func (b *BuildCache) GetStrategy(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	into any,
+) (bool, error) {
 	return b.GetField(ctx, nn, gen, "strategy", into)
 }
 
-func (b *BuildCache) SetSource(ctx context.Context, nn types.NamespacedName, gen int64, source any) error {
+func (b *BuildCache) SetSource(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	source any,
+) error {
 	return b.SetField(ctx, nn, gen, "source", source)
 }
 
-func (b *BuildCache) GetSource(ctx context.Context, nn types.NamespacedName, gen int64, into any) (bool, error) {
+func (b *BuildCache) GetSource(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	into any,
+) (bool, error) {
 	return b.GetField(ctx, nn, gen, "source", into)
 }
 
-func (b *BuildCache) SetServiceAccount(ctx context.Context, nn types.NamespacedName, gen int64, sa any) error {
+func (b *BuildCache) SetServiceAccount(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	sa any,
+) error {
 	return b.SetField(ctx, nn, gen, "serviceAccount", sa)
 }
 
-func (b *BuildCache) GetServiceAccount(ctx context.Context, nn types.NamespacedName, gen int64, into any) (bool, error) {
+func (b *BuildCache) GetServiceAccount(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	into any,
+) (bool, error) {
 	return b.GetField(ctx, nn, gen, "serviceAccount", into)
 }
 
-func (b *BuildCache) SetPolicy(ctx context.Context, nn types.NamespacedName, gen int64, policy any) error {
+func (b *BuildCache) SetPolicy(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	policy any,
+) error {
 	return b.SetField(ctx, nn, gen, "policy", policy)
 }
 
-func (b *BuildCache) GetPolicy(ctx context.Context, nn types.NamespacedName, gen int64, into any) (bool, error) {
+func (b *BuildCache) GetPolicy(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	into any,
+) (bool, error) {
 	return b.GetField(ctx, nn, gen, "policy", into)
 }
 
@@ -93,7 +142,12 @@ func (b *BuildCache) GetPolicy(ctx context.Context, nn types.NamespacedName, gen
 // field-level projection. All writes are best-effort: failures cost
 // queryability, never correctness. Returns the first error encountered
 // for optional logging; callers should not fail reconciliation on it.
-func (b *BuildCache) PublishResolved(ctx context.Context, nn types.NamespacedName, gen int64, r *buildResolution.ResolvedBuild) error {
+func (b *BuildCache) PublishResolved(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	r *buildResolution.ResolvedBuild,
+) error {
 	if r == nil || r.Spec == nil {
 		return nil
 	}

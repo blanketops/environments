@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package domain defines State enum (Pending, Ready, Error) with IsTerminal predicate.
 
@@ -42,4 +41,3 @@ const (
 func (s State) IsTerminal() bool {
 	return s == StateReady || s == StateError
 }
-

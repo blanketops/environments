@@ -28,9 +28,9 @@ package serviceunit
 import (
 	"context"
 
-	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	"k8s.io/apimachinery/pkg/types"
 
+	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	serviceunitResolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
@@ -50,11 +50,20 @@ func NewServiceUnitCache(c *cache.Cache) *ServiceUnitCache {
 // Typed Helpers: Type (static vs build)
 // -----------------------------------------------------------------------------
 
-func (s *ServiceUnitCache) SetType(ctx context.Context, nn types.NamespacedName, gen int64, typ string) error {
+func (s *ServiceUnitCache) SetType(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	typ string,
+) error {
 	return s.SetField(ctx, nn, gen, "type", typ)
 }
 
-func (s *ServiceUnitCache) GetType(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (s *ServiceUnitCache) GetType(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var t string
 	found, err := s.GetField(ctx, nn, gen, "type", &t)
 	return t, found, err
@@ -64,11 +73,20 @@ func (s *ServiceUnitCache) GetType(ctx context.Context, nn types.NamespacedName,
 // Typed Helpers: Image (for type: static)
 // -----------------------------------------------------------------------------
 
-func (s *ServiceUnitCache) SetImage(ctx context.Context, nn types.NamespacedName, gen int64, image string) error {
+func (s *ServiceUnitCache) SetImage(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	image string,
+) error {
 	return s.SetField(ctx, nn, gen, "image", image)
 }
 
-func (s *ServiceUnitCache) GetImage(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (s *ServiceUnitCache) GetImage(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var img string
 	found, err := s.GetField(ctx, nn, gen, "image", &img)
 	return img, found, err
@@ -78,11 +96,21 @@ func (s *ServiceUnitCache) GetImage(ctx context.Context, nn types.NamespacedName
 // Typed Helpers: BuildRef (for type: build)
 // -----------------------------------------------------------------------------
 
-func (s *ServiceUnitCache) SetBuildRef(ctx context.Context, nn types.NamespacedName, gen int64, buildRef any) error {
+func (s *ServiceUnitCache) SetBuildRef(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	buildRef any,
+) error {
 	return s.SetField(ctx, nn, gen, "buildRef", buildRef)
 }
 
-func (s *ServiceUnitCache) GetBuildRef(ctx context.Context, nn types.NamespacedName, gen int64, into any) (bool, error) {
+func (s *ServiceUnitCache) GetBuildRef(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	into any,
+) (bool, error) {
 	return s.GetField(ctx, nn, gen, "buildRef", into)
 }
 
@@ -90,11 +118,20 @@ func (s *ServiceUnitCache) GetBuildRef(ctx context.Context, nn types.NamespacedN
 // Typed Helpers: ContainerPort
 // -----------------------------------------------------------------------------
 
-func (s *ServiceUnitCache) SetContainerPort(ctx context.Context, nn types.NamespacedName, gen int64, port int) error {
+func (s *ServiceUnitCache) SetContainerPort(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	port int,
+) error {
 	return s.SetField(ctx, nn, gen, "containerPort", port)
 }
 
-func (s *ServiceUnitCache) GetContainerPort(ctx context.Context, nn types.NamespacedName, gen int64) (int, bool, error) {
+func (s *ServiceUnitCache) GetContainerPort(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (int, bool, error) {
 	var port int
 	found, err := s.GetField(ctx, nn, gen, "containerPort", &port)
 	return port, found, err
@@ -104,11 +141,20 @@ func (s *ServiceUnitCache) GetContainerPort(ctx context.Context, nn types.Namesp
 // Typed Helpers: Size
 // -----------------------------------------------------------------------------
 
-func (s *ServiceUnitCache) SetSize(ctx context.Context, nn types.NamespacedName, gen int64, size int) error {
+func (s *ServiceUnitCache) SetSize(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	size int,
+) error {
 	return s.SetField(ctx, nn, gen, "size", size)
 }
 
-func (s *ServiceUnitCache) GetSize(ctx context.Context, nn types.NamespacedName, gen int64) (int, bool, error) {
+func (s *ServiceUnitCache) GetSize(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (int, bool, error) {
 	var size int
 	found, err := s.GetField(ctx, nn, gen, "size", &size)
 	return size, found, err
@@ -118,11 +164,20 @@ func (s *ServiceUnitCache) GetSize(ctx context.Context, nn types.NamespacedName,
 // Typed Helpers: AppType
 // -----------------------------------------------------------------------------
 
-func (s *ServiceUnitCache) SetAppType(ctx context.Context, nn types.NamespacedName, gen int64, appType string) error {
+func (s *ServiceUnitCache) SetAppType(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	appType string,
+) error {
 	return s.SetField(ctx, nn, gen, "appType", appType)
 }
 
-func (s *ServiceUnitCache) GetAppType(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (s *ServiceUnitCache) GetAppType(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var at string
 	found, err := s.GetField(ctx, nn, gen, "appType", &at)
 	return at, found, err
@@ -132,11 +187,20 @@ func (s *ServiceUnitCache) GetAppType(ctx context.Context, nn types.NamespacedNa
 // Typed Helpers: StackType
 // -----------------------------------------------------------------------------
 
-func (s *ServiceUnitCache) SetStackType(ctx context.Context, nn types.NamespacedName, gen int64, stackType string) error {
+func (s *ServiceUnitCache) SetStackType(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	stackType string,
+) error {
 	return s.SetField(ctx, nn, gen, "stackType", stackType)
 }
 
-func (s *ServiceUnitCache) GetStackType(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (s *ServiceUnitCache) GetStackType(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var st string
 	found, err := s.GetField(ctx, nn, gen, "stackType", &st)
 	return st, found, err
@@ -148,7 +212,12 @@ func (s *ServiceUnitCache) GetStackType(ctx context.Context, nn types.Namespaced
 // writes are best-effort: failures cost queryability, never correctness.
 // Returns the first error encountered for optional logging; callers
 // should not fail reconciliation on it.
-func (s *ServiceUnitCache) PublishResolved(ctx context.Context, nn types.NamespacedName, gen int64, r *serviceunitResolution.ResolvedServiceUnit) error {
+func (s *ServiceUnitCache) PublishResolved(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	r *serviceunitResolution.ResolvedServiceUnit,
+) error {
 	if r == nil || r.Spec == nil {
 		return nil
 	}

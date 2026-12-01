@@ -53,7 +53,6 @@ package contract
 import (
 	commonv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	networkscontractv1alpha1 "github.com/blanketops/environments-contract/blanketops/networks/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/route/resolve"
 )
 
@@ -110,7 +109,9 @@ func mapRuntime(rt *resolve.Runtime) *commonv1.RouteRuntime {
 // mapServiceUnitRef projects the local ResolvedServiceUnitRef to the proto
 // ServiceUnitRef wrapper. Returns nil for a nil input — the proto field is
 // optional at the wire level but treated as required by the controller.
-func mapServiceUnitRef(ref *resolve.ResolvedServiceUnitRef) *networkscontractv1alpha1.ServiceUnitRef {
+func mapServiceUnitRef(
+	ref *resolve.ResolvedServiceUnitRef,
+) *networkscontractv1alpha1.ServiceUnitRef {
 	if ref == nil {
 		return nil
 	}

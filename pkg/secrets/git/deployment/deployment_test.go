@@ -21,21 +21,21 @@ import (
 
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/secrets/internal/testutil"
 	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
 	environmentResolution "github.com/blanketops/environments/resolution/environment/resolve"
-
-	"github.com/blanketops/environments/pkg/secrets/internal/testutil"
 )
 
-func newResolvedDeployment(name, namespace, secretName string) *deploymentResolution.ResolvedDeployment {
+func newResolvedDeployment(
+	name, namespace, secretName string,
+) *deploymentResolution.ResolvedDeployment {
 	return &deploymentResolution.ResolvedDeployment{
 		Deployment: &environmentv1alpha1.Deployment{
-			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace, UID: "deployment-uid"},
+			Name: name, Namespace: namespace, UID: "deployment-uid",
 		},
 		Spec: &deploymentResolution.ResolvedDeploymentSpec{
 			ManifestsRepo: &deploymentResolution.ResolvedManifestsRepo{CloneSecret: secretName},
@@ -51,7 +51,9 @@ func vaultSecretStore() environmentResolution.ResolvedSecretStore {
 }
 
 func TestDeploymentGitSSHSecretReconciler_Reconcile_Creates(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewDeploymentGitSSHSecretReconciler(c, logr.Discard())
 	depl := newResolvedDeployment("my-deployment", "default", "my-deployment-git-ssh")
 
@@ -67,7 +69,9 @@ func TestDeploymentGitSSHSecretReconciler_Reconcile_Creates(t *testing.T) {
 }
 
 func TestDeploymentGitSSHSecretReconciler_Reconcile_UpdatesOnDrift(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewDeploymentGitSSHSecretReconciler(c, logr.Discard())
 	depl := newResolvedDeployment("my-deployment", "default", "my-deployment-git-ssh")
 
@@ -91,7 +95,9 @@ func TestDeploymentGitSSHSecretReconciler_Reconcile_UpdatesOnDrift(t *testing.T)
 }
 
 func TestDeploymentGitSSHSecretReconciler_Reconcile_NoopWhenUpToDate(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewDeploymentGitSSHSecretReconciler(c, logr.Discard())
 	depl := newResolvedDeployment("my-deployment", "default", "my-deployment-git-ssh")
 
@@ -112,14 +118,16 @@ func TestDeploymentGitSSHSecretReconciler_Reconcile_NoopWhenUpToDate(t *testing.
 }
 
 func TestDeploymentGitSSHSecretReconciler_Delete_RemovesExternalSecretAndSecret(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewDeploymentGitSSHSecretReconciler(c, logr.Discard())
 	depl := newResolvedDeployment("my-deployment", "default", "my-deployment-git-ssh")
 
 	if err := r.Reconcile(context.Background(), depl, vaultSecretStore()); err != nil {
 		t.Fatalf("Reconcile: %v", err)
 	}
-	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "my-deployment-git-ssh", Namespace: "default"}}
+	secret := &corev1.Secret{Name: "my-deployment-git-ssh", Namespace: "default"}
 	if err := c.Create(context.Background(), secret); err != nil {
 		t.Fatalf("seed Secret: %v", err)
 	}
@@ -137,7 +145,9 @@ func TestDeploymentGitSSHSecretReconciler_Delete_RemovesExternalSecretAndSecret(
 }
 
 func TestDeploymentGitSSHSecretReconciler_Delete_IdempotentWhenNotFound(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewDeploymentGitSSHSecretReconciler(c, logr.Discard())
 	depl := newResolvedDeployment("my-deployment", "default", "my-deployment-git-ssh")
 

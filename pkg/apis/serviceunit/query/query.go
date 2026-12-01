@@ -27,11 +27,11 @@ import (
 	"errors"
 	"fmt"
 
-	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	builddomain "github.com/blanketops/environments/pkg/apis/build/domain"
 	buildresolution "github.com/blanketops/environments/resolution/build/resolve"
 	serviceunitresolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
@@ -44,7 +44,8 @@ func BuildKey(su *serviceunitresolution.ResolvedServiceUnit) (key types.Namespac
 	if su == nil || su.ServiceUnit == nil || su.Spec == nil {
 		return types.NamespacedName{}, false
 	}
-	if su.Spec.Type != commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_BUILD || su.Spec.BuildRef == nil {
+	if su.Spec.Type != commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_BUILD ||
+		su.Spec.BuildRef == nil {
 		return types.NamespacedName{}, false
 	}
 	namespace := su.Spec.BuildRef.Namespace
@@ -99,13 +100,23 @@ func BuildPullSecret(build *environmentsv1alpha1.Build) (string, error) {
 // The image stays empty, with no error, while the Build has not pushed one:
 // the ServiceUnit is then waiting for its Build, which is not a failure. A
 // Build that cannot be read is an error.
-func InjectBuildImage(ctx context.Context, c client.Reader, su *serviceunitresolution.ResolvedServiceUnit) error {
+func InjectBuildImage(
+	ctx context.Context,
+	c client.Reader,
+	su *serviceunitresolution.ResolvedServiceUnit,
+) error {
 	key, ok := BuildKey(su)
 	if !ok {
 		return nil
 	}
 	if key.Namespace != su.ServiceUnit.Namespace {
-		return fmt.Errorf("serviceunit %s/%s names build %s: %w", su.ServiceUnit.Namespace, su.ServiceUnit.Name, key, ErrBuildInOtherNamespace)
+		return fmt.Errorf(
+			"serviceunit %s/%s names build %s: %w",
+			su.ServiceUnit.Namespace,
+			su.ServiceUnit.Name,
+			key,
+			ErrBuildInOtherNamespace,
+		)
 	}
 
 	build := &environmentsv1alpha1.Build{}

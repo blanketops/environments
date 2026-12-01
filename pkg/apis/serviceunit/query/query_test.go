@@ -22,15 +22,14 @@ import (
 	"strings"
 	"testing"
 
-	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
+	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	builddomain "github.com/blanketops/environments/pkg/apis/build/domain"
 	serviceunitresolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
 )
@@ -55,7 +54,7 @@ const buildContract = `{
 
 func newBuild(t *testing.T, namespace, image string) *environmentsv1alpha1.Build {
 	t.Helper()
-	b := &environmentsv1alpha1.Build{ObjectMeta: metav1.ObjectMeta{Name: "app", Namespace: namespace}}
+	b := &environmentsv1alpha1.Build{Name: "app", Namespace: namespace}
 	b.Spec.Contract.Raw = []byte(buildContract)
 	if image != "" {
 		raw, err := json.Marshal(builddomain.BuildStatus{Image: image})
@@ -69,7 +68,9 @@ func newBuild(t *testing.T, namespace, image string) *environmentsv1alpha1.Build
 
 func buildUnit(refNamespace string) *serviceunitresolution.ResolvedServiceUnit {
 	return &serviceunitresolution.ResolvedServiceUnit{
-		ServiceUnit: &environmentsv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
+		ServiceUnit: &environmentsv1alpha1.ServiceUnit{
+			Name: "api", Namespace: "default",
+		},
 		Spec: &serviceunitresolution.ResolvedServiceUnitSpec{
 			Type:     commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_BUILD,
 			BuildRef: &serviceunitresolution.ResolvedBuildRef{Name: "app", Namespace: refNamespace},
@@ -79,7 +80,9 @@ func buildUnit(refNamespace string) *serviceunitresolution.ResolvedServiceUnit {
 
 func staticUnit() *serviceunitresolution.ResolvedServiceUnit {
 	return &serviceunitresolution.ResolvedServiceUnit{
-		ServiceUnit: &environmentsv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
+		ServiceUnit: &environmentsv1alpha1.ServiceUnit{
+			Name: "api", Namespace: "default",
+		},
 		Spec: &serviceunitresolution.ResolvedServiceUnitSpec{
 			Type:  commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
 			Image: "ghcr.io/example-org/app:static",
@@ -97,13 +100,33 @@ func TestBuildKey(t *testing.T) {
 		want   types.NamespacedName
 		wantOK bool
 	}{
-		{name: "build in the serviceunit's namespace", su: buildUnit(""), want: types.NamespacedName{Namespace: "default", Name: "app"}, wantOK: true},
-		{name: "build in the namespace the reference names", su: buildUnit("builds"), want: types.NamespacedName{Namespace: "builds", Name: "app"}, wantOK: true},
+		{
+			name:   "build in the serviceunit's namespace",
+			su:     buildUnit(""),
+			want:   types.NamespacedName{Namespace: "default", Name: "app"},
+			wantOK: true,
+		},
+		{
+			name:   "build in the namespace the reference names",
+			su:     buildUnit("builds"),
+			want:   types.NamespacedName{Namespace: "builds", Name: "app"},
+			wantOK: true,
+		},
 		{name: "static serviceunit", su: staticUnit()},
 		{name: "build type without a reference", su: noRef},
 		{name: "nil", su: nil},
-		{name: "no object", su: &serviceunitresolution.ResolvedServiceUnit{Spec: &serviceunitresolution.ResolvedServiceUnitSpec{}}},
-		{name: "no spec", su: &serviceunitresolution.ResolvedServiceUnit{ServiceUnit: &environmentsv1alpha1.ServiceUnit{}}},
+		{
+			name: "no object",
+			su: &serviceunitresolution.ResolvedServiceUnit{
+				Spec: &serviceunitresolution.ResolvedServiceUnitSpec{},
+			},
+		},
+		{
+			name: "no spec",
+			su: &serviceunitresolution.ResolvedServiceUnit{
+				ServiceUnit: &environmentsv1alpha1.ServiceUnit{},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -116,7 +139,7 @@ func TestBuildKey(t *testing.T) {
 }
 
 func TestBuildImage(t *testing.T) {
-	broken := &environmentsv1alpha1.Build{ObjectMeta: metav1.ObjectMeta{Name: "app", Namespace: "default"}}
+	broken := &environmentsv1alpha1.Build{Name: "app", Namespace: "default"}
 	broken.Status.Contract.Raw = []byte(`{"Image":`)
 
 	tests := []struct {
@@ -128,7 +151,11 @@ func TestBuildImage(t *testing.T) {
 		{name: "pushed an image", build: newBuild(t, "default", pushedImage), want: pushedImage},
 		{name: "built nothing yet", build: newBuild(t, "default", "")},
 		{name: "nil", build: nil},
-		{name: "status that does not decode", build: broken, wantErr: "decode status of build default/app"},
+		{
+			name:    "status that does not decode",
+			build:   broken,
+			wantErr: "decode status of build default/app",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -151,7 +178,10 @@ func TestInjectBuildImage(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("takes the image its Build pushed", func(t *testing.T) {
-		c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(newBuild(t, "default", pushedImage)).Build()
+		c := fake.NewClientBuilder().
+			WithScheme(scheme).
+			WithObjects(newBuild(t, "default", pushedImage)).
+			Build()
 		su := buildUnit("")
 		if err := InjectBuildImage(ctx, c, su); err != nil {
 			t.Fatalf("InjectBuildImage: %v", err)
@@ -167,14 +197,20 @@ func TestInjectBuildImage(t *testing.T) {
 
 	t.Run("build that declares no registry secret", func(t *testing.T) {
 		b := newBuild(t, "default", pushedImage)
-		b.Spec.Contract.Raw = []byte(`{"image":"ghcr.io/example-org/app:main","strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"},"source":{"url":"https://github.com/example-org/app.git"}}`)
+		b.Spec.Contract.Raw = []byte(
+			`{"image":"ghcr.io/example-org/app:main","strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"},"source":{"url":"https://github.com/example-org/app.git"}}`,
+		)
 		c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(b).Build()
 		su := buildUnit("")
 		if err := InjectBuildImage(ctx, c, su); err != nil {
 			t.Fatalf("InjectBuildImage: %v", err)
 		}
 		if su.Spec.Image != pushedImage || su.Spec.ImagePullSecret != "" {
-			t.Errorf("image = %q secret = %q, want the image and no secret", su.Spec.Image, su.Spec.ImagePullSecret)
+			t.Errorf(
+				"image = %q secret = %q, want the image and no secret",
+				su.Spec.Image,
+				su.Spec.ImagePullSecret,
+			)
 		}
 	})
 
@@ -182,7 +218,8 @@ func TestInjectBuildImage(t *testing.T) {
 		b := newBuild(t, "default", pushedImage)
 		b.Spec.Contract.Raw = []byte(`{"image":"ghcr.io/example-org/app:main"}`)
 		c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(b).Build()
-		if err := InjectBuildImage(ctx, c, buildUnit("")); err == nil || !strings.Contains(err.Error(), "resolve build default/app") {
+		if err := InjectBuildImage(ctx, c, buildUnit("")); err == nil ||
+			!strings.Contains(err.Error(), "resolve build default/app") {
 			t.Fatalf("InjectBuildImage = %v, want the build resolution error", err)
 		}
 	})
@@ -190,19 +227,29 @@ func TestInjectBuildImage(t *testing.T) {
 	// The registry secret is referenced by name, and a workload can only use
 	// a secret in its own namespace.
 	t.Run("build in another namespace is refused", func(t *testing.T) {
-		c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(newBuild(t, "builds", pushedImage)).Build()
+		c := fake.NewClientBuilder().
+			WithScheme(scheme).
+			WithObjects(newBuild(t, "builds", pushedImage)).
+			Build()
 		su := buildUnit("builds")
 		err := InjectBuildImage(ctx, c, su)
 		if !errors.Is(err, ErrBuildInOtherNamespace) {
 			t.Fatalf("InjectBuildImage = %v, want ErrBuildInOtherNamespace", err)
 		}
 		if su.Spec.Image != "" || su.Spec.ImagePullSecret != "" {
-			t.Errorf("image = %q secret = %q, want both empty", su.Spec.Image, su.Spec.ImagePullSecret)
+			t.Errorf(
+				"image = %q secret = %q, want both empty",
+				su.Spec.Image,
+				su.Spec.ImagePullSecret,
+			)
 		}
 	})
 
 	t.Run("naming its own namespace is the same as naming none", func(t *testing.T) {
-		c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(newBuild(t, "default", pushedImage)).Build()
+		c := fake.NewClientBuilder().
+			WithScheme(scheme).
+			WithObjects(newBuild(t, "default", pushedImage)).
+			Build()
 		su := buildUnit("default")
 		if err := InjectBuildImage(ctx, c, su); err != nil {
 			t.Fatalf("InjectBuildImage: %v", err)
@@ -214,13 +261,20 @@ func TestInjectBuildImage(t *testing.T) {
 
 	// Waiting for the first build is not a failure: the image stays empty.
 	t.Run("build has pushed nothing yet", func(t *testing.T) {
-		c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(newBuild(t, "default", "")).Build()
+		c := fake.NewClientBuilder().
+			WithScheme(scheme).
+			WithObjects(newBuild(t, "default", "")).
+			Build()
 		su := buildUnit("")
 		if err := InjectBuildImage(ctx, c, su); err != nil {
 			t.Fatalf("InjectBuildImage: %v", err)
 		}
 		if su.Spec.Image != "" || su.Spec.ImagePullSecret != "" {
-			t.Errorf("image = %q secret = %q, want both empty", su.Spec.Image, su.Spec.ImagePullSecret)
+			t.Errorf(
+				"image = %q secret = %q, want both empty",
+				su.Spec.Image,
+				su.Spec.ImagePullSecret,
+			)
 		}
 	})
 

@@ -44,7 +44,6 @@ package contract
 import (
 	commonv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	networkscontractv1alpha1 "github.com/blanketops/environments-contract/blanketops/networks/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/domain/resolve"
 )
 

@@ -54,7 +54,10 @@ func NewGitHubEventService(
 // Reconcile maps the resolved event to a domain model, delegates provisioning
 // to the provider, then writes the result back to the GitHubEvent CR.
 // Status is always written — even when provisioning fails.
-func (s *GitHubEventService) Reconcile(ctx context.Context, resolved *githubeventResolution.ResolvedGitHubEvent) error {
+func (s *GitHubEventService) Reconcile(
+	ctx context.Context,
+	resolved *githubeventResolution.ResolvedGitHubEvent,
+) error {
 	// Map resolved contract → domain event.
 	event := s.mapper.MapResolvedToDomain(resolved)
 
@@ -68,18 +71,23 @@ func (s *GitHubEventService) Reconcile(ctx context.Context, resolved *githubeven
 
 	// Write outcome to the GitHubEvent CR regardless of error.
 	return s.status.Write(ctx, resolved.Event, conditions...)
-
 }
 
 // Teardown removes the per-CR Argo Events infrastructure the provider created
 // for this GitHubEvent (the Sensor). Shared infrastructure (EventBus,
 // EventSource, SA, RBAC) is intentionally left intact. Idempotent.
-func (s *GitHubEventService) Teardown(ctx context.Context, resolved *githubeventResolution.ResolvedGitHubEvent) error {
+func (s *GitHubEventService) Teardown(
+	ctx context.Context,
+	resolved *githubeventResolution.ResolvedGitHubEvent,
+) error {
 	return s.backend.Default().Teardown(ctx, resolved)
 }
 
 // In your GitHubEventService (or a builder helper):
-func (s *GitHubEventService) buildConditions(result domain.GitHubEventResult, runErr error) []metav1.Condition {
+func (s *GitHubEventService) buildConditions(
+	result domain.GitHubEventResult,
+	runErr error,
+) []metav1.Condition {
 	now := metav1.NewTime(time.Now())
 
 	switch {

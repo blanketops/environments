@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api extracts trigger context (commit SHA, retry attempt, trigger type) from Build annotations for execution identity.
 
@@ -61,4 +60,3 @@ func ExtractTriggerContext(build *buildv1.Build) domain.TriggerContext {
 
 	return tc
 }
-

@@ -48,7 +48,12 @@ type PackageStateRepositorySecretReconciler struct {
 
 // NewPackageStateRepositorySecretReconciler constructs a
 // PackageStateRepositorySecretReconciler targeting the given ESO store.
-func NewPackageStateRepositorySecretReconciler(c client.Client, log logr.Logger, storeName string, storeKind string) *PackageStateRepositorySecretReconciler {
+func NewPackageStateRepositorySecretReconciler(
+	c client.Client,
+	log logr.Logger,
+	storeName string,
+	storeKind string,
+) *PackageStateRepositorySecretReconciler {
 	return &PackageStateRepositorySecretReconciler{
 		Client:    c,
 		Log:       log,
@@ -59,7 +64,10 @@ func NewPackageStateRepositorySecretReconciler(c client.Client, log logr.Logger,
 
 // Reconcile creates or updates the git-ssh clone ExternalSecret for
 // resolvedPackage's state repository.
-func (r *PackageStateRepositorySecretReconciler) Reconcile(ctx context.Context, resolvedPackage *packageResolution.ResolvedPackage) error {
+func (r *PackageStateRepositorySecretReconciler) Reconcile(
+	ctx context.Context,
+	resolvedPackage *packageResolution.ResolvedPackage,
+) error {
 	if resolvedPackage == nil || resolvedPackage.Package == nil {
 		return nil
 	}
@@ -103,15 +111,24 @@ func (r *PackageStateRepositorySecretReconciler) Reconcile(ctx context.Context, 
 				"data": []any{
 					map[string]any{
 						"secretKey": "ssh_privatekey",
-						"remoteRef": map[string]any{"key": "blanketops/environments/git/ssh-privatekey", "property": "value"},
+						"remoteRef": map[string]any{
+							"key":      "blanketops/environments/git/ssh-privatekey",
+							"property": "value",
+						},
 					},
 					map[string]any{
 						"secretKey": "ssh_publickey",
-						"remoteRef": map[string]any{"key": "blanketops/environments/git/ssh-publickey", "property": "value"},
+						"remoteRef": map[string]any{
+							"key":      "blanketops/environments/git/ssh-publickey",
+							"property": "value",
+						},
 					},
 					map[string]any{
 						"secretKey": "known_hosts",
-						"remoteRef": map[string]any{"key": "blanketops/environments/git/known-hosts", "property": "value"},
+						"remoteRef": map[string]any{
+							"key":      "blanketops/environments/git/known-hosts",
+							"property": "value",
+						},
 					},
 				},
 			},
@@ -151,7 +168,10 @@ func (r *PackageStateRepositorySecretReconciler) Reconcile(ctx context.Context, 
 // from it. See BuildGitSSHSecretReconciler.Delete for why the Secret must be
 // deleted explicitly rather than left to the ExternalSecret's ownerReference
 // GC cascade.
-func (r *PackageStateRepositorySecretReconciler) Delete(ctx context.Context, resolvedPackage *packageResolution.ResolvedPackage) error {
+func (r *PackageStateRepositorySecretReconciler) Delete(
+	ctx context.Context,
+	resolvedPackage *packageResolution.ResolvedPackage,
+) error {
 	if resolvedPackage == nil || resolvedPackage.Package == nil {
 		return nil
 	}

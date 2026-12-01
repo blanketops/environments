@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api executes Packages via kapp-controller App (legacy ApplicationProvider, superseded by package.go).
 
@@ -35,12 +34,11 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/events"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/packages/domain"
-	"github.com/blanketops/environments/pkg/intent/package"
+	intent "github.com/blanketops/environments/pkg/intent/package"
 )
 
 // ApplicationProvider executes a Package via a kapp-controller App. See
@@ -76,7 +74,6 @@ func (p *ApplicationProvider) Execute(
 	ctx context.Context,
 	intent *intent.PackageIntent,
 ) (*domain.PackageResult, error) {
-
 	start := time.Now()
 
 	log := p.Log.WithValues(
@@ -136,12 +133,11 @@ func ApplyApplication(
 	c client.Client,
 	app *kappctrlv1alpha1.App,
 ) error {
-
 	return c.Patch(
 		ctx,
 		app,
 		client.Apply, //nolint:staticcheck
-		&client.PatchOptions{FieldManager: "blanketops-packages", Force: ptr.To(true)},
+		&client.PatchOptions{FieldManager: "blanketops-packages", Force: new(true)},
 	)
 }
 
@@ -150,18 +146,13 @@ func ApplyApplication(
 func BuildKappApplication(
 	intent *intent.PackageIntent,
 ) (*kappctrlv1alpha1.App, error) {
-
 	return &kappctrlv1alpha1.App{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: kappctrlv1alpha1.SchemeGroupVersion.String(),
-			Kind:       "App",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:            intent.ID.Name,
-			Namespace:       intent.ID.Namespace,
-			Labels:          intent.Labels,
-			OwnerReferences: ownerReferences(intent),
-		},
+		APIVersion:      kappctrlv1alpha1.SchemeGroupVersion.String(),
+		Kind:            "App",
+		Name:            intent.ID.Name,
+		Namespace:       intent.ID.Namespace,
+		Labels:          intent.Labels,
+		OwnerReferences: ownerReferences(intent),
 		Spec: kappctrlv1alpha1.AppSpec{
 			// The identity kapp-controller deploys as. It is provisioned
 			// as a prerequisite of the Package, not here.
@@ -205,7 +196,6 @@ func (p *ApplicationProvider) ObserveApplication(
 	namespace,
 	name string,
 ) (*domain.ApplicationState, error) {
-
 	var app kappctrlv1alpha1.App
 	if err := p.Client.Get(
 		ctx,
@@ -273,7 +263,6 @@ func ApplicationStateFromApp(app *kappctrlv1alpha1.App) *domain.ApplicationState
 	// Deploy execution details
 	// --------------------------------------------------------
 	if d := app.Status.Deploy; d != nil {
-
 		if !d.StartedAt.IsZero() {
 			t := d.StartedAt.Time
 			state.DeployStartedAt = &t
@@ -334,8 +323,8 @@ func ownerReferences(intent *intent.PackageIntent) []metav1.OwnerReference {
 		Kind:               "Package",
 		Name:               intent.ID.Name,
 		UID:                intent.OwnerUID,
-		Controller:         ptr.To(true),
-		BlockOwnerDeletion: ptr.To(true),
+		Controller:         new(true),
+		BlockOwnerDeletion: new(true),
 	}}
 }
 
@@ -359,10 +348,8 @@ func (p *ApplicationProvider) Teardown(ctx context.Context, id domain.PackageID)
 // account until a later call finds the App gone.
 func DeleteApplication(ctx context.Context, c client.Client, id domain.PackageID) error {
 	app := &kappctrlv1alpha1.App{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      id.Name,
-			Namespace: id.Namespace,
-		},
+		Name:      id.Name,
+		Namespace: id.Namespace,
 	}
 	if err := c.Delete(ctx, app); err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("delete kapp app %s/%s: %w", id.Namespace, id.Name, err)
@@ -375,6 +362,10 @@ func DeleteApplication(ctx context.Context, c client.Client, id domain.PackageID
 	if err != nil {
 		return fmt.Errorf("get kapp app %s/%s: %w", id.Namespace, id.Name, err)
 	}
-	return fmt.Errorf("kapp app %s/%s is still deleting: %w", id.Namespace, id.Name, domain.ErrTeardownInProgress)
+	return fmt.Errorf(
+		"kapp app %s/%s is still deleting: %w",
+		id.Namespace,
+		id.Name,
+		domain.ErrTeardownInProgress,
+	)
 }
-

@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api builds the ESO SecretStore spec.provider.aws block from ResolvedEnvironmentContract.
 
@@ -53,7 +52,9 @@ type awsStoreConfig struct {
 // auth mode and auth.secretRef (accessKeyIDSecretRef /
 // secretAccessKeySecretRef) as the fallback, omitting auth when neither is
 // set so ESO can fall back to the controller's pod identity.
-func buildAWSProviderSpec(contract *environmentresolve.ResolvedEnvironmentContract) (map[string]any, error) {
+func buildAWSProviderSpec(
+	contract *environmentresolve.ResolvedEnvironmentContract,
+) (map[string]any, error) {
 	if contract == nil {
 		return nil, fmt.Errorf("resolved environment contract is required")
 	}
@@ -98,7 +99,9 @@ func buildAWSAuthSpec(cfg awsStoreConfig) (map[string]any, error) {
 	hasStatic := cfg.StaticCredentialRefs != nil
 
 	if hasJWT && hasStatic {
-		return nil, fmt.Errorf("aws secretStore cannot specify both serviceAccountRef (jwt) and secretRef")
+		return nil, fmt.Errorf(
+			"aws secretStore cannot specify both serviceAccountRef (jwt) and secretRef",
+		)
 	}
 
 	if hasJWT {
@@ -118,7 +121,9 @@ func buildAWSAuthSpec(cfg awsStoreConfig) (map[string]any, error) {
 	if hasStatic {
 		refs := cfg.StaticCredentialRefs
 		if refs.SecretName == "" || refs.AccessKeyIDKey == "" || refs.SecretAccessKey == "" {
-			return nil, fmt.Errorf("aws secretRef requires secret name, access key ID key, and secret access key")
+			return nil, fmt.Errorf(
+				"aws secretRef requires secret name, access key ID key, and secret access key",
+			)
 		}
 
 		accessKeyRef := map[string]any{
@@ -149,7 +154,10 @@ func buildAWSAuthSpec(cfg awsStoreConfig) (map[string]any, error) {
 // extractAWSStoreConfig bridges ResolvedEnvironmentContract to the AWS
 // provider fields. Replace this body once contract.SecretStore.AWS is defined
 // in resolution/environment/resolve.
-func extractAWSStoreConfig(_ *environmentresolve.ResolvedEnvironmentContract) (awsStoreConfig, error) {
-	return awsStoreConfig{}, fmt.Errorf("aws secretStore resolution is not yet wired on ResolvedEnvironmentContract")
+func extractAWSStoreConfig(
+	_ *environmentresolve.ResolvedEnvironmentContract,
+) (awsStoreConfig, error) {
+	return awsStoreConfig{}, fmt.Errorf(
+		"aws secretStore resolution is not yet wired on ResolvedEnvironmentContract",
+	)
 }
-

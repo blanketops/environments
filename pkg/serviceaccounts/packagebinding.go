@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package serviceaccounts converges the ClusterRoleBinding granting Package's ServiceAccount deploy permissions.
 */
@@ -27,7 +26,6 @@ import (
 	rbacv1 "k8s.io/api/rbac/v1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -73,7 +71,6 @@ func (r *PackageDeployerBindingReconciler) Reconcile(
 	ctx context.Context,
 	pkg *packageResolution.ResolvedPackage,
 ) error {
-
 	if pkg == nil || pkg.Package == nil || pkg.Spec == nil {
 		return nil
 	}
@@ -85,10 +82,8 @@ func (r *PackageDeployerBindingReconciler) Reconcile(
 	name := id.DeployerBindingName()
 
 	desired := &rbacv1.ClusterRoleBinding{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:   name,
-			Labels: intent.BlanketOpsLabels(pkg.Package.Labels),
-		},
+		Name:   name,
+		Labels: intent.BlanketOpsLabels(pkg.Package.Labels),
 		Subjects: []rbacv1.Subject{{
 			Kind:      rbacv1.ServiceAccountKind,
 			Name:      id.ServiceAccountName(),
@@ -107,11 +102,9 @@ func (r *PackageDeployerBindingReconciler) Reconcile(
 
 	existing := &rbacv1.ClusterRoleBinding{}
 	err := r.Client.Get(ctx, types.NamespacedName{Name: name}, existing)
-
 	// ---------------------------------------------------------------------
 	// Create if missing
 	// ---------------------------------------------------------------------
-
 	if err != nil {
 		if apierrors.IsNotFound(err) {
 			r.Log.Info(
@@ -175,7 +168,7 @@ func (r *PackageDeployerBindingReconciler) Delete(
 	name := id.DeployerBindingName()
 
 	binding := &rbacv1.ClusterRoleBinding{
-		ObjectMeta: metav1.ObjectMeta{Name: name},
+		Name: name,
 	}
 
 	r.Log.Info(
@@ -193,4 +186,3 @@ func (r *PackageDeployerBindingReconciler) Delete(
 
 	return nil
 }
-

@@ -35,7 +35,6 @@ import (
 	"context"
 
 	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/domain/resolve"
 )
 
@@ -58,6 +57,9 @@ func NewAdapter() *Adapter {
 
 // Resolve delegates to resolve.ResolveDomain, returning the validated typed
 // contract or an error if spec.contract fails validation.
-func (a *Adapter) Resolve(ctx context.Context, domain *networksv1alpha1.Domain) (*resolve.ResolvedDomain, error) {
+func (a *Adapter) Resolve(
+	ctx context.Context,
+	domain *networksv1alpha1.Domain,
+) (*resolve.ResolvedDomain, error) {
 	return resolve.ResolveDomain(domain)
 }

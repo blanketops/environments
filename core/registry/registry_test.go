@@ -27,8 +27,17 @@ import (
 	command "github.com/blanketops/environments/core/command"
 )
 
-var buildGVK = schema.GroupVersionKind{Group: "environments.blanketops.dev", Version: "v1alpha1", Kind: "Build"}
-var deploymentGVK = schema.GroupVersionKind{Group: "environments.blanketops.dev", Version: "v1alpha1", Kind: "Deployment"}
+var buildGVK = schema.GroupVersionKind{
+	Group:   "environments.blanketops.dev",
+	Version: "v1alpha1",
+	Kind:    "Build",
+}
+
+var deploymentGVK = schema.GroupVersionKind{
+	Group:   "environments.blanketops.dev",
+	Version: "v1alpha1",
+	Kind:    "Deployment",
+}
 
 type fakeDomain struct {
 	gvk schema.GroupVersionKind
@@ -162,7 +171,7 @@ func TestRegistry_ConcurrentAccess(t *testing.T) {
 	r := NewRegistry()
 	var wg sync.WaitGroup
 
-	for i := 0; i < 50; i++ {
+	for i := range 50 {
 		wg.Add(2)
 		go func(i int) {
 			defer wg.Done()

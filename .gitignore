@@ -5,6 +5,8 @@
 *.so
 *.so.*
 *.dylib
+*.bak
+*bak2
 
 # Test binary, built with `go test -c`
 *.test

@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package application orchestrates GitRepository realization: selects backend, executes, writes status.
 
@@ -38,7 +37,11 @@ type GitRepositoryService struct {
 
 // NewGitRepositoryService constructs a GitRepositoryService from its
 // collaborators.
-func NewGitRepositoryService(mapper *Mapper, status *StatusWriter, backend *BackendSelector) *GitRepositoryService {
+func NewGitRepositoryService(
+	mapper *Mapper,
+	status *StatusWriter,
+	backend *BackendSelector,
+) *GitRepositoryService {
 	return &GitRepositoryService{
 		mapper:  mapper,
 		status:  status,
@@ -47,8 +50,10 @@ func NewGitRepositoryService(mapper *Mapper, status *StatusWriter, backend *Back
 }
 
 // Reconcile reconciles a resolved GitRepository declaratively.
-func (s *GitRepositoryService) Reconcile(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error {
-
+func (s *GitRepositoryService) Reconcile(
+	ctx context.Context,
+	resolved *gitrepoResolution.ResolvedGitRepository,
+) error {
 	// ------------------------------------------------
 	// 1. Map resolved → domain
 	// ------------------------------------------------
@@ -74,9 +79,11 @@ func (s *GitRepositoryService) Reconcile(ctx context.Context, resolved *gitrepoR
 // Selects the backend and delegates to the provider's Teardown. Idempotent —
 // a missing Repository or webhook is not an error. Invoked from the domain's
 // CmdDelete branch, finalizer-gated at the controller level.
-func (s *GitRepositoryService) Teardown(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error {
+func (s *GitRepositoryService) Teardown(
+	ctx context.Context,
+	resolved *gitrepoResolution.ResolvedGitRepository,
+) error {
 	domainRepo := s.mapper.MapResolvedToDomain(resolved)
 	provider := s.backend.ForRepository(domainRepo)
 	return provider.Teardown(ctx, resolved.Repository, domainRepo)
 }
-

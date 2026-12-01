@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package application maps resolved Package contracts into pure domain PackageSpec with explicit invariants.
 
@@ -48,7 +47,9 @@ func NewMapper() *Mapper {
 //   - Mapper must not invent defaults or hide intent
 func (Mapper) MapResolvedToDomain(rp *pkgResolution.ResolvedPackage) (*domain.PackageSpec, error) {
 	if rp == nil || rp.Package == nil || rp.Spec == nil {
-		return nil, domain.InvalidSpecError{Msg: "nil ResolvedPackage passed to Package mapper (resolver bug)"}
+		return nil, domain.InvalidSpecError{
+			Msg: "nil ResolvedPackage passed to Package mapper (resolver bug)",
+		}
 	}
 
 	spec := rp.Spec
@@ -151,4 +152,3 @@ func (Mapper) MapResolvedToDomain(rp *pkgResolution.ResolvedPackage) (*domain.Pa
 		Strategy:    applyStrategy,
 	}, nil
 }
-

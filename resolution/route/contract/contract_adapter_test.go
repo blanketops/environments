@@ -19,7 +19,6 @@ import (
 	"testing"
 
 	commonv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
-
 	"github.com/blanketops/environments/resolution/route/resolve"
 )
 
