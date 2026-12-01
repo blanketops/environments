@@ -1,3 +1,72 @@
+## [0.9.6] - 2026-12-01
+
+### 🚀 Features
+
+- *(deployment)* Migrate manifests git ops to in-process go-git (distroless)
+
+### 🐛 Bug Fixes
+
+- *(lint)* Update and fix lint issues
+- *(lint)* Update and fix lint issues
+- *(lint)* Update and fix lint issues
+- *(lint)* Update and fix lint issues
+- *(lint)* Update and fix lint issues
+- *(docs)* Remove docs for redo
+- *(docs)* Remove docs for redo
+
+### 📚 Documentation
+
+- Add missing package-level documentation comments
+- Auto-generate code documentation [skip ci] (#661)
+
+### ⚙️ Miscellaneous Tasks
+
+- *(ci)* Bump anthropics/claude-code-action
+- Sync main into develop after v0.9.5
+- Switch personal account ntlaletsi70 -> blanketops org
+- Switch self-hosted runners to GitHub-hosted ubuntu-latest
+- Install cosign/ko/crane/syft/buf on hosted runners
+- Update environments-contract to v0.6.9
+- *(test)* Update test ci
+- *(test)* Update test ci
+- *(update)* Update actions
+
+### ◀️ Revert
+
+- Restore self-hosted runners (billing blocks hosted runners)
+
+### 💼 Other
+
+- Restore replace directive for environments-contract local development
+## [0.9.5] - 2026-11-25
+
+### 💼 Other
+
+- V0.9.5 — contract v0.6.8 + dependabot hotfix
+## [0.9.4] - 2026-11-25
+
+### 🐛 Bug Fixes
+
+- *(webhook+build)* Wire GitHub push -> SHA-tagged BuildRun end to end
+- *(deployment,secrets)* Converge git-ssh ExternalSecrets; default branch main
+- *(teardown)* Wire GitHubEvent Sensor teardown; gate GitRepository repo delete
+- *(gitrepository)* Use unstructured Get in teardown gating (RepositoryList not in scheme)
+- *(deployment)* Manifests repos default to dev branch, never main
+
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* Use setup-go with module cache
+- Add step timeouts to prevent hangs
+- Add 25-min timeout to validate job
+- Reduce validate timeout to 30 min
+- Compute vendor tag locally in each job
+- Sync develop with main after release/v0.9.3
+- *(release)* Use setup-go with module cache
+- Run vendor-snapshot on develop pushes
+
+### 💼 Other
+
+- Merge release/v0.9.4 into main
 ## [0.9.3] - 2026-11-22
 
 ### 🐛 Bug Fixes
@@ -17,6 +86,7 @@
 - Parallelize coverage with matrix shards + timeout
 - Remove coverage jobs, keep tests in validate
 - Restore coverage job with proper caching
+- *(release)* Update changelog for v0.9.3 (#637)
 
 ### 💼 Other
 
