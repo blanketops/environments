@@ -1,3 +1,18 @@
+## [0.9.7] - 2026-12-01
+
+### 🐛 Bug Fixes
+
+- *(docs)* Remove docs for redo
+- *(docs)* Remove docs for redo
+- *(ci)* Redo local slsa generator
+
+### ⚙️ Miscellaneous Tasks
+
+- Sync develop with main after release/v0.9.6
+
+### 💼 Other
+
+- Merge release/v0.9.7 into main
 ## [0.9.6] - 2026-12-01
 
 ### 🚀 Features
@@ -30,6 +45,7 @@
 - *(test)* Update test ci
 - *(test)* Update test ci
 - *(update)* Update actions
+- *(release)* Update changelog for v0.9.6 (#662)
 
 ### ◀️ Revert
 
