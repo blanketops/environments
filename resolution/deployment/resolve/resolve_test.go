@@ -19,9 +19,8 @@ import (
 	"strings"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/runtime"
-
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func deploymentWithContract(raw string) *environmentv1alpha1.Deployment {
@@ -137,7 +136,9 @@ func TestResolveDeployment_StrategyMissing(t *testing.T) {
 
 func TestResolveDeployment_StrategyBlueGreenAndCanary(t *testing.T) {
 	for strategy, want := range map[string]Strategy{"BlueGreen": StrategyBlueGreen, "Canary": StrategyCanary} {
-		d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"` + strategy + `"}`)
+		d := deploymentWithContract(
+			`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"` + strategy + `"}`,
+		)
 		resolved, err := ResolveDeployment(d)
 		if err != nil {
 			t.Fatalf("ResolveDeployment(%s): %v", strategy, err)
@@ -149,7 +150,9 @@ func TestResolveDeployment_StrategyBlueGreenAndCanary(t *testing.T) {
 }
 
 func TestResolveDeployment_StrategyUnsupported(t *testing.T) {
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Bogus"}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Bogus"}`,
+	)
 	_, err := ResolveDeployment(d)
 	if err == nil || !strings.Contains(err.Error(), "unsupported deployment.strategy") {
 		t.Fatalf("expected unsupported strategy error, got %v", err)
@@ -172,12 +175,17 @@ func TestResolveDeployment_MinimalValid(t *testing.T) {
 		t.Fatal("expected nil ManifestsRepo when not declared")
 	}
 	if resolved.Spec.ReconciliationStrategy != ReconciliationImperative {
-		t.Fatalf("expected default Imperative reconciliation strategy, got %q", resolved.Spec.ReconciliationStrategy)
+		t.Fatalf(
+			"expected default Imperative reconciliation strategy, got %q",
+			resolved.Spec.ReconciliationStrategy,
+		)
 	}
 }
 
 func TestResolveDeployment_GitOwnerDeclaredButEmpty(t *testing.T) {
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","gitOwner":""}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","gitOwner":""}`,
+	)
 	_, err := ResolveDeployment(d)
 	if err == nil || !strings.Contains(err.Error(), "gitOwner declared but empty") {
 		t.Fatalf("expected gitOwner error, got %v", err)
@@ -199,7 +207,8 @@ func TestResolveDeployment_ManifestsRepoCloneSecretDeclaredButEmpty(t *testing.T
 		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x","cloneSecret":""},"reconciliationStrategy":"kustomize"}`,
 	)
 	_, err := ResolveDeployment(d)
-	if err == nil || !strings.Contains(err.Error(), "manifestsRepo.cloneSecret declared but empty") {
+	if err == nil ||
+		!strings.Contains(err.Error(), "manifestsRepo.cloneSecret declared but empty") {
 		t.Fatalf("expected cloneSecret error, got %v", err)
 	}
 }
@@ -210,7 +219,10 @@ func TestResolveDeployment_ManifestsRepoRequiresReconciliationStrategy(t *testin
 	)
 	_, err := ResolveDeployment(d)
 	if err == nil ||
-		!strings.Contains(err.Error(), "reconciliationStrategy is required when manifestsRepo is defined") {
+		!strings.Contains(
+			err.Error(),
+			"reconciliationStrategy is required when manifestsRepo is defined",
+		) {
 		t.Fatalf("expected reconciliationStrategy-required error, got %v", err)
 	}
 }
@@ -221,7 +233,10 @@ func TestResolveDeployment_ReconciliationStrategyForbiddenWithoutManifestsRepo(t
 	)
 	_, err := ResolveDeployment(d)
 	if err == nil ||
-		!strings.Contains(err.Error(), "reconciliationStrategy cannot be set when manifestsRepo is not defined") {
+		!strings.Contains(
+			err.Error(),
+			"reconciliationStrategy cannot be set when manifestsRepo is not defined",
+		) {
 		t.Fatalf("expected forbidden error, got %v", err)
 	}
 }
@@ -302,7 +317,10 @@ func TestResolveDeployment_ReconciliationStrategyRawEnumUnspecified(t *testing.T
 		t.Fatalf("ResolveDeployment: %v", err)
 	}
 	if resolved.Spec.ReconciliationStrategy != ReconciliationImperative {
-		t.Fatalf("expected ReconciliationImperative for UNSPECIFIED enum, got %q", resolved.Spec.ReconciliationStrategy)
+		t.Fatalf(
+			"expected ReconciliationImperative for UNSPECIFIED enum, got %q",
+			resolved.Spec.ReconciliationStrategy,
+		)
 	}
 }
 

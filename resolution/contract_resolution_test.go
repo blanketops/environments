@@ -20,12 +20,11 @@ import (
 	"strings"
 	"testing"
 
-	corev1 "k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func TestAdapter_Resolve_Build(t *testing.T) {
@@ -83,7 +82,9 @@ func TestAdapter_Resolve_GitRepository(t *testing.T) {
 	r := &sourcesv1alpha1.GitRepository{
 		Spec: sourcesv1alpha1.GitRepositorySpec{
 			Contract: runtime.RawExtension{
-				Raw: []byte(`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"}}`),
+				Raw: []byte(
+					`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"}}`,
+				),
 			},
 		},
 	}
@@ -105,7 +106,10 @@ func TestAdapter_Resolve_Package_DispatchesToPackagesAdapter(t *testing.T) {
 		t.Fatal("expected an error from resolution's own validation")
 	}
 	if strings.Contains(err.Error(), "unsupported object type") {
-		t.Fatalf("Package should no longer fall through to the unsupported-object-type default, got %v", err)
+		t.Fatalf(
+			"Package should no longer fall through to the unsupported-object-type default, got %v",
+			err,
+		)
 	}
 	if !strings.Contains(err.Error(), "spec.contract") {
 		t.Fatalf("expected a spec.contract validation error from ResolvePackage, got %v", err)

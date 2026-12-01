@@ -108,7 +108,9 @@ func CloneOrOpen(repoPath, url string, auth transport.AuthMethod) (*gogit.Reposi
 		if err != nil {
 			return nil, fmt.Errorf("init %s: %w", repoPath, err)
 		}
-		if _, err := repo.CreateRemote(&config.RemoteConfig{Name: "origin", URLs: []string{url}}); err != nil {
+		if _, err := repo.CreateRemote(
+			&config.RemoteConfig{Name: "origin", URLs: []string{url}},
+		); err != nil {
 			return nil, fmt.Errorf("add origin: %w", err)
 		}
 	}
@@ -125,7 +127,8 @@ func FetchCheckout(repo *gogit.Repository, ref string, auth transport.AuthMethod
 		Tags:     gogit.AllTags,
 		Force:    true,
 	})
-	if err != nil && !errors.Is(err, gogit.NoErrAlreadyUpToDate) && !errors.Is(err, transport.ErrEmptyRemoteRepository) {
+	if err != nil && !errors.Is(err, gogit.NoErrAlreadyUpToDate) &&
+		!errors.Is(err, transport.ErrEmptyRemoteRepository) {
 		return fmt.Errorf("fetch: %w", err)
 	}
 
@@ -187,7 +190,7 @@ func StageCommitPush(
 	if err := repo.Push(&gogit.PushOptions{
 		Auth:     auth,
 		RefSpecs: []config.RefSpec{config.RefSpec("+HEAD:refs/heads/" + branch)},
-	}); err != nil && err != gogit.NoErrAlreadyUpToDate {
+	}); err != nil && !errors.Is(err, gogit.NoErrAlreadyUpToDate) {
 		return false, fmt.Errorf("push HEAD:%s: %w", branch, err)
 	}
 	return true, nil

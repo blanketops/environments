@@ -28,10 +28,9 @@ package domain
 import (
 	"context"
 
+	command "github.com/blanketops/environments/core/command"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	command "github.com/blanketops/environments/core/command"
 )
 
 // Domain is the contract every resource domain must implement to participate

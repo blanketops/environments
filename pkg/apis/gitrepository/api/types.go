@@ -54,8 +54,8 @@ func addKnownTypes(s *runtime.Scheme) error {
 // upbound/provider-github does not ship importable Go types, so this
 // struct owns the schema locally.
 type Repository struct {
-	metav1.TypeMeta   `json:",inline"`
-	metav1.ObjectMeta `json:"metadata,omitempty"`
+	metav1.TypeMeta   `               json:",inline"`
+	metav1.ObjectMeta `               json:"metadata,omitempty"`
 	Spec              RepositorySpec `json:"spec"`
 }
 
@@ -84,8 +84,8 @@ type RepositoryParameters struct {
 // RepositoryWebhook mirrors the upjet-github provider's RepositoryWebhook
 // CRD. See Repository for why this is defined locally.
 type RepositoryWebhook struct {
-	metav1.TypeMeta   `json:",inline"`
-	metav1.ObjectMeta `json:"metadata,omitempty"`
+	metav1.TypeMeta   `                      json:",inline"`
+	metav1.ObjectMeta `                      json:"metadata,omitempty"`
 	Spec              RepositoryWebhookSpec `json:"spec"`
 }
 

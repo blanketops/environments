@@ -20,17 +20,15 @@ import (
 	"testing"
 
 	argoeventsv1alpha1 "github.com/argoproj/argo-events/pkg/apis/events/v1alpha1"
-	"github.com/go-logr/logr"
-	corev1 "k8s.io/api/core/v1"
-	rbacv1 "k8s.io/api/rbac/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/client/fake"
-
 	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/githubevent/domain"
 	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
+	"github.com/go-logr/logr"
+	corev1 "k8s.io/api/core/v1"
+	rbacv1 "k8s.io/api/rbac/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
 
 func newGitHubEventTestScheme(t *testing.T) *runtime.Scheme {
@@ -76,7 +74,7 @@ func TestGitHubProvider_Ensure_SetsNoOwnerReferences(t *testing.T) {
 	p := NewGitHubProvider(c, scheme, logr.Discard(), nil)
 
 	cr := &eventsv1alpha1.GitHubEvent{
-		ObjectMeta: metav1.ObjectMeta{Name: "my-event", Namespace: "default", UID: "test-uid"},
+		Name: "my-event", Namespace: "default", UID: "test-uid",
 	}
 	resolved := &githubeventResolution.ResolvedGitHubEvent{Event: cr}
 	spec := domain.GitHubEvent{
@@ -112,7 +110,10 @@ func TestGitHubProvider_Ensure_SetsNoOwnerReferences(t *testing.T) {
 		t.Fatalf("get eventsource: %v", err)
 	}
 	if len(src.OwnerReferences) != 0 {
-		t.Errorf("EventSource (shared singleton) OwnerReferences = %+v, want none", src.OwnerReferences)
+		t.Errorf(
+			"EventSource (shared singleton) OwnerReferences = %+v, want none",
+			src.OwnerReferences,
+		)
 	}
 
 	var sa corev1.ServiceAccount
@@ -122,7 +123,10 @@ func TestGitHubProvider_Ensure_SetsNoOwnerReferences(t *testing.T) {
 		t.Fatalf("get serviceaccount: %v", err)
 	}
 	if len(sa.OwnerReferences) != 0 {
-		t.Errorf("ServiceAccount (shared singleton) OwnerReferences = %+v, want none", sa.OwnerReferences)
+		t.Errorf(
+			"ServiceAccount (shared singleton) OwnerReferences = %+v, want none",
+			sa.OwnerReferences,
+		)
 	}
 
 	var role rbacv1.Role
@@ -142,6 +146,9 @@ func TestGitHubProvider_Ensure_SetsNoOwnerReferences(t *testing.T) {
 		t.Fatalf("get rolebinding: %v", err)
 	}
 	if len(roleBinding.OwnerReferences) != 0 {
-		t.Errorf("RoleBinding (shared singleton) OwnerReferences = %+v, want none", roleBinding.OwnerReferences)
+		t.Errorf(
+			"RoleBinding (shared singleton) OwnerReferences = %+v, want none",
+			roleBinding.OwnerReferences,
+		)
 	}
 }

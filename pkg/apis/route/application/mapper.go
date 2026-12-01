@@ -32,7 +32,6 @@ import (
 	"fmt"
 
 	"github.com/blanketops/environments/pkg/apis/route/domain"
-
 	routeResolution "github.com/blanketops/environments/resolution/route/resolve"
 )
 
@@ -68,7 +67,12 @@ func (Mapper) MapResolvedToDomain(rr *routeResolution.ResolvedRoute) domain.Rout
 		panic(fmt.Sprintf("resolved route %q has nil Runtime (resolver bug)", rr.Route.Name))
 	}
 	if spec.ServiceUnitRef == nil || spec.ServiceUnitRef.Name == "" {
-		panic(fmt.Sprintf("resolved route %q has nil or empty ServiceUnitRef (resolver bug)", rr.Route.Name))
+		panic(
+			fmt.Sprintf(
+				"resolved route %q has nil or empty ServiceUnitRef (resolver bug)",
+				rr.Route.Name,
+			),
+		)
 	}
 
 	return domain.Route{

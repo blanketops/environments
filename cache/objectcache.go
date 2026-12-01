@@ -38,9 +38,8 @@ import (
 	"fmt"
 	"time"
 
-	"k8s.io/apimachinery/pkg/types"
-
 	corecache "github.com/blanketops/environments/core/cache"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // ObjectCache provides namespace-aware, generation-scoped field caching
@@ -75,7 +74,13 @@ func (o *ObjectCache) prefix(nn types.NamespacedName) string {
 }
 
 // SetField stores an individual value scoped to the object's generation.
-func (o *ObjectCache) SetField(ctx context.Context, nn types.NamespacedName, gen int64, field string, val any) error {
+func (o *ObjectCache) SetField(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	field string,
+	val any,
+) error {
 	return o.cache.External.Set(ctx, o.key(nn, gen, field), val, o.ttl)
 }
 

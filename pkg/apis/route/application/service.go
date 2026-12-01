@@ -38,11 +38,9 @@ import (
 	"fmt"
 	"time"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
 	"github.com/blanketops/environments/pkg/apis/route/domain"
-
 	routeResolution "github.com/blanketops/environments/resolution/route/resolve"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // RouteService orchestrates the route reconciliation pipeline.
@@ -66,7 +64,10 @@ func NewRouteService(mapper *Mapper, status *StatusWriter, backend *BackendSelec
 // It maps, selects, dispatches, and writes status in sequence. An error from
 // any stage is converted to conditions and forwarded to StatusWriter so the
 // Route CR always reflects the latest outcome, even on failure.
-func (s *RouteService) Reconcile(ctx context.Context, resolved *routeResolution.ResolvedRoute) error {
+func (s *RouteService) Reconcile(
+	ctx context.Context,
+	resolved *routeResolution.ResolvedRoute,
+) error {
 	route := s.mapper.MapResolvedToDomain(resolved)
 
 	// A selector failure (unknown runtime) is a terminal outcome — surface it
@@ -90,7 +91,10 @@ func (s *RouteService) Reconcile(ctx context.Context, resolved *routeResolution.
 // same provider that would have been (or was) used to materialize the
 // route. No status write: the CR is being deleted, so there is nothing
 // left to persist status onto once this returns.
-func (s *RouteService) Teardown(ctx context.Context, resolved *routeResolution.ResolvedRoute) error {
+func (s *RouteService) Teardown(
+	ctx context.Context,
+	resolved *routeResolution.ResolvedRoute,
+) error {
 	route := s.mapper.MapResolvedToDomain(resolved)
 
 	provider, selErr := s.backend.ForRoute(route)
@@ -107,7 +111,11 @@ func (s *RouteService) Teardown(ctx context.Context, resolved *routeResolution.R
 // Conditions are runtime-agnostic — the Ready message reports the resolved
 // address rather than naming a specific runtime resource (DomainMapping,
 // Ingress, etc). This keeps the condition stable across runtime migrations.
-func (s *RouteService) routeConditions(route domain.Route, result domain.RouteResult, runErr error) []metav1.Condition {
+func (s *RouteService) routeConditions(
+	route domain.Route,
+	result domain.RouteResult,
+	runErr error,
+) []metav1.Condition {
 	now := metav1.NewTime(time.Now())
 
 	switch {
@@ -120,13 +128,18 @@ func (s *RouteService) routeConditions(route domain.Route, result domain.RouteRe
 			LastTransitionTime: now,
 		}}
 	case result.Phase == domain.PhaseReady:
-		return []metav1.Condition{{
-			Type:               "RouteReady",
-			Status:             metav1.ConditionTrue,
-			Reason:             "RouteReady",
-			Message:            fmt.Sprintf("route active; serving traffic at %s", result.ResolvedAddress),
-			LastTransitionTime: now,
-		}}
+		return []metav1.Condition{
+			{
+				Type:   "RouteReady",
+				Status: metav1.ConditionTrue,
+				Reason: "RouteReady",
+				Message: fmt.Sprintf(
+					"route active; serving traffic at %s",
+					result.ResolvedAddress,
+				),
+				LastTransitionTime: now,
+			},
+		}
 	case result.Phase == domain.PhaseDegraded:
 		return []metav1.Condition{{
 			Type:               "RouteDegraded",

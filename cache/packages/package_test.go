@@ -19,11 +19,10 @@ import (
 	"context"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/types"
-
 	"github.com/blanketops/environments/cache/internal/testutil"
 	"github.com/blanketops/environments/core/cache"
 	packagesResolution "github.com/blanketops/environments/resolution/packages/resolve"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 func newTestPackageCache(t *testing.T) *PackageCache {
@@ -48,7 +47,13 @@ func TestPackageCache_FieldRoundTrips(t *testing.T) {
 		t.Fatalf("SetPackageRepository: %v", err)
 	}
 	var gotRepo packagesResolution.ResolvedPackageRepository
-	if found, err := c.GetPackageRepository(ctx, nn, 1, &gotRepo); err != nil || !found || gotRepo != repo {
+	if found, err := c.GetPackageRepository(
+		ctx,
+		nn,
+		1,
+		&gotRepo,
+	); err != nil || !found ||
+		gotRepo != repo {
 		t.Errorf("GetPackageRepository = %+v, %v, %v", gotRepo, found, err)
 	}
 
@@ -57,7 +62,13 @@ func TestPackageCache_FieldRoundTrips(t *testing.T) {
 		t.Fatalf("SetStateRepo: %v", err)
 	}
 	var gotState packagesResolution.ResolvedStateRepository
-	if found, err := c.GetStateRepo(ctx, nn, 1, &gotState); err != nil || !found || gotState.URL != "https://git/x" {
+	if found, err := c.GetStateRepo(
+		ctx,
+		nn,
+		1,
+		&gotState,
+	); err != nil || !found ||
+		gotState.URL != "https://git/x" {
 		t.Errorf("GetStateRepo = %+v, %v, %v", gotState, found, err)
 	}
 
@@ -125,7 +136,13 @@ func TestPackageCache_PublishResolved(t *testing.T) {
 			t.Fatalf("PublishResolved: %v", err)
 		}
 		var repo packagesResolution.ResolvedPackageRepository
-		if found, _ := c.GetPackageRepository(context.Background(), nn, 1, &repo); !found || repo.URL != "oci://x" {
+		if found, _ := c.GetPackageRepository(
+			context.Background(),
+			nn,
+			1,
+			&repo,
+		); !found ||
+			repo.URL != "oci://x" {
 			t.Errorf("GetPackageRepository = %+v, %v", repo, found)
 		}
 	})
@@ -134,9 +151,11 @@ func TestPackageCache_PublishResolved(t *testing.T) {
 		c := newTestPackageCache(t)
 		r := &packagesResolution.ResolvedPackage{
 			Spec: &packagesResolution.ResolvedPackageSpec{
-				Version:         "v1",
-				DiffEnabled:     true,
-				StateRepository: &packagesResolution.ResolvedStateRepository{URL: "https://git.example/state"},
+				Version:     "v1",
+				DiffEnabled: true,
+				StateRepository: &packagesResolution.ResolvedStateRepository{
+					URL: "https://git.example/state",
+				},
 			},
 		}
 		if err := c.PublishResolved(context.Background(), nn, 1, r); err != nil {

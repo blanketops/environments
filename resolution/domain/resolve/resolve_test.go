@@ -19,9 +19,8 @@ import (
 	"strings"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/runtime"
-
 	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func domainWithContract(raw string) *networksv1alpha1.Domain {
@@ -127,7 +126,9 @@ func TestResolveDomain_MinimalValid(t *testing.T) {
 }
 
 func TestResolveDomain_TLSStrategyCustom(t *testing.T) {
-	d := domainWithContract(`{"host":"x","routeRef":{"name":"route1"},"tlsStrategy":"custom","renewBefore":"720h"}`)
+	d := domainWithContract(
+		`{"host":"x","routeRef":{"name":"route1"},"tlsStrategy":"custom","renewBefore":"720h"}`,
+	)
 	resolved, err := ResolveDomain(d)
 	if err != nil {
 		t.Fatalf("ResolveDomain: %v", err)
@@ -141,7 +142,9 @@ func TestResolveDomain_TLSStrategyCustom(t *testing.T) {
 }
 
 func TestResolveDomain_MTLSWrongType(t *testing.T) {
-	d := domainWithContract(`{"host":"x","routeRef":{"name":"route1"},"tlsStrategy":"platform","mtls":"not-an-object"}`)
+	d := domainWithContract(
+		`{"host":"x","routeRef":{"name":"route1"},"tlsStrategy":"platform","mtls":"not-an-object"}`,
+	)
 	_, err := ResolveDomain(d)
 	if err == nil || !strings.Contains(err.Error(), `"mtls" must be an object`) {
 		t.Fatalf("expected mtls type error, got %v", err)
@@ -175,7 +178,9 @@ func FuzzResolveDomain(f *testing.F) {
 	f.Add(`{"host":5,"routeRef":{"name":"route1"},"tlsStrategy":"platform"}`)
 	f.Add(`{"host":"x","routeRef":"not-an-object","tlsStrategy":"platform"}`)
 	f.Add(`{"host":"x","routeRef":{"name":"route1"},"tlsStrategy":"custom","renewBefore":"720h"}`)
-	f.Add(`{"host":"x","routeRef":{"name":"route1"},"tlsStrategy":"platform","mtls":{"enforced":true}}`)
+	f.Add(
+		`{"host":"x","routeRef":{"name":"route1"},"tlsStrategy":"platform","mtls":{"enforced":true}}`,
+	)
 
 	f.Fuzz(func(_ *testing.T, raw string) {
 		d := domainWithContract(raw)

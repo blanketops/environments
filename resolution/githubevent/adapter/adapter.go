@@ -31,7 +31,6 @@ import (
 	"context"
 
 	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/githubevent/resolve"
 )
 

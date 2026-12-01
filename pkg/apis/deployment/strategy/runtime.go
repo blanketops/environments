@@ -35,14 +35,13 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/blanketops/environments/pkg/apis/deployment/api"
+	"github.com/blanketops/environments/pkg/apis/deployment/domain"
+	intent "github.com/blanketops/environments/pkg/intent/deployment"
 	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	"github.com/blanketops/environments/pkg/apis/deployment/api"
-	"github.com/blanketops/environments/pkg/apis/deployment/domain"
-	intent "github.com/blanketops/environments/pkg/intent/deployment"
 )
 
 // RuntimeProvider dispatches a DeploymentIntent's Runtime (Kubernetes,
@@ -80,7 +79,6 @@ func (p *RuntimeProvider) Execute(
 	dIntent *intent.DeploymentIntent,
 ) (*domain.DeploymentResult, error) {
 	switch dIntent.Runtime {
-
 	case intent.RuntimeKubernetes:
 		return p.K8S.Execute(ctx, dIntent)
 
@@ -103,7 +101,6 @@ func (p *RuntimeProvider) Teardown(
 	dIntent *intent.DeploymentIntent,
 ) error {
 	switch dIntent.Runtime {
-
 	case intent.RuntimeKubernetes:
 		return p.K8S.Teardown(ctx, dIntent)
 

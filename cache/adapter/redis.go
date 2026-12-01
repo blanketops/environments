@@ -24,9 +24,8 @@ import (
 	"errors"
 	"time"
 
-	goredis "github.com/redis/go-redis/v9"
-
 	"github.com/blanketops/environments/core/cache"
+	goredis "github.com/redis/go-redis/v9"
 )
 
 const scanCount = 100

@@ -26,11 +26,10 @@ package gitrepository
 import (
 	"context"
 
-	"k8s.io/apimachinery/pkg/types"
-
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	gitrepositoryResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // GitRepositoryCache provides domain-specific, field-level caching for GitRepository resources.

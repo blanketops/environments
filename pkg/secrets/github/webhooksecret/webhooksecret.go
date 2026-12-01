@@ -31,14 +31,13 @@ import (
 	"context"
 	"fmt"
 
+	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
-
-	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 
 // SecretKey is the key under which the HMAC secret is stored in the
@@ -148,7 +147,10 @@ func (r *WebhookSecretReconciler) Reconcile(
 // Delete removes both the ExternalSecret and the Secret ESO materialized from
 // it. The Secret is deleted explicitly rather than left to ownerReference GC,
 // matching the other webhook-secret reconcilers.
-func (r *WebhookSecretReconciler) Delete(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error {
+func (r *WebhookSecretReconciler) Delete(
+	ctx context.Context,
+	resolved *gitrepoResolution.ResolvedGitRepository,
+) error {
 	if resolved == nil || resolved.Repository == nil {
 		return nil
 	}

@@ -41,20 +41,17 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/blanketops/environments/pkg/apis/build/domain"
+	"github.com/blanketops/environments/pkg/utils"
+	buildContract "github.com/blanketops/environments/resolution/build/contract"
+	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 	"github.com/go-logr/logr"
 	shipwrightv1alpha1 "github.com/shipwright-io/build/pkg/apis/build/v1alpha1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
-
-	"github.com/blanketops/environments/pkg/apis/build/domain"
-	"github.com/blanketops/environments/pkg/utils"
-
-	buildContract "github.com/blanketops/environments/resolution/build/contract"
-	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 )
 
 // BuildahProvider orchestrates Shipwright Build and BuildRun resources on
@@ -119,13 +116,11 @@ func (p *BuildahProvider) CreateBuildSpec(
 	}
 
 	ship := &shipwrightv1alpha1.Build{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      build.Build.Name,
-			Namespace: build.Build.Namespace,
-			Labels: map[string]string{
-				"build.blanketops.dev/name": build.Build.Name,
-				"strategy":                  spec.StrategyName,
-			},
+		Name:      build.Build.Name,
+		Namespace: build.Build.Namespace,
+		Labels: map[string]string{
+			"build.blanketops.dev/name": build.Build.Name,
+			"strategy":                  spec.StrategyName,
 		},
 		Spec: shipwrightv1alpha1.BuildSpec{
 			Source: shipwrightv1alpha1.Source{
@@ -169,19 +164,17 @@ func (p *BuildahProvider) CreateBuildRunSpec(
 	name := fmt.Sprintf("%s-%s", build.Build.Name, short)
 
 	return &shipwrightv1alpha1.BuildRun{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      name,
-			Namespace: build.Build.Namespace,
-			Labels: map[string]string{
-				"build.blanketops.dev/name": build.Build.Name,
-				"build-hash":                short,
-				"shipwright-build":          shipwrightBuild.Name,
-			},
-			Annotations: map[string]string{
-				// Full hash preserved for audit; short hash used for run
-				// naming and label-based lookups.
-				"build.blanketops.dev/hash": fullHash,
-			},
+		Name:      name,
+		Namespace: build.Build.Namespace,
+		Labels: map[string]string{
+			"build.blanketops.dev/name": build.Build.Name,
+			"build-hash":                short,
+			"shipwright-build":          shipwrightBuild.Name,
+		},
+		Annotations: map[string]string{
+			// Full hash preserved for audit; short hash used for run
+			// naming and label-based lookups.
+			"build.blanketops.dev/hash": fullHash,
 		},
 		Spec: shipwrightv1alpha1.BuildRunSpec{
 			BuildRef: &shipwrightv1alpha1.BuildRef{
@@ -334,7 +327,10 @@ func (p *BuildahProvider) Run(
 // would eventually reclaim these once the parent Build CR is deleted, but
 // teardown deletes explicitly and synchronously rather than depending on
 // GC timing to complete before the finalizer is removed.
-func (p *BuildahProvider) Teardown(ctx context.Context, build *buildResolution.ResolvedBuild) error {
+func (p *BuildahProvider) Teardown(
+	ctx context.Context,
+	build *buildResolution.ResolvedBuild,
+) error {
 	if build == nil || build.Build == nil {
 		return nil
 	}
@@ -363,10 +359,8 @@ func (p *BuildahProvider) Teardown(ctx context.Context, build *buildResolution.R
 	// Delete the Shipwright Build.
 	// ------------------------------------------------
 	shipBuild := &shipwrightv1alpha1.Build{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      build.Build.Name,
-			Namespace: build.Build.Namespace,
-		},
+		Name:      build.Build.Name,
+		Namespace: build.Build.Namespace,
 	}
 	if err := p.Client.Delete(ctx, shipBuild); err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("delete build %s: %w", name.Name, err)

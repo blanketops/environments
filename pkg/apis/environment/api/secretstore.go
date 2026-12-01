@@ -31,13 +31,11 @@ import (
 	"context"
 	"fmt"
 
+	environmentresolve "github.com/blanketops/environments/resolution/environment/resolve"
 	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
-
-	environmentresolve "github.com/blanketops/environments/resolution/environment/resolve"
 )
 
 // SecretStoreReconciler converges the ESO ClusterSecretStore/SecretStore
@@ -82,7 +80,8 @@ func (r *SecretStoreReconciler) Reconcile(
 	resolved *environmentresolve.ResolvedEnvironment,
 	storeKind string,
 ) error {
-	if resolved == nil || resolved.Environment == nil || resolved.Spec == nil || resolved.Spec.Contract == nil {
+	if resolved == nil || resolved.Environment == nil || resolved.Spec == nil ||
+		resolved.Spec.Contract == nil {
 		return nil
 	}
 	if storeKind != "ClusterSecretStore" && storeKind != "SecretStore" {
@@ -123,7 +122,11 @@ func (r *SecretStoreReconciler) Reconcile(
 
 	if storeKind == "SecretStore" {
 		desired.SetNamespace(env.Namespace)
-		if err := controllerutil.SetControllerReference(env, desired, r.Client.Scheme()); err != nil {
+		if err := controllerutil.SetControllerReference(
+			env,
+			desired,
+			r.Client.Scheme(),
+		); err != nil {
 			return err
 		}
 	}
@@ -132,7 +135,7 @@ func (r *SecretStoreReconciler) Reconcile(
 		"provider", contract.SecretStore.Provider, "environment", env.Name)
 
 	return r.Client.Patch(ctx, desired, client.Apply, //nolint:staticcheck
-		&client.PatchOptions{FieldManager: "blanketops-environment-api", Force: ptr.To(true)})
+		&client.PatchOptions{FieldManager: "blanketops-environment-api", Force: new(true)})
 }
 
 // buildProviderSpec dispatches on the declared provider and returns the

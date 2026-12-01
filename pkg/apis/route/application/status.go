@@ -23,12 +23,11 @@ package application
 import (
 	"context"
 
+	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 )
 
 // StatusWriter persists Route conditions to the CR status.
@@ -51,7 +50,11 @@ func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 // Uses RetryOnConflict + re-fetch on each attempt — concurrent writers (e.g.
 // domain observer) may bump resourceVersion between the reconciler's initial
 // fetch and this write. Re-fetching guarantees we always write to the latest version.
-func (w *StatusWriter) Write(ctx context.Context, route *networksv1alpha1.Route, conditions ...metav1.Condition) error {
+func (w *StatusWriter) Write(
+	ctx context.Context,
+	route *networksv1alpha1.Route,
+	conditions ...metav1.Condition,
+) error {
 	log := w.Log.WithValues("route", route.Name, "namespace", route.Namespace)
 
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
@@ -63,7 +66,15 @@ func (w *StatusWriter) Write(ctx context.Context, route *networksv1alpha1.Route,
 
 		for _, cond := range conditions {
 			latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
-			log.Info("condition merged", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
+			log.Info(
+				"condition merged",
+				"type",
+				cond.Type,
+				"status",
+				cond.Status,
+				"reason",
+				cond.Reason,
+			)
 		}
 
 		if err := w.Client.Status().Update(ctx, latest); err != nil {

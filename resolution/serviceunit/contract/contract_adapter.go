@@ -34,7 +34,6 @@ package contract
 import (
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	environmentscontractv1alpha1 "github.com/blanketops/environments-contract/blanketops/environments/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/serviceunit/resolve"
 )
 
@@ -44,7 +43,9 @@ import (
 //
 // ⚠️ ONE-WAY adapter. The returned value MUST NOT be fed back into any
 // controller or domain logic path.
-func ToServiceUnitContract(s *resolve.ResolvedServiceUnitSpec) *environmentscontractv1alpha1.ServiceUnitSpec {
+func ToServiceUnitContract(
+	s *resolve.ResolvedServiceUnitSpec,
+) *environmentscontractv1alpha1.ServiceUnitSpec {
 	if s == nil {
 		return nil
 	}
@@ -83,6 +84,8 @@ func ToServiceUnitContract(s *resolve.ResolvedServiceUnitSpec) *environmentscont
 
 // toServiceUnitTypeWrapper wraps the nested enum value in the
 // *v1.ServiceUnitType wrapper message expected by the generated proto.
-func toServiceUnitTypeWrapper(t commoncontractv1.ServiceUnitType_ServiceUnitType) *commoncontractv1.ServiceUnitType {
+func toServiceUnitTypeWrapper(
+	t commoncontractv1.ServiceUnitType_ServiceUnitType,
+) *commoncontractv1.ServiceUnitType {
 	return &commoncontractv1.ServiceUnitType{Type: t}
 }

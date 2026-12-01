@@ -19,9 +19,8 @@ import (
 	"strings"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/runtime"
-
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func pkgWithContract(raw string) *environmentv1alpha1.Package {
@@ -152,14 +151,17 @@ func TestResolvePackage_StateRepositoryURLMissing(t *testing.T) {
 }
 
 func TestResolvePackage_StateRepositoryFull(t *testing.T) {
-	p := pkgWithContract(`{"name":"pkg1","version":"1.0.0","repository":{"url":"x","ref":"origin/main"},
-		"stateRepository":{"url":"git@x","ref":"main","cloneSecret":"sec","strategy":"kapp","path":"/state"}}`)
+	p := pkgWithContract(
+		`{"name":"pkg1","version":"1.0.0","repository":{"url":"x","ref":"origin/main"},
+		"stateRepository":{"url":"git@x","ref":"main","cloneSecret":"sec","strategy":"kapp","path":"/state"}}`,
+	)
 	resolved, err := ResolvePackage(p)
 	if err != nil {
 		t.Fatalf("ResolvePackage: %v", err)
 	}
 	sr := resolved.Spec.StateRepository
-	if sr == nil || sr.URL != "git@x" || sr.CloneSecret != "sec" || sr.Strategy != "kapp" || sr.Path != "/state" {
+	if sr == nil || sr.URL != "git@x" || sr.CloneSecret != "sec" || sr.Strategy != "kapp" ||
+		sr.Path != "/state" {
 		t.Fatalf("unexpected StateRepository: %+v", sr)
 	}
 	if sr.Ref != "main" {
@@ -240,7 +242,9 @@ func TestResolvePackage_ContractNilRawIsError(t *testing.T) {
 }
 
 func TestResolvePackage_NameWrongType(t *testing.T) {
-	p := pkgWithContract(`{"name":5,"version":"1.0.0","repository":{"url":"x","ref":"origin/main"}}`)
+	p := pkgWithContract(
+		`{"name":5,"version":"1.0.0","repository":{"url":"x","ref":"origin/main"}}`,
+	)
 	_, err := ResolvePackage(p)
 	if err == nil || !strings.Contains(err.Error(), "must be a non-empty string") {
 		t.Fatalf("expected type error, got %v", err)
@@ -272,7 +276,8 @@ func TestResolvePackage_ContractKeysMatchTheProto(t *testing.T) {
 		t.Fatalf("ResolvePackage: %v", err)
 	}
 	spec := resolved.Spec
-	if spec.Name != "for-kaniko-app" || spec.Version != "v1.2.3" || spec.Description != "manifests" ||
+	if spec.Name != "for-kaniko-app" || spec.Version != "v1.2.3" ||
+		spec.Description != "manifests" ||
 		!spec.DiffEnabled {
 		t.Errorf("unexpected scalars: %+v", spec)
 	}
@@ -291,7 +296,9 @@ func TestResolvePackage_ContractKeysMatchTheProto(t *testing.T) {
 		t.Errorf("unexpected stateRepository: %+v", sr)
 	}
 
-	legacy := pkgWithContract(`{"packageName":"pkg1","packageVersion":"1.0.0","packageRepository":{"url":"x"}}`)
+	legacy := pkgWithContract(
+		`{"packageName":"pkg1","packageVersion":"1.0.0","packageRepository":{"url":"x"}}`,
+	)
 	if _, err := ResolvePackage(legacy); err == nil || !strings.Contains(err.Error(), `"name"`) {
 		t.Errorf("legacy key names: error = %v, want the missing name field", err)
 	}
@@ -326,7 +333,11 @@ func TestResolvePackage_RepositoryRefAndPath(t *testing.T) {
 			repository: `{"url":"x","ref":"origin/main","path":7}`,
 			wantRef:    "origin/main",
 		},
-		{name: "no ref", repository: `{"url":"x"}`, wantErr: `repository: missing required field "ref"`},
+		{
+			name:       "no ref",
+			repository: `{"url":"x"}`,
+			wantErr:    `repository: missing required field "ref"`,
+		},
 		{
 			name:       "empty ref",
 			repository: `{"url":"x","ref":""}`,
@@ -341,7 +352,9 @@ func TestResolvePackage_RepositoryRefAndPath(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p := pkgWithContract(`{"name":"pkg1","version":"1.0.0","repository":` + tt.repository + `}`)
+			p := pkgWithContract(
+				`{"name":"pkg1","version":"1.0.0","repository":` + tt.repository + `}`,
+			)
 			resolved, err := ResolvePackage(p)
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -354,7 +367,13 @@ func TestResolvePackage_RepositoryRefAndPath(t *testing.T) {
 			}
 			repo := resolved.Spec.PackageRepository
 			if repo.Ref != tt.wantRef || repo.Path != tt.wantPath {
-				t.Errorf("ref = %q path = %q, want %q %q", repo.Ref, repo.Path, tt.wantRef, tt.wantPath)
+				t.Errorf(
+					"ref = %q path = %q, want %q %q",
+					repo.Ref,
+					repo.Path,
+					tt.wantRef,
+					tt.wantPath,
+				)
 			}
 		})
 	}
@@ -368,7 +387,9 @@ func FuzzResolvePackage(f *testing.F) {
 	f.Add(
 		`{"name":"pkg1","version":"1.0.0","repository":{"url":"x","ref":"origin/main"},"maintainers":[{"email":"a@b.com"}]}`,
 	)
-	f.Add(`{"enabled":false,"name":"pkg1","version":"1.0.0","repository":{"url":"x","ref":"origin/main"}}`)
+	f.Add(
+		`{"enabled":false,"name":"pkg1","version":"1.0.0","repository":{"url":"x","ref":"origin/main"}}`,
+	)
 
 	f.Fuzz(func(t *testing.T, raw string) {
 		p := pkgWithContract(raw)

@@ -20,7 +20,6 @@ import (
 	"testing"
 
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
-
 	"github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 

@@ -20,17 +20,15 @@ import (
 	"errors"
 	"testing"
 
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	packageResolution "github.com/blanketops/environments/resolution/packages/resolve"
 	"github.com/go-logr/logr"
 	rbacv1 "k8s.io/api/rbac/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
-
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	packageResolution "github.com/blanketops/environments/resolution/packages/resolve"
 )
 
 const (
@@ -41,7 +39,11 @@ const (
 func getDeployerBinding(t *testing.T, c client.Client) *rbacv1.ClusterRoleBinding {
 	t.Helper()
 	b := &rbacv1.ClusterRoleBinding{}
-	if err := c.Get(context.Background(), types.NamespacedName{Name: deployerBinding}, b); err != nil {
+	if err := c.Get(
+		context.Background(),
+		types.NamespacedName{Name: deployerBinding},
+		b,
+	); err != nil {
 		t.Fatalf("get ClusterRoleBinding: %v", err)
 	}
 	return b
@@ -49,7 +51,11 @@ func getDeployerBinding(t *testing.T, c client.Client) *rbacv1.ClusterRoleBindin
 
 func assertBindsPackageAccount(t *testing.T, b *rbacv1.ClusterRoleBinding) {
 	t.Helper()
-	wantRole := rbacv1.RoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "ClusterRole", Name: deployerRole}
+	wantRole := rbacv1.RoleRef{
+		APIGroup: "rbac.authorization.k8s.io",
+		Kind:     "ClusterRole",
+		Name:     deployerRole,
+	}
 	if b.RoleRef != wantRole {
 		t.Errorf("roleRef = %+v, want %+v", b.RoleRef, wantRole)
 	}
@@ -112,23 +118,29 @@ func TestPackageDeployerBindingReconciler_Reconcile_Creates(t *testing.T) {
 		t.Errorf("labels = %v, want only the environments.blanketops.dev one", b.Labels)
 	}
 	if len(b.OwnerReferences) != 0 {
-		t.Errorf("ownerReferences = %v, a cluster-scoped object cannot be owned by the Package", b.OwnerReferences)
+		t.Errorf(
+			"ownerReferences = %v, a cluster-scoped object cannot be owned by the Package",
+			b.OwnerReferences,
+		)
 	}
 }
 
 // A second Reconcile leaves the same object and writes nothing.
 func TestPackageDeployerBindingReconciler_Reconcile_Idempotent(t *testing.T) {
 	writes := 0
-	c := fake.NewClientBuilder().WithScheme(newPackageSAScheme(t)).WithInterceptorFuncs(interceptor.Funcs{
-		Update: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.UpdateOption) error {
-			writes++
-			return c.Update(ctx, obj, opts...)
-		},
-		Delete: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.DeleteOption) error {
-			writes++
-			return c.Delete(ctx, obj, opts...)
-		},
-	}).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(newPackageSAScheme(t)).
+		WithInterceptorFuncs(interceptor.Funcs{
+			Update: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.UpdateOption) error {
+				writes++
+				return c.Update(ctx, obj, opts...)
+			},
+			Delete: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.DeleteOption) error {
+				writes++
+				return c.Delete(ctx, obj, opts...)
+			},
+		}).
+		Build()
 	r := NewPackageDeployerBindingReconciler(c, logr.Discard(), deployerRole)
 	pkg := newResolvedPackage(map[string]string{"environments.blanketops.dev/name": "app"})
 
@@ -150,17 +162,27 @@ func TestPackageDeployerBindingReconciler_Reconcile_Idempotent(t *testing.T) {
 // Extra subjects are removed: the binding grants the role to the Package's
 // ServiceAccount and to nobody else.
 func TestPackageDeployerBindingReconciler_Reconcile_RestoresSubjectsAndLabels(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(newPackageSAScheme(t)).WithObjects(&rbacv1.ClusterRoleBinding{
-		ObjectMeta: metav1.ObjectMeta{Name: deployerBinding},
-		Subjects: []rbacv1.Subject{
-			{Kind: "ServiceAccount", Name: packageSAName, Namespace: "default"},
-			{Kind: "ServiceAccount", Name: "someone-else", Namespace: "other"},
-		},
-		RoleRef: rbacv1.RoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "ClusterRole", Name: deployerRole},
-	}).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(newPackageSAScheme(t)).
+		WithObjects(&rbacv1.ClusterRoleBinding{
+			Name: deployerBinding,
+			Subjects: []rbacv1.Subject{
+				{Kind: "ServiceAccount", Name: packageSAName, Namespace: "default"},
+				{Kind: "ServiceAccount", Name: "someone-else", Namespace: "other"},
+			},
+			RoleRef: rbacv1.RoleRef{
+				APIGroup: "rbac.authorization.k8s.io",
+				Kind:     "ClusterRole",
+				Name:     deployerRole,
+			},
+		}).
+		Build()
 	r := NewPackageDeployerBindingReconciler(c, logr.Discard(), deployerRole)
 
-	if err := r.Reconcile(context.Background(), newResolvedPackage(map[string]string{"environments.blanketops.dev/name": "app"})); err != nil {
+	if err := r.Reconcile(
+		context.Background(),
+		newResolvedPackage(map[string]string{"environments.blanketops.dev/name": "app"}),
+	); err != nil {
 		t.Fatalf("Reconcile: %v", err)
 	}
 
@@ -173,11 +195,20 @@ func TestPackageDeployerBindingReconciler_Reconcile_RestoresSubjectsAndLabels(t 
 
 // roleRef cannot be updated, so a binding to another role is replaced.
 func TestPackageDeployerBindingReconciler_Reconcile_ReplacesOtherRole(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(newPackageSAScheme(t)).WithObjects(&rbacv1.ClusterRoleBinding{
-		ObjectMeta: metav1.ObjectMeta{Name: deployerBinding},
-		Subjects:   []rbacv1.Subject{{Kind: "ServiceAccount", Name: packageSAName, Namespace: "default"}},
-		RoleRef:    rbacv1.RoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "ClusterRole", Name: "cluster-admin"},
-	}).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(newPackageSAScheme(t)).
+		WithObjects(&rbacv1.ClusterRoleBinding{
+			Name: deployerBinding,
+			Subjects: []rbacv1.Subject{
+				{Kind: "ServiceAccount", Name: packageSAName, Namespace: "default"},
+			},
+			RoleRef: rbacv1.RoleRef{
+				APIGroup: "rbac.authorization.k8s.io",
+				Kind:     "ClusterRole",
+				Name:     "cluster-admin",
+			},
+		}).
+		Build()
 	r := NewPackageDeployerBindingReconciler(c, logr.Discard(), deployerRole)
 
 	if err := r.Reconcile(context.Background(), newResolvedPackage(nil)); err != nil {
@@ -190,18 +221,31 @@ func TestPackageDeployerBindingReconciler_Reconcile_ReplacesOtherRole(t *testing
 func TestPackageDeployerBindingReconciler_Reconcile_Errors(t *testing.T) {
 	boom := errors.New("boom")
 	otherRole := &rbacv1.ClusterRoleBinding{
-		ObjectMeta: metav1.ObjectMeta{Name: deployerBinding},
-		RoleRef:    rbacv1.RoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "ClusterRole", Name: "cluster-admin"},
+		Name: deployerBinding,
+		RoleRef: rbacv1.RoleRef{
+			APIGroup: "rbac.authorization.k8s.io",
+			Kind:     "ClusterRole",
+			Name:     "cluster-admin",
+		},
 	}
 
 	t.Run("get", func(t *testing.T) {
-		c := fake.NewClientBuilder().WithScheme(newPackageSAScheme(t)).WithInterceptorFuncs(interceptor.Funcs{
-			Get: func(context.Context, client.WithWatch, client.ObjectKey, client.Object, ...client.GetOption) error {
-				return boom
-			},
-		}).Build()
+		c := fake.NewClientBuilder().
+			WithScheme(newPackageSAScheme(t)).
+			WithInterceptorFuncs(interceptor.Funcs{
+				Get: func(context.Context, client.WithWatch, client.ObjectKey, client.Object, ...client.GetOption) error {
+					return boom
+				},
+			}).
+			Build()
 		r := NewPackageDeployerBindingReconciler(c, logr.Discard(), deployerRole)
-		if err := r.Reconcile(context.Background(), newResolvedPackage(nil)); !errors.Is(err, boom) {
+		if err := r.Reconcile(
+			context.Background(),
+			newResolvedPackage(nil),
+		); !errors.Is(
+			err,
+			boom,
+		) {
 			t.Fatalf("Reconcile error = %v, want the Get error", err)
 		}
 	})
@@ -217,7 +261,13 @@ func TestPackageDeployerBindingReconciler_Reconcile_Errors(t *testing.T) {
 			}).
 			Build()
 		r := NewPackageDeployerBindingReconciler(c, logr.Discard(), deployerRole)
-		if err := r.Reconcile(context.Background(), newResolvedPackage(nil)); !errors.Is(err, boom) {
+		if err := r.Reconcile(
+			context.Background(),
+			newResolvedPackage(nil),
+		); !errors.Is(
+			err,
+			boom,
+		) {
 			t.Fatalf("Reconcile error = %v, want the Delete error", err)
 		}
 	})
@@ -238,7 +288,11 @@ func TestPackageDeployerBindingReconciler_Delete(t *testing.T) {
 		}
 	}
 
-	err := c.Get(context.Background(), types.NamespacedName{Name: deployerBinding}, &rbacv1.ClusterRoleBinding{})
+	err := c.Get(
+		context.Background(),
+		types.NamespacedName{Name: deployerBinding},
+		&rbacv1.ClusterRoleBinding{},
+	)
 	if !apierrors.IsNotFound(err) {
 		t.Errorf("ClusterRoleBinding should be gone, got: %v", err)
 	}
@@ -246,11 +300,14 @@ func TestPackageDeployerBindingReconciler_Delete(t *testing.T) {
 
 func TestPackageDeployerBindingReconciler_Delete_Error(t *testing.T) {
 	boom := errors.New("boom")
-	c := fake.NewClientBuilder().WithScheme(newPackageSAScheme(t)).WithInterceptorFuncs(interceptor.Funcs{
-		Delete: func(context.Context, client.WithWatch, client.Object, ...client.DeleteOption) error {
-			return boom
-		},
-	}).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(newPackageSAScheme(t)).
+		WithInterceptorFuncs(interceptor.Funcs{
+			Delete: func(context.Context, client.WithWatch, client.Object, ...client.DeleteOption) error {
+				return boom
+			},
+		}).
+		Build()
 	r := NewPackageDeployerBindingReconciler(c, logr.Discard(), deployerRole)
 
 	if err := r.Delete(context.Background(), newResolvedPackage(nil)); !errors.Is(err, boom) {

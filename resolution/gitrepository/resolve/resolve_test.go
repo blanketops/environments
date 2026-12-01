@@ -19,9 +19,8 @@ import (
 	"strings"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/runtime"
-
 	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func repoWithContract(raw string) *sourcesv1alpha1.GitRepository {
@@ -104,7 +103,8 @@ func TestResolveGitRepository_MinimalValid(t *testing.T) {
 	if resolved.Spec.Provider != "github" || resolved.Spec.HookURL != "https://hooks/x" {
 		t.Fatalf("unexpected spec: %+v", resolved.Spec)
 	}
-	if resolved.Spec.Repository.Owner != "blanketops" || resolved.Spec.Repository.Name != "environments" {
+	if resolved.Spec.Repository.Owner != "blanketops" ||
+		resolved.Spec.Repository.Name != "environments" {
 		t.Fatalf("unexpected repository ref: %+v", resolved.Spec.Repository)
 	}
 	if resolved.Spec.Webhooks != nil {
@@ -131,7 +131,10 @@ func TestResolveGitRepository_WebhookNoEvents_Skipped(t *testing.T) {
 		t.Fatalf("ResolveGitRepository: %v", err)
 	}
 	if len(resolved.Spec.Webhooks) != 0 {
-		t.Fatalf("expected webhooks with no valid events to be skipped, got %+v", resolved.Spec.Webhooks)
+		t.Fatalf(
+			"expected webhooks with no valid events to be skipped, got %+v",
+			resolved.Spec.Webhooks,
+		)
 	}
 }
 
@@ -147,7 +150,10 @@ func TestResolveGitRepository_WebhookEventsMixedValidInvalid(t *testing.T) {
 		t.Fatalf("expected 1 webhook, got %d", len(resolved.Spec.Webhooks))
 	}
 	if len(resolved.Spec.Webhooks[0].Events) != 2 {
-		t.Fatalf("expected 2 valid events (empty/non-string skipped), got %+v", resolved.Spec.Webhooks[0].Events)
+		t.Fatalf(
+			"expected 2 valid events (empty/non-string skipped), got %+v",
+			resolved.Spec.Webhooks[0].Events,
+		)
 	}
 }
 
@@ -163,7 +169,9 @@ func FuzzResolveGitRepository(f *testing.F) {
 	f.Add(minimalValid)
 	f.Add(`{not json`)
 	f.Add(`{"provider":5,"hookUrl":"x","repository":{"owner":"o","name":"n"}}`)
-	f.Add(`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"},"webhooks":["not-an-object"]}`)
+	f.Add(
+		`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"},"webhooks":["not-an-object"]}`,
+	)
 	f.Add(
 		`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"},"webhooks":[{"events":["push","",123,"pull_request"]}]}`,
 	)

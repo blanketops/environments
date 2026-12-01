@@ -27,11 +27,10 @@ package packages
 import (
 	"context"
 
-	"k8s.io/apimachinery/pkg/types"
-
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	packagesResolution "github.com/blanketops/environments/resolution/packages/resolve"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // PackageCache provides domain-specific, field-level caching for Package resources.
@@ -48,11 +47,20 @@ func NewPackageCache(c *cache.Cache) *PackageCache {
 // Typed Helpers: Version
 // -----------------------------------------------------------------------------
 
-func (p *PackageCache) SetVersion(ctx context.Context, nn types.NamespacedName, gen int64, version string) error {
+func (p *PackageCache) SetVersion(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	version string,
+) error {
 	return p.SetField(ctx, nn, gen, "version", version)
 }
 
-func (p *PackageCache) GetVersion(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (p *PackageCache) GetVersion(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var version string
 	found, err := p.GetField(ctx, nn, gen, "version", &version)
 	return version, found, err
@@ -62,7 +70,12 @@ func (p *PackageCache) GetVersion(ctx context.Context, nn types.NamespacedName, 
 // Typed Helpers: PackageRepository
 // -----------------------------------------------------------------------------
 
-func (p *PackageCache) SetPackageRepository(ctx context.Context, nn types.NamespacedName, gen int64, repo any) error {
+func (p *PackageCache) SetPackageRepository(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	repo any,
+) error {
 	return p.SetField(ctx, nn, gen, "packageRepository", repo)
 }
 
@@ -79,11 +92,21 @@ func (p *PackageCache) GetPackageRepository(
 // Typed Helpers: StateRepo
 // -----------------------------------------------------------------------------
 
-func (p *PackageCache) SetStateRepo(ctx context.Context, nn types.NamespacedName, gen int64, stateRepo any) error {
+func (p *PackageCache) SetStateRepo(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	stateRepo any,
+) error {
 	return p.SetField(ctx, nn, gen, "stateRepo", stateRepo)
 }
 
-func (p *PackageCache) GetStateRepo(ctx context.Context, nn types.NamespacedName, gen int64, into any) (bool, error) {
+func (p *PackageCache) GetStateRepo(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	into any,
+) (bool, error) {
 	return p.GetField(ctx, nn, gen, "stateRepo", into)
 }
 
@@ -91,11 +114,20 @@ func (p *PackageCache) GetStateRepo(ctx context.Context, nn types.NamespacedName
 // Typed Helpers: KappDiff
 // -----------------------------------------------------------------------------
 
-func (p *PackageCache) SetKappDiff(ctx context.Context, nn types.NamespacedName, gen int64, enabled bool) error {
+func (p *PackageCache) SetKappDiff(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	enabled bool,
+) error {
 	return p.SetField(ctx, nn, gen, "kappDiff", enabled)
 }
 
-func (p *PackageCache) GetKappDiff(ctx context.Context, nn types.NamespacedName, gen int64) (bool, bool, error) {
+func (p *PackageCache) GetKappDiff(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (bool, bool, error) {
 	var enabled bool
 	found, err := p.GetField(ctx, nn, gen, "kappDiff", &enabled)
 	return enabled, found, err
@@ -106,11 +138,20 @@ func (p *PackageCache) GetKappDiff(ctx context.Context, nn types.NamespacedName,
 // package content is fetched/verified, not by PublishResolved)
 // -----------------------------------------------------------------------------
 
-func (p *PackageCache) SetChecksum(ctx context.Context, nn types.NamespacedName, gen int64, checksum string) error {
+func (p *PackageCache) SetChecksum(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	checksum string,
+) error {
 	return p.SetField(ctx, nn, gen, "checksum", checksum)
 }
 
-func (p *PackageCache) GetChecksum(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (p *PackageCache) GetChecksum(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var checksum string
 	found, err := p.GetField(ctx, nn, gen, "checksum", &checksum)
 	return checksum, found, err

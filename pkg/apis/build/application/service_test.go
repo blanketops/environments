@@ -20,13 +20,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/go-logr/logr"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"sigs.k8s.io/controller-runtime/pkg/client/fake"
-
 	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/build/domain"
 	bldResolution "github.com/blanketops/environments/resolution/build/resolve"
+	"github.com/go-logr/logr"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
 
 func newResolved(mutate func(*bldResolution.ResolvedBuildSpec)) *bldResolution.ResolvedBuild {
@@ -38,7 +36,10 @@ func newResolved(mutate func(*bldResolution.ResolvedBuildSpec)) *bldResolution.R
 			ContextDir:  ".",
 			CloneSecret: "git-creds",
 		},
-		Strategy: bldResolution.ResolvedStrategy{Name: "kaniko", StrategyKind: bldResolution.StrategyKindCluster},
+		Strategy: bldResolution.ResolvedStrategy{
+			Name:         "kaniko",
+			StrategyKind: bldResolution.StrategyKindCluster,
+		},
 		ServiceAccount: &bldResolution.ResolvedServiceAccount{
 			Name: "build-bot", Secret: "registry-creds",
 		},
@@ -47,7 +48,7 @@ func newResolved(mutate func(*bldResolution.ResolvedBuildSpec)) *bldResolution.R
 		mutate(spec)
 	}
 	return &bldResolution.ResolvedBuild{
-		Build: &buildv1.Build{ObjectMeta: metav1.ObjectMeta{Name: "app", Namespace: "default"}},
+		Build: &buildv1.Build{Name: "app", Namespace: "default"},
 		Spec:  spec,
 	}
 }
@@ -58,14 +59,20 @@ func TestMapper_MapsWhatTheContractDeclares(t *testing.T) {
 		t.Fatalf("MapResolvedToDomain: %v", err)
 	}
 	want := domain.BuildSpec{
-		SourceURL: "https://github.com/acme/app.git", ContextDir: ".", Revision: "main", CloneSecret: "git-creds",
-		StrategyName: "kaniko", StrategyKind: "ClusterBuildStrategy",
-		Image:              "ghcr.io/acme/app:main",
-		ServiceAccountName: "build-bot", ServiceAccountSecret: "registry-creds",
+		SourceURL:            "https://github.com/acme/app.git",
+		ContextDir:           ".",
+		Revision:             "main",
+		CloneSecret:          "git-creds",
+		StrategyName:         "kaniko",
+		StrategyKind:         "ClusterBuildStrategy",
+		Image:                "ghcr.io/acme/app:main",
+		ServiceAccountName:   "build-bot",
+		ServiceAccountSecret: "registry-creds",
 	}
 	if got.SourceURL != want.SourceURL || got.ContextDir != want.ContextDir || got.Revision != want.Revision ||
 		got.CloneSecret != want.CloneSecret || got.StrategyName != want.StrategyName || got.StrategyKind != want.StrategyKind ||
-		got.Image != want.Image || got.ServiceAccountName != want.ServiceAccountName || got.ServiceAccountSecret != want.ServiceAccountSecret {
+		got.Image != want.Image || got.ServiceAccountName != want.ServiceAccountName ||
+		got.ServiceAccountSecret != want.ServiceAccountSecret {
 		t.Errorf("MapResolvedToDomain = %+v, want %+v", got, want)
 	}
 }
@@ -114,16 +121,26 @@ func TestMapper_InvalidBuildIsAnError(t *testing.T) {
 		resolved *bldResolution.ResolvedBuild
 	}{
 		{name: "nil resolved build", resolved: nil},
-		{name: "no CR", resolved: &bldResolution.ResolvedBuild{Spec: &bldResolution.ResolvedBuildSpec{}}},
-		{name: "no spec", resolved: &bldResolution.ResolvedBuild{Build: &buildv1.Build{}}},
-		{name: "no source url", resolved: newResolved(func(s *bldResolution.ResolvedBuildSpec) { s.Source.URL = "" })},
 		{
-			name:     "no strategy name",
-			resolved: newResolved(func(s *bldResolution.ResolvedBuildSpec) { s.Strategy.Name = "" }),
+			name:     "no CR",
+			resolved: &bldResolution.ResolvedBuild{Spec: &bldResolution.ResolvedBuildSpec{}},
+		},
+		{name: "no spec", resolved: &bldResolution.ResolvedBuild{Build: &buildv1.Build{}}},
+		{
+			name:     "no source url",
+			resolved: newResolved(func(s *bldResolution.ResolvedBuildSpec) { s.Source.URL = "" }),
 		},
 		{
-			name:     "no strategy kind",
-			resolved: newResolved(func(s *bldResolution.ResolvedBuildSpec) { s.Strategy.StrategyKind = "" }),
+			name: "no strategy name",
+			resolved: newResolved(
+				func(s *bldResolution.ResolvedBuildSpec) { s.Strategy.Name = "" },
+			),
+		},
+		{
+			name: "no strategy kind",
+			resolved: newResolved(
+				func(s *bldResolution.ResolvedBuildSpec) { s.Strategy.StrategyKind = "" },
+			),
 		},
 		{
 			name: "unknown strategy kind",
@@ -178,7 +195,13 @@ func TestBuildService_InvalidBuild(t *testing.T) {
 	)
 
 	// Reconcile refuses to dispatch a Build it cannot map.
-	if err := svc.Reconcile(context.Background(), invalid); !errors.Is(err, domain.ErrInvalidBuild) {
+	if err := svc.Reconcile(
+		context.Background(),
+		invalid,
+	); !errors.Is(
+		err,
+		domain.ErrInvalidBuild,
+	) {
 		t.Fatalf("Reconcile error = %v, want ErrInvalidBuild", err)
 	}
 	if buildah.runs+kaniko.runs+buildpacks.runs != 0 {
@@ -197,7 +220,11 @@ func TestBuildService_InvalidBuild(t *testing.T) {
 func TestBuildService_ValidBuildIsDispatched(t *testing.T) {
 	scheme := newStatusTestScheme(t)
 	valid := newResolved(nil)
-	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(valid.Build).WithStatusSubresource(valid.Build).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithObjects(valid.Build).
+		WithStatusSubresource(valid.Build).
+		Build()
 
 	buildah, kaniko, buildpacks := &recordingProvider{}, &recordingProvider{}, &recordingProvider{}
 	svc := NewBuildService(

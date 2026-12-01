@@ -21,13 +21,16 @@ import (
 	"sync"
 	"testing"
 
+	command "github.com/blanketops/environments/core/command"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	command "github.com/blanketops/environments/core/command"
 )
 
-var buildGVK = schema.GroupVersionKind{Group: "environments.blanketops.dev", Version: "v1alpha1", Kind: "Build"}
+var buildGVK = schema.GroupVersionKind{
+	Group:   "environments.blanketops.dev",
+	Version: "v1alpha1",
+	Kind:    "Build",
+}
 
 var deploymentGVK = schema.GroupVersionKind{
 	Group:   "environments.blanketops.dev",
@@ -167,7 +170,7 @@ func TestRegistry_ConcurrentAccess(t *testing.T) {
 	r := NewRegistry()
 	var wg sync.WaitGroup
 
-	for i := 0; i < 50; i++ {
+	for i := range 50 {
 		wg.Add(2)
 		go func(i int) {
 			defer wg.Done()

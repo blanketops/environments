@@ -25,12 +25,11 @@ package application
 import (
 	"context"
 
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 )
 
 // StatusWriter persists ServiceUnit conditions to the CR status.
@@ -69,7 +68,15 @@ func (w *StatusWriter) Write(
 
 		for _, cond := range conditions {
 			latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
-			log.Info("condition merged", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
+			log.Info(
+				"condition merged",
+				"type",
+				cond.Type,
+				"status",
+				cond.Status,
+				"reason",
+				cond.Reason,
+			)
 		}
 
 		if err := w.Client.Status().Update(ctx, latest); err != nil {

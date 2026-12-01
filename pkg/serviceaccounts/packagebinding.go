@@ -22,16 +22,14 @@ import (
 	"context"
 	"fmt"
 
+	intent "github.com/blanketops/environments/pkg/intent/package"
+	packageResolution "github.com/blanketops/environments/resolution/packages/resolve"
 	"github.com/go-logr/logr"
 	rbacv1 "k8s.io/api/rbac/v1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	intent "github.com/blanketops/environments/pkg/intent/package"
-	packageResolution "github.com/blanketops/environments/resolution/packages/resolve"
 )
 
 // PackageDeployerBindingReconciler converges the ClusterRoleBinding that
@@ -83,10 +81,8 @@ func (r *PackageDeployerBindingReconciler) Reconcile(
 	name := id.DeployerBindingName()
 
 	desired := &rbacv1.ClusterRoleBinding{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:   name,
-			Labels: intent.BlanketOpsLabels(pkg.Package.Labels),
-		},
+		Name:   name,
+		Labels: intent.BlanketOpsLabels(pkg.Package.Labels),
 		Subjects: []rbacv1.Subject{{
 			Kind:      rbacv1.ServiceAccountKind,
 			Name:      id.ServiceAccountName(),
@@ -171,7 +167,7 @@ func (r *PackageDeployerBindingReconciler) Delete(
 	name := id.DeployerBindingName()
 
 	binding := &rbacv1.ClusterRoleBinding{
-		ObjectMeta: metav1.ObjectMeta{Name: name},
+		Name: name,
 	}
 
 	r.Log.Info(

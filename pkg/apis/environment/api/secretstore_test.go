@@ -20,16 +20,14 @@ import (
 	"strings"
 	"testing"
 
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	environmentresolve "github.com/blanketops/environments/resolution/environment/resolve"
 	"github.com/go-logr/logr"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
-
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	environmentresolve "github.com/blanketops/environments/resolution/environment/resolve"
 )
 
 func newScheme(t *testing.T) *runtime.Scheme {
@@ -47,7 +45,7 @@ func newResolvedEnvironment(
 ) *environmentresolve.ResolvedEnvironment {
 	return &environmentresolve.ResolvedEnvironment{
 		Environment: &environmentv1alpha1.Environment{
-			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace, UID: "env-uid"},
+			Name: name, Namespace: namespace, UID: "env-uid",
 		},
 		Spec: &environmentresolve.ResolvedEnvironmentSpec{
 			Contract: contract,
@@ -55,12 +53,20 @@ func newResolvedEnvironment(
 	}
 }
 
-func getStore(t *testing.T, c client.Client, kind, name, namespace string) *unstructured.Unstructured {
+func getStore(
+	t *testing.T,
+	c client.Client,
+	kind, name, namespace string,
+) *unstructured.Unstructured {
 	t.Helper()
 	u := &unstructured.Unstructured{}
 	u.SetAPIVersion("external-secrets.io/v1")
 	u.SetKind(kind)
-	if err := c.Get(context.Background(), client.ObjectKey{Name: name, Namespace: namespace}, u); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: name, Namespace: namespace},
+		u,
+	); err != nil {
 		t.Fatalf("get %s %s/%s: %v", kind, namespace, name, err)
 	}
 	return u
@@ -127,7 +133,11 @@ func TestSecretStoreReconciler_Reconcile_RejectsUnrecognizedKind(t *testing.T) {
 func TestSecretStoreReconciler_Reconcile_NoopWhenProviderUnspecified(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(newScheme(t)).Build()
 	r := NewSecretStoreReconciler(c, logr.Discard())
-	env := newResolvedEnvironment("env1", "default", &environmentresolve.ResolvedEnvironmentContract{})
+	env := newResolvedEnvironment(
+		"env1",
+		"default",
+		&environmentresolve.ResolvedEnvironmentContract{},
+	)
 
 	if err := r.Reconcile(context.Background(), env, "ClusterSecretStore"); err != nil {
 		t.Fatalf("expected no-op for empty provider, got: %v", err)
@@ -145,13 +155,24 @@ func TestSecretStoreReconciler_Reconcile_CreatesVaultClusterSecretStore(t *testi
 
 	store := getStore(t, c, "ClusterSecretStore", StoreVault, "")
 	if len(store.GetOwnerReferences()) != 0 {
-		t.Fatalf("expected no owner references on cluster-scoped store, got %+v", store.GetOwnerReferences())
+		t.Fatalf(
+			"expected no owner references on cluster-scoped store, got %+v",
+			store.GetOwnerReferences(),
+		)
 	}
 	server, _, _ := unstructured.NestedString(store.Object, "spec", "provider", "vault", "server")
 	if server != "https://vault:8200" {
 		t.Fatalf("unexpected server: %q", server)
 	}
-	role, _, _ := unstructured.NestedString(store.Object, "spec", "provider", "vault", "auth", "kubernetes", "role")
+	role, _, _ := unstructured.NestedString(
+		store.Object,
+		"spec",
+		"provider",
+		"vault",
+		"auth",
+		"kubernetes",
+		"role",
+	)
 	if role != "environments" {
 		t.Fatalf("unexpected role: %q", role)
 	}
@@ -241,11 +262,15 @@ func TestSecretStoreReconciler_Reconcile_UnimplementedProvidersError(t *testing.
 		t.Run(tc.provider, func(t *testing.T) {
 			c := fake.NewClientBuilder().WithScheme(newScheme(t)).Build()
 			r := NewSecretStoreReconciler(c, logr.Discard())
-			env := newResolvedEnvironment("env1", "default", &environmentresolve.ResolvedEnvironmentContract{
-				SecretStore: environmentresolve.ResolvedSecretStore{
-					Provider: tc.provider,
+			env := newResolvedEnvironment(
+				"env1",
+				"default",
+				&environmentresolve.ResolvedEnvironmentContract{
+					SecretStore: environmentresolve.ResolvedSecretStore{
+						Provider: tc.provider,
+					},
 				},
-			})
+			)
 
 			err := r.Reconcile(context.Background(), env, "ClusterSecretStore")
 			if err == nil || !strings.Contains(err.Error(), "not yet wired") {
@@ -258,13 +283,17 @@ func TestSecretStoreReconciler_Reconcile_UnimplementedProvidersError(t *testing.
 func TestSecretStoreReconciler_Reconcile_VaultProviderMissingConfigErrors(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(newScheme(t)).Build()
 	r := NewSecretStoreReconciler(c, logr.Discard())
-	env := newResolvedEnvironment("env1", "default", &environmentresolve.ResolvedEnvironmentContract{
-		SecretStore: environmentresolve.ResolvedSecretStore{
-			Provider: "vault",
-			// Vault left nil — resolve.go should never produce this, but the
-			// reconciler must not silently apply a broken store if it does.
+	env := newResolvedEnvironment(
+		"env1",
+		"default",
+		&environmentresolve.ResolvedEnvironmentContract{
+			SecretStore: environmentresolve.ResolvedSecretStore{
+				Provider: "vault",
+				// Vault left nil — resolve.go should never produce this, but the
+				// reconciler must not silently apply a broken store if it does.
+			},
 		},
-	})
+	)
 
 	if err := r.Reconcile(context.Background(), env, "ClusterSecretStore"); err == nil {
 		t.Fatal("expected error when provider is vault but Vault config is nil")

@@ -19,11 +19,10 @@ import (
 	"context"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/types"
-
 	"github.com/blanketops/environments/cache/internal/testutil"
 	"github.com/blanketops/environments/core/cache"
 	routeResolution "github.com/blanketops/environments/resolution/route/resolve"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 func newTestRouteCache(t *testing.T) *RouteCache {
@@ -39,7 +38,12 @@ func TestRouteCache_FieldRoundTrips(t *testing.T) {
 	if err := c.SetHost(ctx, nn, 1, "app.dev.blanketops.online"); err != nil {
 		t.Fatalf("SetHost: %v", err)
 	}
-	if v, found, err := c.GetHost(ctx, nn, 1); err != nil || !found || v != "app.dev.blanketops.online" {
+	if v, found, err := c.GetHost(
+		ctx,
+		nn,
+		1,
+	); err != nil || !found ||
+		v != "app.dev.blanketops.online" {
 		t.Errorf("GetHost = %q, %v, %v", v, found, err)
 	}
 
@@ -109,7 +113,12 @@ func TestRouteCache_PublishResolved(t *testing.T) {
 		if err := c.PublishResolved(context.Background(), nn, 1, r); err != nil {
 			t.Fatalf("PublishResolved: %v", err)
 		}
-		if v, found, _ := c.GetHost(context.Background(), nn, 1); !found || v != "app.dev.blanketops.online" {
+		if v, found, _ := c.GetHost(
+			context.Background(),
+			nn,
+			1,
+		); !found ||
+			v != "app.dev.blanketops.online" {
 			t.Errorf("GetHost = %q, %v", v, found)
 		}
 		if _, found, _ := c.GetRuntime(context.Background(), nn, 1); found {
@@ -135,10 +144,20 @@ func TestRouteCache_PublishResolved(t *testing.T) {
 		if err := c.PublishResolved(context.Background(), nn, 1, r); err != nil {
 			t.Fatalf("PublishResolved: %v", err)
 		}
-		if v, found, _ := c.GetRuntime(context.Background(), nn, 1); !found || v != "knative-service" {
+		if v, found, _ := c.GetRuntime(
+			context.Background(),
+			nn,
+			1,
+		); !found ||
+			v != "knative-service" {
 			t.Errorf("GetRuntime = %q, %v", v, found)
 		}
-		if v, found, _ := c.GetServiceUnitRefName(context.Background(), nn, 1); !found || v != "api" {
+		if v, found, _ := c.GetServiceUnitRefName(
+			context.Background(),
+			nn,
+			1,
+		); !found ||
+			v != "api" {
 			t.Errorf("GetServiceUnitRefName = %q, %v", v, found)
 		}
 	})

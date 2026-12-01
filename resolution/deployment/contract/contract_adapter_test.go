@@ -19,7 +19,6 @@ import (
 	"testing"
 
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
-
 	"github.com/blanketops/environments/resolution/deployment/resolve"
 )
 
@@ -31,7 +30,10 @@ func TestToDeploymentContract_NilSpec(t *testing.T) {
 }
 
 func TestToDeploymentContract_NoManifestsRepo(t *testing.T) {
-	s := &resolve.ResolvedDeploymentSpec{ServiceUnits: []string{"su1"}, Runtime: resolve.RuntimeKubernetes}
+	s := &resolve.ResolvedDeploymentSpec{
+		ServiceUnits: []string{"su1"},
+		Runtime:      resolve.RuntimeKubernetes,
+	}
 	out := ToDeploymentContract(s)
 	if out.ManifestsRepo != nil {
 		t.Fatal("expected nil ManifestsRepo when not set")
@@ -50,7 +52,8 @@ func TestToDeploymentContract_WithManifestsRepo(t *testing.T) {
 		},
 	}
 	out := ToDeploymentContract(s)
-	if out.ManifestsRepo == nil || out.ManifestsRepo.Url != "git@x" || out.ManifestsRepo.Ref != "main" {
+	if out.ManifestsRepo == nil || out.ManifestsRepo.Url != "git@x" ||
+		out.ManifestsRepo.Ref != "main" {
 		t.Fatalf("unexpected ManifestsRepo: %+v", out.ManifestsRepo)
 	}
 	if out.Runtime.Runtime != commoncontractv1.DeploymentRuntime_DEPLOYMENT_RUNTIME_KNATIVE_SERVICE {

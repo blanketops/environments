@@ -51,7 +51,9 @@ type azureStoreConfig struct {
 // in-cluster auth mode and auth.secretRef (clientId / clientSecret) for
 // service principal credentials, omitting auth when neither is set so ESO
 // can fall back to ambient pod/controller managed identity.
-func buildAzureProviderSpec(contract *environmentresolve.ResolvedEnvironmentContract) (map[string]any, error) {
+func buildAzureProviderSpec(
+	contract *environmentresolve.ResolvedEnvironmentContract,
+) (map[string]any, error) {
 	if contract == nil {
 		return nil, fmt.Errorf("resolved environment contract is required")
 	}
@@ -117,7 +119,9 @@ func buildAzureAuthSpec(cfg azureStoreConfig) (map[string]any, error) {
 		if strings.TrimSpace(refs.SecretName) == "" ||
 			strings.TrimSpace(refs.ClientIDKey) == "" ||
 			strings.TrimSpace(refs.ClientSecretKey) == "" {
-			return nil, fmt.Errorf("azure secretRef requires secret name, client ID key, and client secret key")
+			return nil, fmt.Errorf(
+				"azure secretRef requires secret name, client ID key, and client secret key",
+			)
 		}
 
 		clientIDRef := map[string]any{
@@ -148,7 +152,9 @@ func buildAzureAuthSpec(cfg azureStoreConfig) (map[string]any, error) {
 // extractAzureStoreConfig bridges ResolvedEnvironmentContract to the Azure Key
 // Vault provider fields. Replace this body once contract.SecretStore.Azure is
 // defined in resolution/environment/resolve.
-func extractAzureStoreConfig(_ *environmentresolve.ResolvedEnvironmentContract) (azureStoreConfig, error) {
+func extractAzureStoreConfig(
+	_ *environmentresolve.ResolvedEnvironmentContract,
+) (azureStoreConfig, error) {
 	return azureStoreConfig{}, fmt.Errorf(
 		"azure secretStore resolution is not yet wired on ResolvedEnvironmentContract",
 	)

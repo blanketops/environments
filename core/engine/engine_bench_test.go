@@ -21,15 +21,18 @@ import (
 	"testing"
 	"time"
 
+	command "github.com/blanketops/environments/core/command"
+	registry "github.com/blanketops/environments/core/registry"
 	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	command "github.com/blanketops/environments/core/command"
-	registry "github.com/blanketops/environments/core/registry"
 )
 
-var benchGVK = schema.GroupVersionKind{Group: "environments.blanketops.dev", Version: "v1alpha1", Kind: "Build"}
+var benchGVK = schema.GroupVersionKind{
+	Group:   "environments.blanketops.dev",
+	Version: "v1alpha1",
+	Kind:    "Build",
+}
 
 // fakeDomain for benchmarks - minimal overhead
 type benchDomain struct {

@@ -15,9 +15,8 @@ package application
 
 import (
 	"context"
+	"errors"
 	"testing"
-
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/domain/domain"
@@ -46,11 +45,14 @@ func (f *fakeProvider) Teardown(ctx context.Context, d domain.Domain) error {
 	return f.teardownErr
 }
 
-func testResolvedDomain(t *testing.T, strategy domainResolution.TLSStrategy) *domainResolution.ResolvedDomain {
+func testResolvedDomain(
+	t *testing.T,
+	strategy domainResolution.TLSStrategy,
+) *domainResolution.ResolvedDomain {
 	t.Helper()
 	return &domainResolution.ResolvedDomain{
 		Domain: &networksv1alpha1.Domain{
-			ObjectMeta: metav1.ObjectMeta{Name: "my-domain", Namespace: "default"},
+			Name: "my-domain", Namespace: "default",
 		},
 		Spec: &domainResolution.ResolvedDomainSpec{
 			Host:        "app.dev.blanketops.online",
@@ -104,7 +106,7 @@ func TestDomainService_Teardown_PropagatesProviderError(t *testing.T) {
 	resolved := testResolvedDomain(t, domainResolution.TLSStrategyCustom)
 
 	err := svc.Teardown(context.Background(), resolved)
-	if err != wantErr {
+	if !errors.Is(err, wantErr) {
 		t.Fatalf("Teardown error = %v, want %v", err, wantErr)
 	}
 }

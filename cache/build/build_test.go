@@ -19,11 +19,10 @@ import (
 	"context"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/types"
-
 	"github.com/blanketops/environments/cache/internal/testutil"
 	"github.com/blanketops/environments/core/cache"
 	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 func newTestBuildCache(t *testing.T) *BuildCache {
@@ -48,7 +47,13 @@ func TestBuildCache_FieldRoundTrips(t *testing.T) {
 		t.Fatalf("SetStrategy: %v", err)
 	}
 	var gotStrategy buildResolution.ResolvedStrategy
-	if found, err := c.GetStrategy(ctx, nn, 1, &gotStrategy); err != nil || !found || gotStrategy != strategy {
+	if found, err := c.GetStrategy(
+		ctx,
+		nn,
+		1,
+		&gotStrategy,
+	); err != nil || !found ||
+		gotStrategy != strategy {
 		t.Errorf("GetStrategy = %+v, %v, %v", gotStrategy, found, err)
 	}
 
@@ -57,7 +62,13 @@ func TestBuildCache_FieldRoundTrips(t *testing.T) {
 		t.Fatalf("SetSource: %v", err)
 	}
 	var gotSource buildResolution.ResolvedSource
-	if found, err := c.GetSource(ctx, nn, 1, &gotSource); err != nil || !found || gotSource != source {
+	if found, err := c.GetSource(
+		ctx,
+		nn,
+		1,
+		&gotSource,
+	); err != nil || !found ||
+		gotSource != source {
 		t.Errorf("GetSource = %+v, %v, %v", gotSource, found, err)
 	}
 
@@ -77,7 +88,13 @@ func TestBuildCache_FieldRoundTrips(t *testing.T) {
 		t.Fatalf("SetPolicy: %v", err)
 	}
 	var gotPolicy buildResolution.ResolvedBuildPolicy
-	if found, err := c.GetPolicy(ctx, nn, 1, &gotPolicy); err != nil || !found || gotPolicy.Retry.MaxAttempts != 3 {
+	if found, err := c.GetPolicy(
+		ctx,
+		nn,
+		1,
+		&gotPolicy,
+	); err != nil || !found ||
+		gotPolicy.Retry.MaxAttempts != 3 {
 		t.Errorf("GetPolicy = %+v, %v, %v", gotPolicy, found, err)
 	}
 }
@@ -140,11 +157,23 @@ func TestBuildCache_PublishResolved(t *testing.T) {
 			t.Fatalf("PublishResolved: %v", err)
 		}
 		var sa buildResolution.ResolvedServiceAccount
-		if found, _ := c.GetServiceAccount(context.Background(), nn, 1, &sa); !found || sa.Name != "sa1" {
+		if found, _ := c.GetServiceAccount(
+			context.Background(),
+			nn,
+			1,
+			&sa,
+		); !found ||
+			sa.Name != "sa1" {
 			t.Errorf("GetServiceAccount = %+v, %v", sa, found)
 		}
 		var policy buildResolution.ResolvedBuildPolicy
-		if found, _ := c.GetPolicy(context.Background(), nn, 1, &policy); !found || policy.Retry.MaxAttempts != 3 {
+		if found, _ := c.GetPolicy(
+			context.Background(),
+			nn,
+			1,
+			&policy,
+		); !found ||
+			policy.Retry.MaxAttempts != 3 {
 			t.Errorf("GetPolicy = %+v, %v", policy, found)
 		}
 	})

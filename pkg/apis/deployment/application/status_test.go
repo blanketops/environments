@@ -20,14 +20,13 @@ import (
 	"errors"
 	"testing"
 
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/deployment/domain"
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
-
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/deployment/domain"
 )
 
 func newStatusTestScheme(t *testing.T) *runtime.Scheme {
@@ -57,16 +56,22 @@ func TestStatusWriter_WriteDeploymentResult(t *testing.T) {
 			wantStatus: metav1.ConditionFalse,
 		},
 		{
-			name:       "ready phase yields a True Ready condition",
-			result:     &domain.DeploymentResult{Phase: domain.DeploymentPhase("Ready"), Message: "all good"},
+			name: "ready phase yields a True Ready condition",
+			result: &domain.DeploymentResult{
+				Phase:   domain.DeploymentPhase("Ready"),
+				Message: "all good",
+			},
 			runErr:     nil,
 			wantWrite:  true,
 			wantType:   "Ready",
 			wantStatus: metav1.ConditionTrue,
 		},
 		{
-			name:       "other phase yields a True Reconciling condition",
-			result:     &domain.DeploymentResult{Phase: domain.DeploymentPhase("Deploying"), Message: "in progress"},
+			name: "other phase yields a True Reconciling condition",
+			result: &domain.DeploymentResult{
+				Phase:   domain.DeploymentPhase("Deploying"),
+				Message: "in progress",
+			},
 			runErr:     nil,
 			wantWrite:  true,
 			wantType:   "Reconciling",
@@ -84,7 +89,7 @@ func TestStatusWriter_WriteDeploymentResult(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			scheme := newStatusTestScheme(t)
 			depl := &environmentv1alpha1.Deployment{
-				ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "default"},
+				Name: "web", Namespace: "default",
 			}
 			c := fake.NewClientBuilder().
 				WithScheme(scheme).
@@ -93,12 +98,21 @@ func TestStatusWriter_WriteDeploymentResult(t *testing.T) {
 				Build()
 
 			w := NewStatusWriter(c, logr.Discard())
-			if err := w.WriteDeploymentResult(context.Background(), depl, tt.result, tt.runErr); err != nil {
+			if err := w.WriteDeploymentResult(
+				context.Background(),
+				depl,
+				tt.result,
+				tt.runErr,
+			); err != nil {
 				t.Fatalf("WriteDeploymentResult: unexpected error: %v", err)
 			}
 
 			var got environmentv1alpha1.Deployment
-			if err := c.Get(context.Background(), client.ObjectKeyFromObject(depl), &got); err != nil {
+			if err := c.Get(
+				context.Background(),
+				client.ObjectKeyFromObject(depl),
+				&got,
+			); err != nil {
 				t.Fatalf("Get: %v", err)
 			}
 
@@ -110,7 +124,11 @@ func TestStatusWriter_WriteDeploymentResult(t *testing.T) {
 			}
 
 			if len(got.Status.Conditions) != 1 {
-				t.Fatalf("len(conditions) = %d, want 1: %+v", len(got.Status.Conditions), got.Status.Conditions)
+				t.Fatalf(
+					"len(conditions) = %d, want 1: %+v",
+					len(got.Status.Conditions),
+					got.Status.Conditions,
+				)
 			}
 			cond := got.Status.Conditions[0]
 			if cond.Type != tt.wantType {
@@ -126,10 +144,15 @@ func TestStatusWriter_WriteDeploymentResult(t *testing.T) {
 func TestStatusWriter_WriteDeploymentResult_MergesExistingCondition(t *testing.T) {
 	scheme := newStatusTestScheme(t)
 	depl := &environmentv1alpha1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "default"},
+		Name: "web", Namespace: "default",
 		Status: environmentv1alpha1.DeploymentStatus{
 			Conditions: []metav1.Condition{
-				{Type: "Ready", Status: metav1.ConditionFalse, Reason: "Stale", LastTransitionTime: metav1.Now()},
+				{
+					Type:               "Ready",
+					Status:             metav1.ConditionFalse,
+					Reason:             "Stale",
+					LastTransitionTime: metav1.Now(),
+				},
 				{
 					Type:               "SomeOtherCondition",
 					Status:             metav1.ConditionTrue,

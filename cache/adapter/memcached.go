@@ -35,9 +35,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/bradfitz/gomemcache/memcache"
-
 	cache "github.com/blanketops/environments/core/cache"
+	"github.com/bradfitz/gomemcache/memcache"
 )
 
 // MemcachedConfig holds connection settings for the Memcached backend.

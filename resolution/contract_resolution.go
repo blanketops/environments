@@ -22,8 +22,6 @@ import (
 	"context"
 	"fmt"
 
-	"sigs.k8s.io/controller-runtime/pkg/client"
-
 	environments1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
@@ -35,8 +33,7 @@ import (
 	gitRepository "github.com/blanketops/environments/resolution/gitrepository/adapter"
 	packages "github.com/blanketops/environments/resolution/packages/adapter"
 	serviceunit "github.com/blanketops/environments/resolution/serviceunit/adapter"
-	// route "github.com/blanketops/environments/resolution/route/adapter"
-	// domain "github.com/blanketops/environments/resolution/domain/adapter"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 // Adapter dispatches resolution for any supported CR type to that type's
@@ -71,7 +68,6 @@ func NewAdapter() *Adapter {
 // type. Route and Domain are not yet wired up.
 func (a *Adapter) Resolve(ctx context.Context, obj client.Object) error {
 	switch o := obj.(type) {
-
 	case *environments1alpha1.Build:
 		_, err := a.build.Resolve(ctx, o)
 		return err

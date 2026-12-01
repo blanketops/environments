@@ -43,24 +43,21 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/go-logr/logr"
-	shipwrightv1alpha1 "github.com/shipwright-io/build/pkg/apis/build/v1alpha1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/client-go/tools/events"
-	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
-
-	"github.com/blanketops/environments/pkg/utils"
-
 	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/build/domain"
+	"github.com/blanketops/environments/pkg/utils"
 	buildContract "github.com/blanketops/environments/resolution/build/contract"
 	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 	githubeventContract "github.com/blanketops/environments/resolution/githubevent/contract"
 	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
+	"github.com/go-logr/logr"
+	shipwrightv1alpha1 "github.com/shipwright-io/build/pkg/apis/build/v1alpha1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/client-go/tools/events"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 )
 
 const (
@@ -131,13 +128,11 @@ func (p *KanikoProvider) CreateBuildSpec(
 	}
 
 	return &shipwrightv1alpha1.Build{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      build.Build.Name,
-			Namespace: build.Build.Namespace,
-			Labels: map[string]string{
-				"build.blanketops.dev/name": build.Build.Name,
-				"strategy":                  spec.StrategyName,
-			},
+		Name:      build.Build.Name,
+		Namespace: build.Build.Namespace,
+		Labels: map[string]string{
+			"build.blanketops.dev/name": build.Build.Name,
+			"strategy":                  spec.StrategyName,
 		},
 		Spec: shipwrightv1alpha1.BuildSpec{
 			Source: shipwrightv1alpha1.Source{
@@ -185,17 +180,15 @@ func (p *KanikoProvider) CreateBuildRunSpec(
 ) *shipwrightv1alpha1.BuildRun {
 	short := utils.ShortHash(fullHash)
 	return &shipwrightv1alpha1.BuildRun{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      fmt.Sprintf("%s-%s", build.Build.Name, short),
-			Namespace: build.Build.Namespace,
-			Labels: map[string]string{
-				"build.blanketops.dev/name": build.Build.Name,
-				"build-hash":                short,
-				"shipwright-build":          shipwrightBuild.Name,
-			},
-			Annotations: map[string]string{
-				"build.blanketops.dev/hash": fullHash,
-			},
+		Name:      fmt.Sprintf("%s-%s", build.Build.Name, short),
+		Namespace: build.Build.Namespace,
+		Labels: map[string]string{
+			"build.blanketops.dev/name": build.Build.Name,
+			"build-hash":                short,
+			"shipwright-build":          shipwrightBuild.Name,
+		},
+		Annotations: map[string]string{
+			"build.blanketops.dev/hash": fullHash,
 		},
 		Spec: shipwrightv1alpha1.BuildRunSpec{
 			BuildRef:       &shipwrightv1alpha1.BuildRef{Name: shipwrightBuild.Name},
@@ -332,7 +325,11 @@ func (p *KanikoProvider) Run(
 //
 // This is called by the provider before creating the BuildRun so the
 // execution hash includes the correct commit SHA.
-func PatchBuildTriggerFromGitHubEvent(ctx context.Context, c client.Client, build *buildv1.Build) error {
+func PatchBuildTriggerFromGitHubEvent(
+	ctx context.Context,
+	c client.Client,
+	build *buildv1.Build,
+) error {
 	appName := build.Labels["environments.blanketops.dev/name"]
 	if appName == "" {
 		return nil
@@ -432,10 +429,8 @@ func (p *KanikoProvider) Teardown(ctx context.Context, build *buildResolution.Re
 	// Delete the Shipwright Build.
 	// ------------------------------------------------
 	shipBuild := &shipwrightv1alpha1.Build{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      build.Build.Name,
-			Namespace: build.Build.Namespace,
-		},
+		Name:      build.Build.Name,
+		Namespace: build.Build.Namespace,
 	}
 	if err := p.Client.Delete(ctx, shipBuild); err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("delete build %s: %w", name.Name, err)

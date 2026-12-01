@@ -34,9 +34,8 @@ package registry
 import (
 	"sync"
 
-	"k8s.io/apimachinery/pkg/runtime/schema"
-
 	domain "github.com/blanketops/environments/core/domain"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
 // Registry is the runtime lookup table for Domains and strategies.

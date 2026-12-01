@@ -29,11 +29,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
-
 	contractv1 "github.com/blanketops/environments-contract/blanketops/environments/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/build/domain"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 )
 
 const shortHashLen = 12
@@ -124,8 +123,10 @@ func ParseImage(image string) (string, string) {
 }
 
 // PointerBool returns a pointer to b.
+//
+//go:fix inline
 func PointerBool(b bool) *bool {
-	return &b
+	return new(b)
 }
 
 //
@@ -149,15 +150,15 @@ func PrintRepoTree(basePath string) error {
 			return nil
 		}
 
-		prefix := ""
+		var prefix strings.Builder
 		depth := len(filepath.SplitList(relPath))
 		for i := 0; i < depth-1; i++ {
-			prefix += "│   "
+			prefix.WriteString("│   ")
 		}
 		if info.IsDir() {
-			fmt.Printf("%s├── %s/\n", prefix, info.Name())
+			fmt.Printf("%s├── %s/\n", prefix.String(), info.Name())
 		} else {
-			fmt.Printf("%s├── %s\n", prefix, info.Name())
+			fmt.Printf("%s├── %s\n", prefix.String(), info.Name())
 		}
 		return nil
 	})

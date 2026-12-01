@@ -22,7 +22,6 @@ import (
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
@@ -36,7 +35,7 @@ type recordEventfCall struct {
 	object            runtime.Object
 	eventtype, reason string
 	messageFmt        string
-	args              []interface{}
+	args              []any
 }
 
 type fakeRecordRecorder struct {
@@ -48,15 +47,22 @@ func (f *fakeRecordRecorder) Event(object runtime.Object, eventtype, reason, mes
 	f.eventCalls = append(f.eventCalls, recordEventCall{object, eventtype, reason, message})
 }
 
-func (f *fakeRecordRecorder) Eventf(object runtime.Object, eventtype, reason, messageFmt string, args ...interface{}) {
-	f.eventfCalls = append(f.eventfCalls, recordEventfCall{object, eventtype, reason, messageFmt, args})
+func (f *fakeRecordRecorder) Eventf(
+	object runtime.Object,
+	eventtype, reason, messageFmt string,
+	args ...any,
+) {
+	f.eventfCalls = append(
+		f.eventfCalls,
+		recordEventfCall{object, eventtype, reason, messageFmt, args},
+	)
 }
 
 func (f *fakeRecordRecorder) AnnotatedEventf(
 	object runtime.Object,
 	annotations map[string]string,
 	eventtype, reason, messageFmt string,
-	args ...interface{},
+	args ...any,
 ) {
 }
 
@@ -64,7 +70,7 @@ type eventsCall struct {
 	regarding, related runtime.Object
 	eventtype, reason  string
 	action, note       string
-	args               []interface{}
+	args               []any
 }
 
 type fakeEventsRecorder struct {
@@ -74,13 +80,13 @@ type fakeEventsRecorder struct {
 func (f *fakeEventsRecorder) Eventf(
 	regarding, related runtime.Object,
 	eventtype, reason, action, note string,
-	args ...interface{},
+	args ...any,
 ) {
 	f.calls = append(f.calls, eventsCall{regarding, related, eventtype, reason, action, note, args})
 }
 
 func testPod() *corev1.Pod {
-	return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "my-pod", Namespace: "default"}}
+	return &corev1.Pod{Name: "my-pod", Namespace: "default"}
 }
 
 func TestNewEventRecorder_RecordV1(t *testing.T) {
@@ -136,10 +142,14 @@ func TestEventRecorder_Event_RecordRecorder_NoArgs(t *testing.T) {
 		t.Fatalf("expected exactly one Event call, got %d", len(rec.eventCalls))
 	}
 	if len(rec.eventfCalls) != 0 {
-		t.Fatalf("expected Eventf not to be called when no args are given, got %d calls", len(rec.eventfCalls))
+		t.Fatalf(
+			"expected Eventf not to be called when no args are given, got %d calls",
+			len(rec.eventfCalls),
+		)
 	}
 	got := rec.eventCalls[0]
-	if got.eventtype != corev1.EventTypeNormal || got.reason != "Reason" || got.message != "plain message" {
+	if got.eventtype != corev1.EventTypeNormal || got.reason != "Reason" ||
+		got.message != "plain message" {
 		t.Fatalf("unexpected Event call: %+v", got)
 	}
 }
@@ -154,10 +164,14 @@ func TestEventRecorder_Event_RecordRecorder_WithArgs(t *testing.T) {
 		t.Fatalf("expected exactly one Eventf call, got %d", len(rec.eventfCalls))
 	}
 	if len(rec.eventCalls) != 0 {
-		t.Fatalf("expected Event not to be called when args are given, got %d calls", len(rec.eventCalls))
+		t.Fatalf(
+			"expected Event not to be called when args are given, got %d calls",
+			len(rec.eventCalls),
+		)
 	}
 	got := rec.eventfCalls[0]
-	if got.eventtype != corev1.EventTypeWarning || got.reason != "Reason" || got.messageFmt != "failed: %s" {
+	if got.eventtype != corev1.EventTypeWarning || got.reason != "Reason" ||
+		got.messageFmt != "failed: %s" {
 		t.Fatalf("unexpected Eventf call: %+v", got)
 	}
 	if len(got.args) != 1 || got.args[0] != "boom" {
@@ -179,7 +193,11 @@ func TestEventRecorder_Event_EventsRecorder(t *testing.T) {
 		t.Fatalf("unexpected call: %+v", got)
 	}
 	if got.action != got.reason {
-		t.Fatalf("expected action to mirror reason, got action=%q reason=%q", got.action, got.reason)
+		t.Fatalf(
+			"expected action to mirror reason, got action=%q reason=%q",
+			got.action,
+			got.reason,
+		)
 	}
 	// note is "%s" with message passed as the sole arg, not the literal
 	// message itself — this is what prevents a '%' in the message from
@@ -280,8 +298,13 @@ func TestEventRecorder_FromError_NonNilErr(t *testing.T) {
 	if got.eventtype != corev1.EventTypeWarning || got.reason != "BuildResolveFailed" {
 		t.Fatalf("unexpected event: %+v", got)
 	}
-	if got.messageFmt != "%v" || len(got.args) != 1 || !strings.Contains(got.args[0].(error).Error(), "boom") {
-		t.Fatalf("expected format %%v with the error as the sole arg, got fmt=%q args=%+v", got.messageFmt, got.args)
+	if got.messageFmt != "%v" || len(got.args) != 1 ||
+		!strings.Contains(got.args[0].(error).Error(), "boom") {
+		t.Fatalf(
+			"expected format %%v with the error as the sole arg, got fmt=%q args=%+v",
+			got.messageFmt,
+			got.args,
+		)
 	}
 }
 
@@ -297,7 +320,13 @@ func TestEventRecorder_FromErrorf_NilErr(t *testing.T) {
 func TestEventRecorder_FromErrorf_NonNilErr(t *testing.T) {
 	rec := &fakeRecordRecorder{}
 	er := NewEventRecorder(rec)
-	er.FromErrorf(testPod(), "BuildPrerequisitesFailed", errors.New("boom"), "namespace %s", "default")
+	er.FromErrorf(
+		testPod(),
+		"BuildPrerequisitesFailed",
+		errors.New("boom"),
+		"namespace %s",
+		"default",
+	)
 
 	// FromErrorf formats with args ("%s: %v", msg, err), so this also routes
 	// through the Eventf branch.

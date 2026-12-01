@@ -26,13 +26,12 @@ Kubernetes objects look like.
 package builders
 
 import (
+	intent "github.com/blanketops/environments/pkg/intent/deployment"
+	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
-
-	intent "github.com/blanketops/environments/pkg/intent/deployment"
-	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
 )
 
 // BuildDeployment renders su's Kubernetes Deployment object literal within
@@ -42,16 +41,12 @@ func BuildDeployment(
 	su *serviceunitIntent.ServiceUnitIntent,
 ) *appsv1.Deployment {
 	return &appsv1.Deployment{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: "apps/v1",
-			Kind:       "Deployment",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      su.Name,
-			Namespace: intent.Namespace,
-			Labels: map[string]string{
-				"serviceUnit": su.Name,
-			},
+		APIVersion: "apps/v1",
+		Kind:       "Deployment",
+		Name:       su.Name,
+		Namespace:  intent.Namespace,
+		Labels: map[string]string{
+			"serviceUnit": su.Name,
 		},
 		Spec: appsv1.DeploymentSpec{
 			Replicas: &su.Size,
@@ -89,16 +84,12 @@ func BuildService(
 	su *serviceunitIntent.ServiceUnitIntent,
 ) *corev1.Service {
 	return &corev1.Service{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: "v1",
-			Kind:       "Service",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      su.Name,
-			Namespace: intent.Namespace,
-			Labels: map[string]string{
-				"serviceUnit": su.Name,
-			},
+		APIVersion: "v1",
+		Kind:       "Service",
+		Name:       su.Name,
+		Namespace:  intent.Namespace,
+		Labels: map[string]string{
+			"serviceUnit": su.Name,
 		},
 		Spec: corev1.ServiceSpec{
 			Selector: map[string]string{

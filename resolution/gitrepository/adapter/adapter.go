@@ -31,7 +31,6 @@ import (
 	"context"
 
 	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 

@@ -32,7 +32,9 @@ import (
 // connection. Vault authenticates via Kubernetes auth only, for now.
 func buildVaultProviderSpec(vault *environmentresolve.ResolvedVaultConfig) (map[string]any, error) {
 	if vault == nil {
-		return nil, fmt.Errorf("contract declares provider \"vault\" but no vault config was resolved (resolver bug)")
+		return nil, fmt.Errorf(
+			"contract declares provider \"vault\" but no vault config was resolved (resolver bug)",
+		)
 	}
 
 	auth := map[string]any{

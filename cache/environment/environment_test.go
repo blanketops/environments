@@ -19,11 +19,10 @@ import (
 	"context"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/types"
-
 	"github.com/blanketops/environments/cache/internal/testutil"
 	"github.com/blanketops/environments/core/cache"
 	environmentResolution "github.com/blanketops/environments/resolution/environment/resolve"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 func newTestEnvironmentCache(t *testing.T) *EnvironmentCache {
@@ -103,7 +102,12 @@ func TestEnvironmentCache_PublishResolved(t *testing.T) {
 		if err := c.PublishResolved(context.Background(), nn, 1, r); err != nil {
 			t.Fatalf("PublishResolved: %v", err)
 		}
-		if v, found, _ := c.GetApplicationName(context.Background(), nn, 1); !found || v != "myapp" {
+		if v, found, _ := c.GetApplicationName(
+			context.Background(),
+			nn,
+			1,
+		); !found ||
+			v != "myapp" {
 			t.Errorf("GetApplicationName = %q, %v", v, found)
 		}
 		if _, found, _ := c.GetBuild(context.Background(), nn, 1); found {

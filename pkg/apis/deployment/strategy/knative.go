@@ -33,7 +33,11 @@ type KnativeReconciler struct {
 }
 
 // NewKnativeReconciler constructs a KnativeReconciler.
-func NewKnativeReconciler(c client.Client, scheme *runtime.Scheme, log logr.Logger) *KnativeReconciler {
+func NewKnativeReconciler(
+	c client.Client,
+	scheme *runtime.Scheme,
+	log logr.Logger,
+) *KnativeReconciler {
 	return &KnativeReconciler{Client: c, Scheme: scheme, Log: log}
 }
 

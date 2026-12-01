@@ -31,11 +31,10 @@ import (
 	"errors"
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/types"
-
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	environmentResolution "github.com/blanketops/environments/resolution/environment/resolve"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // EnvironmentCache provides domain-specific, field-level caching for Environment resources.
@@ -98,11 +97,20 @@ func (e *EnvironmentCache) GetEnvironmentType(
 // Typed Helpers: Version
 // -----------------------------------------------------------------------------
 
-func (e *EnvironmentCache) SetVersion(ctx context.Context, nn types.NamespacedName, gen int64, version string) error {
+func (e *EnvironmentCache) SetVersion(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	version string,
+) error {
 	return e.SetField(ctx, nn, gen, "version", version)
 }
 
-func (e *EnvironmentCache) GetVersion(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (e *EnvironmentCache) GetVersion(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var v string
 	found, err := e.GetField(ctx, nn, gen, "version", &v)
 	return v, found, err
@@ -154,11 +162,20 @@ func (e *EnvironmentCache) GetSecretStore(
 // Typed Helpers: CR refs
 // -----------------------------------------------------------------------------
 
-func (e *EnvironmentCache) SetBuild(ctx context.Context, nn types.NamespacedName, gen int64, name string) error {
+func (e *EnvironmentCache) SetBuild(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) error {
 	return e.SetField(ctx, nn, gen, "build", name)
 }
 
-func (e *EnvironmentCache) GetBuild(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (e *EnvironmentCache) GetBuild(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var v string
 	found, err := e.GetField(ctx, nn, gen, "build", &v)
 	return v, found, err
@@ -183,7 +200,12 @@ func (e *EnvironmentCache) GetGitRepository(
 	return v, found, err
 }
 
-func (e *EnvironmentCache) SetGitHubEvent(ctx context.Context, nn types.NamespacedName, gen int64, name string) error {
+func (e *EnvironmentCache) SetGitHubEvent(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) error {
 	return e.SetField(ctx, nn, gen, "gitHubEvent", name)
 }
 
@@ -197,7 +219,12 @@ func (e *EnvironmentCache) GetGitHubEvent(
 	return v, found, err
 }
 
-func (e *EnvironmentCache) SetDeployment(ctx context.Context, nn types.NamespacedName, gen int64, name string) error {
+func (e *EnvironmentCache) SetDeployment(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) error {
 	return e.SetField(ctx, nn, gen, "deployment", name)
 }
 
@@ -211,21 +238,39 @@ func (e *EnvironmentCache) GetDeployment(
 	return v, found, err
 }
 
-func (e *EnvironmentCache) SetRoute(ctx context.Context, nn types.NamespacedName, gen int64, name string) error {
+func (e *EnvironmentCache) SetRoute(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) error {
 	return e.SetField(ctx, nn, gen, "route", name)
 }
 
-func (e *EnvironmentCache) GetRoute(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (e *EnvironmentCache) GetRoute(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var v string
 	found, err := e.GetField(ctx, nn, gen, "route", &v)
 	return v, found, err
 }
 
-func (e *EnvironmentCache) SetPackage(ctx context.Context, nn types.NamespacedName, gen int64, name string) error {
+func (e *EnvironmentCache) SetPackage(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) error {
 	return e.SetField(ctx, nn, gen, "package", name)
 }
 
-func (e *EnvironmentCache) GetPackage(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (e *EnvironmentCache) GetPackage(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var v string
 	found, err := e.GetField(ctx, nn, gen, "package", &v)
 	return v, found, err

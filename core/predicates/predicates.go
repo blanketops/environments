@@ -34,13 +34,12 @@ package predicates
 import (
 	"reflect"
 
-	"sigs.k8s.io/controller-runtime/pkg/event"
-	"sigs.k8s.io/controller-runtime/pkg/predicate"
-
 	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
+	"sigs.k8s.io/controller-runtime/pkg/event"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
 )
 
 // MeaningfulChangePredicate returns a predicate.Funcs that suppresses Update
@@ -63,12 +62,12 @@ func MeaningfulChangePredicate() predicate.Funcs {
 			// finalizer-gated and must run. The spec-only diffs below would
 			// drop this event, stranding the object with its finalizer, so
 			// always reconcile when an object transitions into deletion.
-			if e.ObjectOld.GetDeletionTimestamp().IsZero() && !e.ObjectNew.GetDeletionTimestamp().IsZero() {
+			if e.ObjectOld.GetDeletionTimestamp().IsZero() &&
+				!e.ObjectNew.GetDeletionTimestamp().IsZero() {
 				return true
 			}
 
 			switch old := e.ObjectOld.(type) {
-
 			case *environmentsv1alpha1.Build:
 				newObj, ok := e.ObjectNew.(*environmentsv1alpha1.Build)
 				if !ok {

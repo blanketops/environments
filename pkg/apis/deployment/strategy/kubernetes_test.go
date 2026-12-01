@@ -21,10 +21,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/go-logr/logr"
-
 	"github.com/blanketops/environments/pkg/apis/deployment/api"
 	intent "github.com/blanketops/environments/pkg/intent/deployment"
+	"github.com/go-logr/logr"
 )
 
 // capturingSink records every Info() message so the test can prove which
@@ -96,7 +95,11 @@ func TestK8SStrategy_Execute_StrategyDispatch(t *testing.T) {
 
 			if tt.wantErr {
 				if err == nil {
-					t.Fatalf("expected an error for strategy %q, got nil (result=%+v)", tt.strategy, result)
+					t.Fatalf(
+						"expected an error for strategy %q, got nil (result=%+v)",
+						tt.strategy,
+						result,
+					)
 				}
 				return
 			}

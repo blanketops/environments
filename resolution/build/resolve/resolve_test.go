@@ -19,9 +19,8 @@ import (
 	"strings"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/runtime"
-
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func buildWithContract(t *testing.T, raw string) *environmentv1alpha1.Build {
@@ -124,7 +123,8 @@ func TestResolveBuild_StrategyKindClusterBuildStrategy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveBuild: %v", err)
 	}
-	if resolved.Spec.Strategy.Name != "buildpacks" || resolved.Spec.Strategy.StrategyKind != "ClusterBuildStrategy" {
+	if resolved.Spec.Strategy.Name != "buildpacks" ||
+		resolved.Spec.Strategy.StrategyKind != "ClusterBuildStrategy" {
 		t.Fatalf("unexpected strategy: %+v", resolved.Spec.Strategy)
 	}
 }
@@ -165,8 +165,16 @@ func TestResolveBuild_StrategyIsRequired(t *testing.T) {
 	}{
 		{name: "no strategy key", strategy: "", wantErr: "strategy is required"},
 		{name: "null strategy", strategy: `,"strategy":null`, wantErr: "strategy is required"},
-		{name: "strategy of the wrong type", strategy: `,"strategy":"kaniko"`, wantErr: "strategy is required"},
-		{name: "no name", strategy: `,"strategy":{"kind":"ClusterBuildStrategy"}`, wantErr: "strategy.name"},
+		{
+			name:     "strategy of the wrong type",
+			strategy: `,"strategy":"kaniko"`,
+			wantErr:  "strategy is required",
+		},
+		{
+			name:     "no name",
+			strategy: `,"strategy":{"kind":"ClusterBuildStrategy"}`,
+			wantErr:  "strategy.name",
+		},
 		{
 			name:     "empty name",
 			strategy: `,"strategy":{"name":"","kind":"ClusterBuildStrategy"}`,
@@ -178,7 +186,11 @@ func TestResolveBuild_StrategyIsRequired(t *testing.T) {
 			wantErr:  "strategy.name",
 		},
 		{name: "no kind", strategy: `,"strategy":{"name":"kaniko"}`, wantErr: "strategy.kind"},
-		{name: "empty kind", strategy: `,"strategy":{"name":"kaniko","kind":""}`, wantErr: "strategy.kind"},
+		{
+			name:     "empty kind",
+			strategy: `,"strategy":{"name":"kaniko","kind":""}`,
+			wantErr:  "strategy.kind",
+		},
 		{
 			name:     "unknown kind",
 			strategy: `,"strategy":{"name":"kaniko","kind":"BuildStrategy"}`,
@@ -344,10 +356,16 @@ func FuzzResolveBuild(f *testing.F) {
 	f.Add(`{not json`)
 	f.Add(`{"image":"foo","source":{}}`)
 	f.Add(`{"image":"foo","source":{"url":"git@x","cloneSecret":""}}`)
-	f.Add(`{"image":"foo","source":{"url":"x"},"policy":{"retry":{"onFailure":true,"maxAttempts":0}}}`)
-	f.Add(`{"image":"foo","source":{"url":"x"},"serviceAccount":{"name":"sa","secret":"sa-secret"}}`)
+	f.Add(
+		`{"image":"foo","source":{"url":"x"},"policy":{"retry":{"onFailure":true,"maxAttempts":0}}}`,
+	)
+	f.Add(
+		`{"image":"foo","source":{"url":"x"},"serviceAccount":{"name":"sa","secret":"sa-secret"}}`,
+	)
 	f.Add(`{"image":"foo","source":{"url":"x"},"strategy":{"kind":"BogusStrategy"}}`)
-	f.Add(`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"}}`)
+	f.Add(
+		`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"}}`,
+	)
 	f.Add(`{"image":"foo","source":{"url":"x"},"strategy":"kaniko"}`)
 
 	f.Fuzz(func(t *testing.T, raw string) {

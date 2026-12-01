@@ -204,7 +204,9 @@ func ResolveDeployment(depl *environmentv1alpha1.Deployment) (*ResolvedDeploymen
 
 	if repo != nil {
 		if !hasRecon {
-			return nil, fmt.Errorf("reconciliationStrategy is required when manifestsRepo is defined")
+			return nil, fmt.Errorf(
+				"reconciliationStrategy is required when manifestsRepo is defined",
+			)
 		}
 		enumRecon, err := resolveReconciliationStrategy(rawRecon)
 		if err != nil {
@@ -216,7 +218,9 @@ func ResolveDeployment(depl *environmentv1alpha1.Deployment) (*ResolvedDeploymen
 		}
 	} else {
 		if hasRecon {
-			return nil, fmt.Errorf("reconciliationStrategy cannot be set when manifestsRepo is not defined")
+			return nil, fmt.Errorf(
+				"reconciliationStrategy cannot be set when manifestsRepo is not defined",
+			)
 		}
 		recon = ReconciliationImperative
 	}
@@ -244,7 +248,9 @@ func ResolveDeployment(depl *environmentv1alpha1.Deployment) (*ResolvedDeploymen
 // generated proto pattern where enums are nested inside wrapper messages.
 // -----------------------------------------------------------------------------
 
-func resolveDeploymentRuntime(raw any) (commoncontractv1.DeploymentRuntime_DeploymentRuntime, error) {
+func resolveDeploymentRuntime(
+	raw any,
+) (commoncontractv1.DeploymentRuntime_DeploymentRuntime, error) {
 	switch v := raw.(type) {
 	case string:
 		switch v {
@@ -273,7 +279,9 @@ func normalizeRuntime(rt commoncontractv1.DeploymentRuntime_DeploymentRuntime) (
 	}
 }
 
-func resolveReconciliationStrategy(raw any) (commoncontractv1.ReconciliationStrategy_ReconciliationStrategy, error) {
+func resolveReconciliationStrategy(
+	raw any,
+) (commoncontractv1.ReconciliationStrategy_ReconciliationStrategy, error) {
 	switch v := raw.(type) {
 	case string:
 		switch v {

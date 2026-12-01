@@ -58,7 +58,9 @@ func (s *PackageService) Reconcile(
 	intent *pkgintent.PackageIntent,
 ) error {
 	if resolved == nil || resolved.Package == nil || intent == nil {
-		return domain.InvalidSpecError{Msg: "nil ResolvedPackage or PackageIntent passed to PackageService"}
+		return domain.InvalidSpecError{
+			Msg: "nil ResolvedPackage or PackageIntent passed to PackageService",
+		}
 	}
 
 	// ------------------------------------------------

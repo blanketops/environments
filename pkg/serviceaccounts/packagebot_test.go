@@ -20,19 +20,17 @@ import (
 	"errors"
 	"testing"
 
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	packageResolution "github.com/blanketops/environments/resolution/packages/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
-
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	packageResolution "github.com/blanketops/environments/resolution/packages/resolve"
 )
 
 const packageSAName = "app-package"
@@ -52,7 +50,7 @@ func newPackageSAScheme(t *testing.T) *runtime.Scheme {
 func newResolvedPackage(labels map[string]string) *packageResolution.ResolvedPackage {
 	return &packageResolution.ResolvedPackage{
 		Package: &environmentv1alpha1.Package{
-			ObjectMeta: metav1.ObjectMeta{Name: "app", Namespace: "default", UID: "package-uid", Labels: labels},
+			Name: "app", Namespace: "default", UID: "package-uid", Labels: labels,
 		},
 		Spec: &packageResolution.ResolvedPackageSpec{},
 	}
@@ -61,7 +59,11 @@ func newResolvedPackage(labels map[string]string) *packageResolution.ResolvedPac
 func getPackageSA(t *testing.T, c client.Client) *corev1.ServiceAccount {
 	t.Helper()
 	sa := &corev1.ServiceAccount{}
-	if err := c.Get(context.Background(), types.NamespacedName{Namespace: "default", Name: packageSAName}, sa); err != nil {
+	if err := c.Get(
+		context.Background(),
+		types.NamespacedName{Namespace: "default", Name: packageSAName},
+		sa,
+	); err != nil {
 		t.Fatalf("get ServiceAccount: %v", err)
 	}
 	return sa
@@ -124,12 +126,15 @@ func TestPackageServiceAccountReconciler_Reconcile_CreatesOwnedAndLabelled(t *te
 // A second Reconcile leaves the same object and writes nothing.
 func TestPackageServiceAccountReconciler_Reconcile_Idempotent(t *testing.T) {
 	updates := 0
-	c := fake.NewClientBuilder().WithScheme(newPackageSAScheme(t)).WithInterceptorFuncs(interceptor.Funcs{
-		Update: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.UpdateOption) error {
-			updates++
-			return c.Update(ctx, obj, opts...)
-		},
-	}).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(newPackageSAScheme(t)).
+		WithInterceptorFuncs(interceptor.Funcs{
+			Update: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.UpdateOption) error {
+				updates++
+				return c.Update(ctx, obj, opts...)
+			},
+		}).
+		Build()
 	r := NewPackageServiceAccountReconciler(c, c.Scheme(), logr.Discard())
 	pkg := newResolvedPackage(map[string]string{"environments.blanketops.dev/name": "app"})
 
@@ -156,12 +161,18 @@ func TestPackageServiceAccountReconciler_Reconcile_UpdatesLabels(t *testing.T) {
 	}
 	for name, existing := range tests {
 		t.Run(name, func(t *testing.T) {
-			c := fake.NewClientBuilder().WithScheme(newPackageSAScheme(t)).WithObjects(&corev1.ServiceAccount{
-				ObjectMeta: metav1.ObjectMeta{Name: packageSAName, Namespace: "default", Labels: existing},
-			}).Build()
+			c := fake.NewClientBuilder().
+				WithScheme(newPackageSAScheme(t)).
+				WithObjects(&corev1.ServiceAccount{
+					Name: packageSAName, Namespace: "default", Labels: existing,
+				}).
+				Build()
 			r := NewPackageServiceAccountReconciler(c, c.Scheme(), logr.Discard())
 
-			if err := r.Reconcile(context.Background(), newResolvedPackage(map[string]string{"environments.blanketops.dev/name": "app"})); err != nil {
+			if err := r.Reconcile(
+				context.Background(),
+				newResolvedPackage(map[string]string{"environments.blanketops.dev/name": "app"}),
+			); err != nil {
 				t.Fatalf("Reconcile: %v", err)
 			}
 
@@ -178,11 +189,14 @@ func TestPackageServiceAccountReconciler_Reconcile_UpdatesLabels(t *testing.T) {
 
 func TestPackageServiceAccountReconciler_Reconcile_GetError(t *testing.T) {
 	boom := errors.New("boom")
-	c := fake.NewClientBuilder().WithScheme(newPackageSAScheme(t)).WithInterceptorFuncs(interceptor.Funcs{
-		Get: func(context.Context, client.WithWatch, client.ObjectKey, client.Object, ...client.GetOption) error {
-			return boom
-		},
-	}).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(newPackageSAScheme(t)).
+		WithInterceptorFuncs(interceptor.Funcs{
+			Get: func(context.Context, client.WithWatch, client.ObjectKey, client.Object, ...client.GetOption) error {
+				return boom
+			},
+		}).
+		Build()
 	r := NewPackageServiceAccountReconciler(c, c.Scheme(), logr.Discard())
 
 	if err := r.Reconcile(context.Background(), newResolvedPackage(nil)); !errors.Is(err, boom) {
@@ -217,11 +231,14 @@ func TestPackageServiceAccountReconciler_Delete(t *testing.T) {
 
 func TestPackageServiceAccountReconciler_Delete_Error(t *testing.T) {
 	boom := errors.New("boom")
-	c := fake.NewClientBuilder().WithScheme(newPackageSAScheme(t)).WithInterceptorFuncs(interceptor.Funcs{
-		Delete: func(context.Context, client.WithWatch, client.Object, ...client.DeleteOption) error {
-			return boom
-		},
-	}).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(newPackageSAScheme(t)).
+		WithInterceptorFuncs(interceptor.Funcs{
+			Delete: func(context.Context, client.WithWatch, client.Object, ...client.DeleteOption) error {
+				return boom
+			},
+		}).
+		Build()
 	r := NewPackageServiceAccountReconciler(c, c.Scheme(), logr.Discard())
 
 	if err := r.Delete(context.Background(), newResolvedPackage(nil)); !errors.Is(err, boom) {

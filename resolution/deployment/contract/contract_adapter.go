@@ -39,7 +39,6 @@ package contract
 import (
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	environmentscontractv1alpha1 "github.com/blanketops/environments-contract/blanketops/environments/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/deployment/resolve"
 )
 
@@ -56,7 +55,9 @@ import (
 //
 // ⚠️ ONE-WAY adapter. The returned value MUST NOT be fed back into any
 // controller or domain logic path.
-func ToDeploymentContract(s *resolve.ResolvedDeploymentSpec) *environmentscontractv1alpha1.DeploymentSpec {
+func ToDeploymentContract(
+	s *resolve.ResolvedDeploymentSpec,
+) *environmentscontractv1alpha1.DeploymentSpec {
 	if s == nil {
 		return nil
 	}

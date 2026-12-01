@@ -47,7 +47,9 @@ func NewMapper() *Mapper {
 //   - Mapper must not invent defaults or hide intent
 func (Mapper) MapResolvedToDomain(rp *pkgResolution.ResolvedPackage) (*domain.PackageSpec, error) {
 	if rp == nil || rp.Package == nil || rp.Spec == nil {
-		return nil, domain.InvalidSpecError{Msg: "nil ResolvedPackage passed to Package mapper (resolver bug)"}
+		return nil, domain.InvalidSpecError{
+			Msg: "nil ResolvedPackage passed to Package mapper (resolver bug)",
+		}
 	}
 
 	spec := rp.Spec

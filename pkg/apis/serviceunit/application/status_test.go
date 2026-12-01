@@ -19,19 +19,22 @@ import (
 	"context"
 	"testing"
 
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 )
 
 func TestStatusWriter_Write_MergesAndUpdates(t *testing.T) {
 	su := &environmentv1alpha1.ServiceUnit{
-		ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
+		Name: "api", Namespace: "default",
 		Status: environmentv1alpha1.ServiceUnitStatus{
 			Conditions: []metav1.Condition{
-				{Type: "ServiceUnitPending", Status: metav1.ConditionFalse, Reason: "ServiceUnitPending"},
+				{
+					Type:   "ServiceUnitPending",
+					Status: metav1.ConditionFalse,
+					Reason: "ServiceUnitPending",
+				},
 			},
 		},
 	}
@@ -40,8 +43,14 @@ func TestStatusWriter_Write_MergesAndUpdates(t *testing.T) {
 
 	// First write: upgrades the existing Pending condition to Ready in place,
 	// and adds a brand new condition type alongside it.
-	err := w.Write(context.Background(), su,
-		metav1.Condition{Type: "ServiceUnitPending", Status: metav1.ConditionTrue, Reason: "Upgraded"},
+	err := w.Write(
+		context.Background(),
+		su,
+		metav1.Condition{
+			Type:   "ServiceUnitPending",
+			Status: metav1.ConditionTrue,
+			Reason: "Upgraded",
+		},
 		metav1.Condition{Type: "SomethingElse", Status: metav1.ConditionTrue, Reason: "New"},
 	)
 	if err != nil {
@@ -54,7 +63,11 @@ func TestStatusWriter_Write_MergesAndUpdates(t *testing.T) {
 	}
 
 	if len(got.Status.Conditions) != 2 {
-		t.Fatalf("len(conditions) = %d, want 2: %+v", len(got.Status.Conditions), got.Status.Conditions)
+		t.Fatalf(
+			"len(conditions) = %d, want 2: %+v",
+			len(got.Status.Conditions),
+			got.Status.Conditions,
+		)
 	}
 
 	byType := map[string]metav1.Condition{}
@@ -76,10 +89,14 @@ func TestStatusWriter_Write_ObjectNotFound(t *testing.T) {
 	w := NewStatusWriter(c, logr.Discard())
 
 	su := &environmentv1alpha1.ServiceUnit{
-		ObjectMeta: metav1.ObjectMeta{Name: "missing", Namespace: "default"},
+		Name: "missing", Namespace: "default",
 	}
 
-	err := w.Write(context.Background(), su, metav1.Condition{Type: "X", Status: metav1.ConditionTrue, Reason: "X"})
+	err := w.Write(
+		context.Background(),
+		su,
+		metav1.Condition{Type: "X", Status: metav1.ConditionTrue, Reason: "X"},
+	)
 	if err == nil {
 		t.Fatal("expected an error when the ServiceUnit doesn't exist, got nil")
 	}

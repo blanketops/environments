@@ -23,11 +23,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/go-logr/logr"
-
 	"github.com/blanketops/environments/pkg/apis/deployment/api"
 	"github.com/blanketops/environments/pkg/apis/deployment/domain"
 	intent "github.com/blanketops/environments/pkg/intent/deployment"
+	"github.com/go-logr/logr"
 )
 
 // K8SStrategy dispatches a DeploymentIntent's Strategy (Rolling, BlueGreen)
@@ -94,7 +93,6 @@ func (s *K8SStrategy) Execute(
 	// resolved to dIntent.Strategy itself (switch X { case X: }), making
 	// the first case always match and executeBlueGreen unreachable.
 	switch dIntent.Strategy {
-
 	case intent.StrategyRolling:
 		return s.executeRolling(ctx, dIntent)
 
@@ -159,7 +157,6 @@ func deriveDeploymentPhase(
 
 	for _, r := range results {
 		switch r.Phase {
-
 		case domain.ServiceUnitPhase("Failed"):
 			return domain.DeploymentPhase("Failed")
 

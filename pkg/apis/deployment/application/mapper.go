@@ -87,7 +87,6 @@ func (Mapper) MapResolvedToDomain(
 
 	var repo *domain.ManifestsRepo
 	if spec.ManifestsRepo != nil {
-
 		if spec.ManifestsRepo.URL == "" {
 			panic(fmt.Sprintf(
 				"resolved deployment %q has empty manifestsRepo.url (resolver bug)",

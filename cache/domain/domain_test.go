@@ -19,11 +19,10 @@ import (
 	"context"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/types"
-
 	"github.com/blanketops/environments/cache/internal/testutil"
 	"github.com/blanketops/environments/core/cache"
 	domainResolution "github.com/blanketops/environments/resolution/domain/resolve"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 func newTestDomainCache(t *testing.T) *DomainCache {
@@ -39,7 +38,12 @@ func TestDomainCache_FieldRoundTrips(t *testing.T) {
 	if err := c.SetHost(ctx, nn, 1, "app.dev.blanketops.online"); err != nil {
 		t.Fatalf("SetHost: %v", err)
 	}
-	if v, found, err := c.GetHost(ctx, nn, 1); err != nil || !found || v != "app.dev.blanketops.online" {
+	if v, found, err := c.GetHost(
+		ctx,
+		nn,
+		1,
+	); err != nil || !found ||
+		v != "app.dev.blanketops.online" {
 		t.Errorf("GetHost = %q, %v, %v", v, found, err)
 	}
 
@@ -88,21 +92,36 @@ func TestDomainCache_FieldRoundTrips(t *testing.T) {
 	if err := c.SetCertificateRefNamespace(ctx, nn, 1, "default"); err != nil {
 		t.Fatalf("SetCertificateRefNamespace: %v", err)
 	}
-	if v, found, err := c.GetCertificateRefNamespace(ctx, nn, 1); err != nil || !found || v != "default" {
+	if v, found, err := c.GetCertificateRefNamespace(
+		ctx,
+		nn,
+		1,
+	); err != nil || !found ||
+		v != "default" {
 		t.Errorf("GetCertificateRefNamespace = %q, %v, %v", v, found, err)
 	}
 
 	if err := c.SetDomainMappingRefName(ctx, nn, 1, "mapping1"); err != nil {
 		t.Fatalf("SetDomainMappingRefName: %v", err)
 	}
-	if v, found, err := c.GetDomainMappingRefName(ctx, nn, 1); err != nil || !found || v != "mapping1" {
+	if v, found, err := c.GetDomainMappingRefName(
+		ctx,
+		nn,
+		1,
+	); err != nil || !found ||
+		v != "mapping1" {
 		t.Errorf("GetDomainMappingRefName = %q, %v, %v", v, found, err)
 	}
 
 	if err := c.SetDomainMappingRefNamespace(ctx, nn, 1, "default"); err != nil {
 		t.Fatalf("SetDomainMappingRefNamespace: %v", err)
 	}
-	if v, found, err := c.GetDomainMappingRefNamespace(ctx, nn, 1); err != nil || !found || v != "default" {
+	if v, found, err := c.GetDomainMappingRefNamespace(
+		ctx,
+		nn,
+		1,
+	); err != nil || !found ||
+		v != "default" {
 		t.Errorf("GetDomainMappingRefNamespace = %q, %v, %v", v, found, err)
 	}
 }
@@ -137,7 +156,12 @@ func TestDomainCache_PublishResolved(t *testing.T) {
 		if err := c.PublishResolved(context.Background(), nn, 1, r); err != nil {
 			t.Fatalf("PublishResolved: %v", err)
 		}
-		if v, found, _ := c.GetHost(context.Background(), nn, 1); !found || v != "app.dev.blanketops.online" {
+		if v, found, _ := c.GetHost(
+			context.Background(),
+			nn,
+			1,
+		); !found ||
+			v != "app.dev.blanketops.online" {
 			t.Errorf("GetHost = %q, %v", v, found)
 		}
 		if _, found, _ := c.GetTLSStrategy(context.Background(), nn, 1); found {
@@ -189,28 +213,59 @@ func TestDomainCache_PublishStatus(t *testing.T) {
 			t.Error("GetCertificateRefName: found = true, want false when certRefName is empty")
 		}
 		if _, found, _ := c.GetDomainMappingRefName(context.Background(), nn, 1); found {
-			t.Error("GetDomainMappingRefName: found = true, want false when mappingRefName is empty")
+			t.Error(
+				"GetDomainMappingRefName: found = true, want false when mappingRefName is empty",
+			)
 		}
 	})
 
 	t.Run("publishes cert and mapping refs once materialised", func(t *testing.T) {
 		c := newTestDomainCache(t)
-		if err := c.PublishStatus(context.Background(), nn, 1, true, "cert1", "default", "mapping1", "default"); err != nil {
+		if err := c.PublishStatus(
+			context.Background(),
+			nn,
+			1,
+			true,
+			"cert1",
+			"default",
+			"mapping1",
+			"default",
+		); err != nil {
 			t.Fatalf("PublishStatus: %v", err)
 		}
 		if v, found, _ := c.GetDomainReady(context.Background(), nn, 1); !found || !v {
 			t.Errorf("GetDomainReady = %v, %v; want true, true", v, found)
 		}
-		if v, found, _ := c.GetCertificateRefName(context.Background(), nn, 1); !found || v != "cert1" {
+		if v, found, _ := c.GetCertificateRefName(
+			context.Background(),
+			nn,
+			1,
+		); !found ||
+			v != "cert1" {
 			t.Errorf("GetCertificateRefName = %q, %v", v, found)
 		}
-		if v, found, _ := c.GetCertificateRefNamespace(context.Background(), nn, 1); !found || v != "default" {
+		if v, found, _ := c.GetCertificateRefNamespace(
+			context.Background(),
+			nn,
+			1,
+		); !found ||
+			v != "default" {
 			t.Errorf("GetCertificateRefNamespace = %q, %v", v, found)
 		}
-		if v, found, _ := c.GetDomainMappingRefName(context.Background(), nn, 1); !found || v != "mapping1" {
+		if v, found, _ := c.GetDomainMappingRefName(
+			context.Background(),
+			nn,
+			1,
+		); !found ||
+			v != "mapping1" {
 			t.Errorf("GetDomainMappingRefName = %q, %v", v, found)
 		}
-		if v, found, _ := c.GetDomainMappingRefNamespace(context.Background(), nn, 1); !found || v != "default" {
+		if v, found, _ := c.GetDomainMappingRefNamespace(
+			context.Background(),
+			nn,
+			1,
+		); !found ||
+			v != "default" {
 			t.Errorf("GetDomainMappingRefNamespace = %q, %v", v, found)
 		}
 	})

@@ -19,6 +19,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/blanketops/environments/pkg/apis/deployment/domain"
+	intent "github.com/blanketops/environments/pkg/intent/deployment"
+	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
 	"github.com/go-logr/logr"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -26,10 +29,6 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
-
-	"github.com/blanketops/environments/pkg/apis/deployment/domain"
-	intent "github.com/blanketops/environments/pkg/intent/deployment"
-	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
 )
 
 func newRuntimeTestScheme(t *testing.T) *runtime.Scheme {
@@ -87,7 +86,11 @@ func TestRuntimeProvider_Execute(t *testing.T) {
 			}
 
 			var gotDeploy appsv1.Deployment
-			if err := c.Get(context.Background(), client.ObjectKey{Name: "api", Namespace: "default"}, &gotDeploy); err != nil {
+			if err := c.Get(
+				context.Background(),
+				client.ObjectKey{Name: "api", Namespace: "default"},
+				&gotDeploy,
+			); err != nil {
 				t.Fatalf("expected the Kubernetes strategy to have applied a Deployment: %v", err)
 			}
 		})
@@ -141,7 +144,11 @@ func TestRuntimeProvider_Teardown(t *testing.T) {
 			}
 
 			var gotDeploy appsv1.Deployment
-			err = c.Get(context.Background(), client.ObjectKey{Name: "api", Namespace: "default"}, &gotDeploy)
+			err = c.Get(
+				context.Background(),
+				client.ObjectKey{Name: "api", Namespace: "default"},
+				&gotDeploy,
+			)
 			if !apierrors.IsNotFound(err) {
 				t.Fatalf("expected the Deployment to be deleted by Teardown, got err = %v", err)
 			}

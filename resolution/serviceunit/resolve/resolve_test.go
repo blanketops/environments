@@ -18,17 +18,15 @@ package resolve
 import (
 	"testing"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func newServiceUnit(t *testing.T, name string, contract string) *environmentv1alpha1.ServiceUnit {
 	t.Helper()
 	return &environmentv1alpha1.ServiceUnit{
-		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"},
+		Name: name, Namespace: "default",
 		Spec: environmentv1alpha1.ServiceUnitSpec{
 			Contract: runtime.RawExtension{Raw: []byte(contract)},
 		},
@@ -64,7 +62,11 @@ func TestResolveServiceUnit_Static(t *testing.T) {
 		t.Errorf("Size = %d, want 3", resolved.Spec.Size)
 	}
 	if resolved.Spec.AppType != "web" || resolved.Spec.StackType != "nodejs" {
-		t.Errorf("AppType/StackType = %q/%q, want web/nodejs", resolved.Spec.AppType, resolved.Spec.StackType)
+		t.Errorf(
+			"AppType/StackType = %q/%q, want web/nodejs",
+			resolved.Spec.AppType,
+			resolved.Spec.StackType,
+		)
 	}
 	if resolved.Spec.RouteRef == nil || resolved.Spec.RouteRef.Name != "api-route" {
 		t.Errorf("RouteRef = %+v, want name=api-route", resolved.Spec.RouteRef)
@@ -110,8 +112,14 @@ func TestResolveServiceUnit_Errors(t *testing.T) {
 		{"unknown type", newServiceUnit(t, "x", `{"type": "wasm"}`)},
 		{"static missing image", newServiceUnit(t, "x", `{"type": "static"}`)},
 		{"build missing buildRef", newServiceUnit(t, "x", `{"type": "build"}`)},
-		{"build missing buildRef.name", newServiceUnit(t, "x", `{"type": "build", "buildRef": {"namespace": "ci"}}`)},
-		{"route missing name", newServiceUnit(t, "x", `{"type": "static", "image": "img:v1", "route": {}}`)},
+		{
+			"build missing buildRef.name",
+			newServiceUnit(t, "x", `{"type": "build", "buildRef": {"namespace": "ci"}}`),
+		},
+		{
+			"route missing name",
+			newServiceUnit(t, "x", `{"type": "static", "image": "img:v1", "route": {}}`),
+		},
 	}
 
 	for _, tt := range tests {

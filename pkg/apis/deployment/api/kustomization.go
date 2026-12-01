@@ -30,6 +30,10 @@ import (
 	"strings"
 	"time"
 
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/deployment/render/builders"
+	"github.com/blanketops/environments/pkg/gitops"
+	intent "github.com/blanketops/environments/pkg/intent/deployment"
 	kustomizev1 "github.com/fluxcd/kustomize-controller/api/v1"
 	fluxmeta "github.com/fluxcd/pkg/apis/meta"
 	sourcev1 "github.com/fluxcd/source-controller/api/v1"
@@ -40,14 +44,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/serializer/json"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
-
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/deployment/render/builders"
-	"github.com/blanketops/environments/pkg/gitops"
-	intent "github.com/blanketops/environments/pkg/intent/deployment"
 )
 
 const fieldManager = "blanketops-kustomize-provider"
@@ -102,7 +100,6 @@ func (m *KustomizeStrategyProvider) BuildKustomize(
 	var objects []runtime.Object
 
 	for _, su := range intent.ServiceUnits {
-
 		deploy := builders.BuildDeployment(intent, &su)
 		svc := builders.BuildService(intent, &su)
 
@@ -226,7 +223,6 @@ func (m *KustomizeStrategyProvider) CommitAndPush(
 
 		if strings.HasSuffix(name, "-deployment.yaml") ||
 			strings.HasSuffix(name, "-service.yaml") {
-
 			if err := os.Remove(filepath.Join(overlayPath, name)); err != nil {
 				return err
 			}
@@ -240,7 +236,6 @@ func (m *KustomizeStrategyProvider) CommitAndPush(
 	var resourceEntries []string
 
 	for _, su := range intent.ServiceUnits {
-
 		deploy := builders.BuildDeployment(intent, &su)
 		service := builders.BuildService(intent, &su)
 
@@ -406,14 +401,10 @@ func (m *KustomizeStrategyProvider) ensureGitRepository(
 	fluxSecret := fmt.Sprintf("%s-flux-ssh", cr.Name)
 
 	repo := &sourcev1.GitRepository{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: sourcev1.GroupVersion.String(),
-			Kind:       "GitRepository",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      fmt.Sprintf("%s-source", cr.Name),
-			Namespace: cr.Namespace,
-		},
+		APIVersion: sourcev1.GroupVersion.String(),
+		Kind:       "GitRepository",
+		Name:       fmt.Sprintf("%s-source", cr.Name),
+		Namespace:  cr.Namespace,
 		Spec: sourcev1.GitRepositorySpec{
 			Interval: metav1.Duration{Duration: 1 * time.Minute},
 			URL:      repoURL,
@@ -460,7 +451,7 @@ func (m *KustomizeStrategyProvider) ensureGitRepository(
 		ctx,
 		repo,
 		client.Apply, //nolint:staticcheck
-		&client.PatchOptions{FieldManager: fieldManager, Force: ptr.To(true)},
+		&client.PatchOptions{FieldManager: fieldManager, Force: new(true)},
 	)
 }
 
@@ -470,14 +461,10 @@ func (m *KustomizeStrategyProvider) ensureKustomization(
 	path string,
 ) error {
 	kust := &kustomizev1.Kustomization{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: kustomizev1.GroupVersion.String(),
-			Kind:       "Kustomization",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      fmt.Sprintf("%s-kustomize", cr.Name),
-			Namespace: cr.Namespace,
-		},
+		APIVersion: kustomizev1.GroupVersion.String(),
+		Kind:       "Kustomization",
+		Name:       fmt.Sprintf("%s-kustomize", cr.Name),
+		Namespace:  cr.Namespace,
 		Spec: kustomizev1.KustomizationSpec{
 			Interval:        metav1.Duration{Duration: 1 * time.Minute},
 			Path:            path,
@@ -500,7 +487,7 @@ func (m *KustomizeStrategyProvider) ensureKustomization(
 		ctx,
 		kust,
 		client.Apply, //nolint:staticcheck
-		&client.PatchOptions{FieldManager: fieldManager, Force: ptr.To(true)},
+		&client.PatchOptions{FieldManager: fieldManager, Force: new(true)},
 	)
 }
 
@@ -528,20 +515,16 @@ func (m *KustomizeStrategyProvider) TeardownFluxResources(
 	}
 
 	kust := &kustomizev1.Kustomization{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      fmt.Sprintf("%s-kustomize", cr.Name),
-			Namespace: cr.Namespace,
-		},
+		Name:      fmt.Sprintf("%s-kustomize", cr.Name),
+		Namespace: cr.Namespace,
 	}
 	if err := m.Client.Delete(ctx, kust); err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("delete kustomization: %w", err)
 	}
 
 	repo := &sourcev1.GitRepository{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      fmt.Sprintf("%s-source", cr.Name),
-			Namespace: cr.Namespace,
-		},
+		Name:      fmt.Sprintf("%s-source", cr.Name),
+		Namespace: cr.Namespace,
 	}
 	if err := m.Client.Delete(ctx, repo); err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("delete gitrepository: %w", err)

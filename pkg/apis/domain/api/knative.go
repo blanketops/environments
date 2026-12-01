@@ -47,6 +47,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/blanketops/environments/pkg/apis/domain/domain"
+	domainResolution "github.com/blanketops/environments/resolution/domain/resolve"
 	cmacme "github.com/cert-manager/cert-manager/pkg/apis/acme/v1"
 	certmanagerv1 "github.com/cert-manager/cert-manager/pkg/apis/certmanager/v1"
 	cmmeta "github.com/cert-manager/cert-manager/pkg/apis/meta/v1"
@@ -56,9 +58,6 @@ import (
 	knnetworkingv1alpha1 "knative.dev/networking/pkg/apis/networking/v1alpha1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
-
-	"github.com/blanketops/environments/pkg/apis/domain/domain"
-	domainResolution "github.com/blanketops/environments/resolution/domain/resolve"
 )
 
 // ACMEConfig holds HTTP01 ACME issuer settings injected at construction time
@@ -102,7 +101,10 @@ func (p *KnativeProvider) Ensure(
 	}
 }
 
-func (p *KnativeProvider) ensurePlatform(ctx context.Context, d domain.Domain) (domain.DomainResult, error) {
+func (p *KnativeProvider) ensurePlatform(
+	ctx context.Context,
+	d domain.Domain,
+) (domain.DomainResult, error) {
 	if err := p.ensureClusterDomainClaim(ctx, d); err != nil {
 		return domain.DomainResult{
 			Phase:   domain.PhaseFailed,
@@ -161,10 +163,8 @@ func (p *KnativeProvider) ensureCustom(
 
 func (p *KnativeProvider) ensureClusterDomainClaim(ctx context.Context, d domain.Domain) error {
 	cdc := &knnetworkingv1alpha1.ClusterDomainClaim{
-		ObjectMeta: metav1.ObjectMeta{
-			// Cluster-scoped resource; ownership is delegated via Spec.Namespace[cite: 2].
-			Name: d.Host,
-		},
+		// Cluster-scoped resource; ownership is delegated via Spec.Namespace[cite: 2].
+		Name: d.Host,
 	}
 	op, err := controllerutil.CreateOrUpdate(ctx, p.client, cdc, func() error {
 		cdc.Spec = knnetworkingv1alpha1.ClusterDomainClaimSpec{
@@ -175,34 +175,31 @@ func (p *KnativeProvider) ensureClusterDomainClaim(ctx context.Context, d domain
 	if err != nil {
 		return err
 	}
-	p.log.V(1).Info("ClusterDomainClaim reconciled", "host", d.Host, "namespace", d.Namespace, "operation", op)
+	p.log.V(1).
+		Info("ClusterDomainClaim reconciled", "host", d.Host, "namespace", d.Namespace, "operation", op)
 	return nil
 }
 
 func (p *KnativeProvider) ensureIssuer(ctx context.Context, d domain.Domain) error {
 	issuer := &certmanagerv1.Issuer{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      issuerName(d.Namespace),
-			Namespace: d.Namespace,
-		},
+		Name:      issuerName(d.Namespace),
+		Namespace: d.Namespace,
 	}
 	op, err := controllerutil.CreateOrUpdate(ctx, p.client, issuer, func() error {
 		issuer.Spec = certmanagerv1.IssuerSpec{
-			IssuerConfig: certmanagerv1.IssuerConfig{
-				ACME: &cmacme.ACMEIssuer{
-					Server: p.acme.Server,
-					Email:  p.acme.Email,
-					PrivateKey: cmmeta.SecretKeySelector{
-						LocalObjectReference: cmmeta.LocalObjectReference{
-							Name: p.acme.PrivateKeySecretName,
-						},
+			ACME: &cmacme.ACMEIssuer{
+				Server: p.acme.Server,
+				Email:  p.acme.Email,
+				PrivateKey: cmmeta.SecretKeySelector{
+					LocalObjectReference: cmmeta.LocalObjectReference{
+						Name: p.acme.PrivateKeySecretName,
 					},
-					Solvers: []cmacme.ACMEChallengeSolver{
-						{
-							HTTP01: &cmacme.ACMEChallengeSolverHTTP01{
-								Ingress: &cmacme.ACMEChallengeSolverHTTP01Ingress{
-									Class: stringPtr("nginx"),
-								},
+				},
+				Solvers: []cmacme.ACMEChallengeSolver{
+					{
+						HTTP01: &cmacme.ACMEChallengeSolverHTTP01{
+							Ingress: &cmacme.ACMEChallengeSolverHTTP01Ingress{
+								Class: new("nginx"),
 							},
 						},
 					},
@@ -225,10 +222,8 @@ func (p *KnativeProvider) ensureCertificate(
 ) (bool, error) {
 	_ = resolved
 	cert := &certmanagerv1.Certificate{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      certName(d.Host),
-			Namespace: d.Namespace,
-		},
+		Name:      certName(d.Host),
+		Namespace: d.Namespace,
 	}
 
 	op, err := controllerutil.CreateOrUpdate(ctx, p.client, cert, func() error {
@@ -271,7 +266,7 @@ func (p *KnativeProvider) Teardown(ctx context.Context, d domain.Domain) error {
 	}
 
 	cdc := &knnetworkingv1alpha1.ClusterDomainClaim{
-		ObjectMeta: metav1.ObjectMeta{Name: d.Host},
+		Name: d.Host,
 	}
 	if err := p.client.Delete(ctx, cdc); err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("delete clusterdomainclaim %q: %w", d.Host, err)
@@ -279,10 +274,8 @@ func (p *KnativeProvider) Teardown(ctx context.Context, d domain.Domain) error {
 
 	if d.TLSStrategy == domain.TLSStrategyCustom && d.Namespace != "" {
 		cert := &certmanagerv1.Certificate{
-			ObjectMeta: metav1.ObjectMeta{
-				Name:      certName(d.Host),
-				Namespace: d.Namespace,
-			},
+			Name:      certName(d.Host),
+			Namespace: d.Namespace,
 		}
 		if err := p.client.Delete(ctx, cert); err != nil && !apierrors.IsNotFound(err) {
 			return fmt.Errorf("delete certificate %q: %w", d.Host, err)
@@ -309,4 +302,5 @@ func sanitizeHost(host string) string {
 	return strings.ReplaceAll(host, ".", "-")
 }
 
-func stringPtr(s string) *string { return &s }
+//go:fix inline
+func stringPtr(s string) *string { return new(s) }

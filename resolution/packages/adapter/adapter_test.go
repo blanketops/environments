@@ -19,9 +19,8 @@ import (
 	"context"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/runtime"
-
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func TestAdapter_Resolve(t *testing.T) {
@@ -29,7 +28,9 @@ func TestAdapter_Resolve(t *testing.T) {
 	p := &environmentv1alpha1.Package{
 		Spec: environmentv1alpha1.PackageSpec{
 			Contract: runtime.RawExtension{
-				Raw: []byte(`{"name":"pkg1","version":"1.0.0","repository":{"url":"oci://x","ref":"origin/main"}}`),
+				Raw: []byte(
+					`{"name":"pkg1","version":"1.0.0","repository":{"url":"oci://x","ref":"origin/main"}}`,
+				),
 			},
 		},
 	}

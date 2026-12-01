@@ -45,10 +45,9 @@ import (
 	"fmt"
 	"time"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
 	"github.com/blanketops/environments/pkg/apis/domain/domain"
 	domainResolution "github.com/blanketops/environments/resolution/domain/resolve"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // DomainService orchestrates the domain reconciliation pipeline.
@@ -60,7 +59,11 @@ type DomainService struct {
 }
 
 // NewDomainService constructs a DomainService with the required collaborators.
-func NewDomainService(mapper *Mapper, status *StatusWriter, backend *BackendSelector) *DomainService {
+func NewDomainService(
+	mapper *Mapper,
+	status *StatusWriter,
+	backend *BackendSelector,
+) *DomainService {
 	return &DomainService{
 		mapper:  mapper,
 		status:  status,
@@ -72,7 +75,10 @@ func NewDomainService(mapper *Mapper, status *StatusWriter, backend *BackendSele
 // It maps, selects, dispatches, and writes conditions in sequence.
 // Scalar status fields are published to the cache by the controller —
 // not written here, because DomainStatus.Contract is opaque.
-func (s *DomainService) Reconcile(ctx context.Context, resolved *domainResolution.ResolvedDomain) error {
+func (s *DomainService) Reconcile(
+	ctx context.Context,
+	resolved *domainResolution.ResolvedDomain,
+) error {
 	d := s.mapper.MapResolvedToDomain(resolved)
 
 	provider, selErr := s.backend.ForDomain(d)
@@ -103,7 +109,10 @@ func (s *DomainService) Reconcile(ctx context.Context, resolved *domainResolutio
 // same provider that would have been (or was) used to materialize the
 // cert/mapping chain. No status write: the CR is being deleted, so there is
 // nothing left to persist status onto once this returns.
-func (s *DomainService) Teardown(ctx context.Context, resolved *domainResolution.ResolvedDomain) error {
+func (s *DomainService) Teardown(
+	ctx context.Context,
+	resolved *domainResolution.ResolvedDomain,
+) error {
 	d := s.mapper.MapResolvedToDomain(resolved)
 
 	provider, selErr := s.backend.ForDomain(d)
@@ -116,7 +125,11 @@ func (s *DomainService) Teardown(ctx context.Context, resolved *domainResolution
 
 // domainConditions derives a metav1.Condition slice from the dispatch outcome.
 // This is application logic: it knows what Ready/Provisioning/Failed mean.
-func (s *DomainService) domainConditions(d domain.Domain, result domain.DomainResult, runErr error) []metav1.Condition {
+func (s *DomainService) domainConditions(
+	d domain.Domain,
+	result domain.DomainResult,
+	runErr error,
+) []metav1.Condition {
 	now := metav1.NewTime(time.Now())
 
 	switch {

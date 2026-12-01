@@ -112,7 +112,11 @@ func (r *GitHubProviderSecretReconciler) Reconcile(ctx context.Context) error {
 	var existing unstructured.Unstructured
 	existing.SetGroupVersionKind(desired.GroupVersionKind())
 
-	err := r.Client.Get(ctx, client.ObjectKey{Name: externalSecretName, Namespace: namespace}, &existing)
+	err := r.Client.Get(
+		ctx,
+		client.ObjectKey{Name: externalSecretName, Namespace: namespace},
+		&existing,
+	)
 
 	if apierrors.IsNotFound(err) {
 		r.Log.Info("creating ExternalSecret for GitHub Upjet provider",

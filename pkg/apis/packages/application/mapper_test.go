@@ -21,23 +21,22 @@ import (
 	"errors"
 	"testing"
 
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/packages/domain"
+	pkgintent "github.com/blanketops/environments/pkg/intent/package"
+	pkgResolution "github.com/blanketops/environments/resolution/packages/resolve"
 	"github.com/go-logr/logr"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
-
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/packages/domain"
-	pkgintent "github.com/blanketops/environments/pkg/intent/package"
-	pkgResolution "github.com/blanketops/environments/resolution/packages/resolve"
 )
 
 func TestMapResolvedToDomain_NilStateRepository_DefaultsToPlainYAML(t *testing.T) {
 	rp := &pkgResolution.ResolvedPackage{
 		Package: &environmentv1alpha1.Package{
-			ObjectMeta: metav1.ObjectMeta{Name: "my-package", Namespace: "default"},
+			Name: "my-package", Namespace: "default",
 		},
 		Spec: &pkgResolution.ResolvedPackageSpec{
 			Name:    "my-package",
@@ -52,7 +51,10 @@ func TestMapResolvedToDomain_NilStateRepository_DefaultsToPlainYAML(t *testing.T
 	}
 
 	if got.Strategy != domain.StrategyPlainYAML {
-		t.Fatalf("expected StrategyPlainYAML for a Package with no stateRepository, got %v", got.Strategy)
+		t.Fatalf(
+			"expected StrategyPlainYAML for a Package with no stateRepository, got %v",
+			got.Strategy,
+		)
 	}
 	if got.StateRepo != (domain.StateRepository{}) {
 		t.Fatalf("expected a zero-value StateRepo, got %+v", got.StateRepo)
@@ -65,7 +67,10 @@ type teardownRecorder struct {
 	tornDown []domain.PackageID
 }
 
-func (p *teardownRecorder) Execute(context.Context, *pkgintent.PackageIntent) (*domain.PackageResult, error) {
+func (p *teardownRecorder) Execute(
+	context.Context,
+	*pkgintent.PackageIntent,
+) (*domain.PackageResult, error) {
 	return &domain.PackageResult{}, nil
 }
 
@@ -87,7 +92,9 @@ func TestPackageService_TeardownReachesTheProvider(t *testing.T) {
 	}
 }
 
-func resolvedForMapper(mutate func(*pkgResolution.ResolvedPackageSpec)) *pkgResolution.ResolvedPackage {
+func resolvedForMapper(
+	mutate func(*pkgResolution.ResolvedPackageSpec),
+) *pkgResolution.ResolvedPackage {
 	spec := &pkgResolution.ResolvedPackageSpec{
 		Name: "app", Version: "1.0.0",
 		PackageRepository: pkgResolution.ResolvedPackageRepository{
@@ -105,7 +112,7 @@ func resolvedForMapper(mutate func(*pkgResolution.ResolvedPackageSpec)) *pkgReso
 		mutate(spec)
 	}
 	return &pkgResolution.ResolvedPackage{
-		Package: &environmentv1alpha1.Package{ObjectMeta: metav1.ObjectMeta{Name: "app-package", Namespace: "default"}},
+		Package: &environmentv1alpha1.Package{Name: "app-package", Namespace: "default"},
 		Spec:    spec,
 	}
 }
@@ -115,7 +122,8 @@ func TestMapResolvedToDomain_MapsWhatTheContractDeclares(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MapResolvedToDomain: %v", err)
 	}
-	if got.ID != (domain.PackageID{Namespace: "default", Name: "app-package"}) || got.Name != "app" ||
+	if got.ID != (domain.PackageID{Namespace: "default", Name: "app-package"}) ||
+		got.Name != "app" ||
 		got.Version != "1.0.0" ||
 		!got.DiffEnabled {
 		t.Errorf("unexpected identity or flags: %+v", got)
@@ -141,12 +149,23 @@ func TestMapResolvedToDomain_InvalidIsAnError(t *testing.T) {
 		resolved *pkgResolution.ResolvedPackage
 	}{
 		{name: "nil", resolved: nil},
-		{name: "no CR", resolved: &pkgResolution.ResolvedPackage{Spec: &pkgResolution.ResolvedPackageSpec{}}},
-		{name: "no spec", resolved: &pkgResolution.ResolvedPackage{Package: &environmentv1alpha1.Package{}}},
-		{name: "no name", resolved: resolvedForMapper(func(s *pkgResolution.ResolvedPackageSpec) { s.Name = "" })},
 		{
-			name:     "no version",
-			resolved: resolvedForMapper(func(s *pkgResolution.ResolvedPackageSpec) { s.Version = "" }),
+			name:     "no CR",
+			resolved: &pkgResolution.ResolvedPackage{Spec: &pkgResolution.ResolvedPackageSpec{}},
+		},
+		{
+			name:     "no spec",
+			resolved: &pkgResolution.ResolvedPackage{Package: &environmentv1alpha1.Package{}},
+		},
+		{
+			name:     "no name",
+			resolved: resolvedForMapper(func(s *pkgResolution.ResolvedPackageSpec) { s.Name = "" }),
+		},
+		{
+			name: "no version",
+			resolved: resolvedForMapper(
+				func(s *pkgResolution.ResolvedPackageSpec) { s.Version = "" },
+			),
 		},
 		{
 			name: "unknown strategy",
@@ -158,8 +177,7 @@ func TestMapResolvedToDomain_InvalidIsAnError(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := NewMapper().MapResolvedToDomain(tt.resolved)
-			var invalid domain.InvalidSpecError
-			if !errors.As(err, &invalid) {
+			if _, ok := errors.AsType[domain.InvalidSpecError](err); !ok {
 				t.Fatalf("MapResolvedToDomain error = %v, want an InvalidSpecError", err)
 			}
 		})
@@ -173,7 +191,10 @@ type scriptedProvider struct {
 	executed int
 }
 
-func (p *scriptedProvider) Execute(context.Context, *pkgintent.PackageIntent) (*domain.PackageResult, error) {
+func (p *scriptedProvider) Execute(
+	context.Context,
+	*pkgintent.PackageIntent,
+) (*domain.PackageResult, error) {
 	p.executed++
 	return p.result, p.err
 }
@@ -192,7 +213,11 @@ func newStatusScheme(t *testing.T) *runtime.Scheme {
 func readPackageStatus(t *testing.T, c client.Client) (domain.PackageStatus, []metav1.Condition) {
 	t.Helper()
 	var p environmentv1alpha1.Package
-	if err := c.Get(context.Background(), client.ObjectKey{Namespace: "default", Name: "app-package"}, &p); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Namespace: "default", Name: "app-package"},
+		&p,
+	); err != nil {
 		t.Fatalf("get package: %v", err)
 	}
 	var st domain.PackageStatus
@@ -220,28 +245,42 @@ func TestPackageService_ReconcileOutcomes(t *testing.T) {
 		{
 			name:       "applied",
 			result:     &domain.PackageResult{Success: true, Phase: domain.PackagePhaseSucceeded},
-			wantStatus: metav1.ConditionTrue, wantReason: "PackageApplied", wantPhase: domain.PackagePhaseSucceeded, wantOK: true,
+			wantStatus: metav1.ConditionTrue,
+			wantReason: "PackageApplied",
+			wantPhase:  domain.PackagePhaseSucceeded,
+			wantOK:     true,
 		},
 		{
 			name:       "still being applied",
 			result:     &domain.PackageResult{Phase: domain.PackagePhasePending},
-			wantStatus: metav1.ConditionUnknown, wantReason: "PackagePending", wantPhase: domain.PackagePhasePending,
+			wantStatus: metav1.ConditionUnknown,
+			wantReason: "PackagePending",
+			wantPhase:  domain.PackagePhasePending,
 		},
 		{
-			name:       "app reports failure",
-			result:     &domain.PackageResult{Phase: domain.PackagePhaseFailed, Message: "fetch failed"},
-			wantStatus: metav1.ConditionFalse, wantReason: "PackageFailed", wantPhase: domain.PackagePhaseFailed,
+			name: "app reports failure",
+			result: &domain.PackageResult{
+				Phase:   domain.PackagePhaseFailed,
+				Message: "fetch failed",
+			},
+			wantStatus: metav1.ConditionFalse,
+			wantReason: "PackageFailed",
+			wantPhase:  domain.PackagePhaseFailed,
 		},
 		{
 			name:       "provider error",
 			result:     &domain.PackageResult{Phase: domain.PackagePhasePending},
 			runErr:     errors.New("apply rejected"),
-			wantStatus: metav1.ConditionFalse, wantReason: "PackageFailed", wantPhase: domain.PackagePhaseFailed,
+			wantStatus: metav1.ConditionFalse,
+			wantReason: "PackageFailed",
+			wantPhase:  domain.PackagePhaseFailed,
 		},
 		{
 			name:       "provider error without a result",
 			runErr:     errors.New("apply rejected"),
-			wantStatus: metav1.ConditionFalse, wantReason: "PackageFailed", wantPhase: domain.PackagePhaseFailed,
+			wantStatus: metav1.ConditionFalse,
+			wantReason: "PackageFailed",
+			wantPhase:  domain.PackagePhaseFailed,
 		},
 	}
 
@@ -249,9 +288,14 @@ func TestPackageService_ReconcileOutcomes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			resolved := resolvedForMapper(nil)
 			// An earlier condition from another writer must survive.
-			resolved.Package.Status.Conditions = []metav1.Condition{{
-				Type: "PackageResolved", Status: metav1.ConditionTrue, Reason: "Resolved", Message: "resolved",
-			}}
+			resolved.Package.Status.Conditions = []metav1.Condition{
+				{
+					Type:    "PackageResolved",
+					Status:  metav1.ConditionTrue,
+					Reason:  "Resolved",
+					Message: "resolved",
+				},
+			}
 			scheme := newStatusScheme(t)
 			c := fake.NewClientBuilder().
 				WithScheme(scheme).
@@ -259,11 +303,19 @@ func TestPackageService_ReconcileOutcomes(t *testing.T) {
 				WithStatusSubresource(resolved.Package).
 				Build()
 			provider := &scriptedProvider{result: tt.result, err: tt.runErr}
-			svc := NewPackageService(NewMapper(), NewBackendSelector(provider), NewStatusWriter(c, logr.Discard()))
+			svc := NewPackageService(
+				NewMapper(),
+				NewBackendSelector(provider),
+				NewStatusWriter(c, logr.Discard()),
+			)
 
 			// The caller's copy is stale: it has no conditions.
 			stale := resolvedForMapper(nil)
-			if err := svc.Reconcile(context.Background(), stale, &pkgintent.PackageIntent{}); err != nil {
+			if err := svc.Reconcile(
+				context.Background(),
+				stale,
+				&pkgintent.PackageIntent{},
+			); err != nil {
 				t.Fatalf("Reconcile: %v", err)
 			}
 			if provider.executed != 1 {
@@ -275,7 +327,8 @@ func TestPackageService_ReconcileOutcomes(t *testing.T) {
 				t.Errorf("contract = %+v, want phase %s success %v", st, tt.wantPhase, tt.wantOK)
 			}
 			succeeded := apimeta.FindStatusCondition(conds, "Succeeded")
-			if succeeded == nil || succeeded.Status != tt.wantStatus || succeeded.Reason != tt.wantReason {
+			if succeeded == nil || succeeded.Status != tt.wantStatus ||
+				succeeded.Reason != tt.wantReason {
 				t.Errorf("Succeeded = %+v, want %s/%s", succeeded, tt.wantStatus, tt.wantReason)
 			}
 			if !apimeta.IsStatusConditionTrue(conds, "PackageResolved") {

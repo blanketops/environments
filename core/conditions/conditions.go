@@ -107,7 +107,11 @@ func GetCondition(conditions []metav1.Condition, conditionType string) *metav1.C
 // full condition struct.
 //
 //	if conditions.HasCondition(build.Status.Conditions, "BuildResolved", conditions.ConditionTrue) { ... }
-func HasCondition(conditions []metav1.Condition, conditionType string, status metav1.ConditionStatus) bool {
+func HasCondition(
+	conditions []metav1.Condition,
+	conditionType string,
+	status metav1.ConditionStatus,
+) bool {
 	for _, cond := range conditions {
 		if cond.Type == conditionType && cond.Status == status {
 			return true

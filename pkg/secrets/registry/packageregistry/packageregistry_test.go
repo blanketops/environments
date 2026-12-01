@@ -19,31 +19,34 @@ import (
 	"context"
 	"testing"
 
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/secrets/internal/testutil"
+	packageResolution "github.com/blanketops/environments/resolution/packages/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
-
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	packageResolution "github.com/blanketops/environments/resolution/packages/resolve"
-
-	"github.com/blanketops/environments/pkg/secrets/internal/testutil"
 )
 
-func newResolvedPackageWithRegistry(name, namespace, secretName string) *packageResolution.ResolvedPackage {
+func newResolvedPackageWithRegistry(
+	name, namespace, secretName string,
+) *packageResolution.ResolvedPackage {
 	return &packageResolution.ResolvedPackage{
 		Package: &environmentv1alpha1.Package{
-			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace, UID: "package-uid"},
+			Name: name, Namespace: namespace, UID: "package-uid",
 		},
 		Spec: &packageResolution.ResolvedPackageSpec{
-			PackageRepository: packageResolution.ResolvedPackageRepository{CredentialsSecret: secretName},
+			PackageRepository: packageResolution.ResolvedPackageRepository{
+				CredentialsSecret: secretName,
+			},
 		},
 	}
 }
 
 func TestPackageRegistrySecretReconciler_Reconcile_NilGuards(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewPackageRegistrySecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 
 	if err := r.Reconcile(context.Background(), nil); err != nil {
@@ -59,7 +62,9 @@ func TestPackageRegistrySecretReconciler_Reconcile_NilGuards(t *testing.T) {
 }
 
 func TestPackageRegistrySecretReconciler_Reconcile_Creates(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewPackageRegistrySecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	pkg := newResolvedPackageWithRegistry("pkg1", "default", "pkg1-registry")
 
@@ -75,7 +80,9 @@ func TestPackageRegistrySecretReconciler_Reconcile_Creates(t *testing.T) {
 }
 
 func TestPackageRegistrySecretReconciler_Reconcile_UpdatesOnDrift(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewPackageRegistrySecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	pkg := newResolvedPackageWithRegistry("pkg1", "default", "pkg1-registry")
 
@@ -97,7 +104,9 @@ func TestPackageRegistrySecretReconciler_Reconcile_UpdatesOnDrift(t *testing.T) 
 }
 
 func TestPackageRegistrySecretReconciler_Reconcile_NoopWhenUpToDate(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewPackageRegistrySecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	pkg := newResolvedPackageWithRegistry("pkg1", "default", "pkg1-registry")
 
@@ -118,7 +127,9 @@ func TestPackageRegistrySecretReconciler_Reconcile_NoopWhenUpToDate(t *testing.T
 }
 
 func TestPackageRegistrySecretReconciler_Delete_NilGuards(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewPackageRegistrySecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 
 	if err := r.Delete(context.Background(), nil); err != nil {
@@ -131,14 +142,16 @@ func TestPackageRegistrySecretReconciler_Delete_NilGuards(t *testing.T) {
 }
 
 func TestPackageRegistrySecretReconciler_Delete_RemovesExternalSecretAndSecret(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewPackageRegistrySecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	pkg := newResolvedPackageWithRegistry("pkg1", "default", "pkg1-registry")
 
 	if err := r.Reconcile(context.Background(), pkg); err != nil {
 		t.Fatalf("Reconcile: %v", err)
 	}
-	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "pkg1-registry", Namespace: "default"}}
+	secret := &corev1.Secret{Name: "pkg1-registry", Namespace: "default"}
 	if err := c.Create(context.Background(), secret); err != nil {
 		t.Fatalf("seed Secret: %v", err)
 	}
@@ -156,7 +169,9 @@ func TestPackageRegistrySecretReconciler_Delete_RemovesExternalSecretAndSecret(t
 }
 
 func TestPackageRegistrySecretReconciler_Delete_IdempotentWhenNotFound(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewPackageRegistrySecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	pkg := newResolvedPackageWithRegistry("pkg1", "default", "pkg1-registry")
 

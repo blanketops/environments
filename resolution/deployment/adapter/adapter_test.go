@@ -19,11 +19,9 @@ import (
 	"context"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/runtime"
-
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/deployment/resolve"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func TestAdapter_Resolve(t *testing.T) {

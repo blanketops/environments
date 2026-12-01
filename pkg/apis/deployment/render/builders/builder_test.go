@@ -18,10 +18,9 @@ package builders
 import (
 	"testing"
 
-	corev1 "k8s.io/api/core/v1"
-
 	intent "github.com/blanketops/environments/pkg/intent/deployment"
 	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
+	corev1 "k8s.io/api/core/v1"
 )
 
 func testIntent() *intent.DeploymentIntent {

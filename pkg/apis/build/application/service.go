@@ -34,10 +34,9 @@ import (
 	"context"
 	"time"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
 	"github.com/blanketops/environments/pkg/apis/build/domain"
 	bldResolution "github.com/blanketops/environments/resolution/build/resolve"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // BuildService orchestrates the build reconciliation pipeline.

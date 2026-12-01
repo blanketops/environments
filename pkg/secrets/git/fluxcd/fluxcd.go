@@ -29,15 +29,13 @@ import (
 	"encoding/pem"
 	"fmt"
 
+	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
 	"github.com/go-logr/logr"
 	"golang.org/x/crypto/ssh"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
-
-	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
 )
 
 const githubKnownHosts = "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
@@ -110,14 +108,12 @@ func (r *DeploymentFluxGitSSHSecretReconciler) Reconcile(
 	}
 
 	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      secretName,
-			Namespace: namespace,
-			Labels: map[string]string{
-				"blanketops.dev/managed":    "true",
-				"blanketops.dev/purpose":    "flux-git-ssh",
-				"blanketops.dev/deployment": deployment.Deployment.Name,
-			},
+		Name:      secretName,
+		Namespace: namespace,
+		Labels: map[string]string{
+			"blanketops.dev/managed":    "true",
+			"blanketops.dev/purpose":    "flux-git-ssh",
+			"blanketops.dev/deployment": deployment.Deployment.Name,
 		},
 		Type: corev1.SecretTypeOpaque,
 		Data: map[string][]byte{
@@ -209,7 +205,7 @@ func (r *DeploymentFluxGitSSHSecretReconciler) Delete(
 ) error {
 	secretName := fmt.Sprintf("%s-flux-ssh", deployment.Deployment.Name)
 	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: secretName, Namespace: deployment.Deployment.Namespace},
+		Name: secretName, Namespace: deployment.Deployment.Namespace,
 	}
 	if err := r.Client.Delete(ctx, secret); err != nil && !apierrors.IsNotFound(err) {
 		return err

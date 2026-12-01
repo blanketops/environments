@@ -25,12 +25,11 @@ package application
 import (
 	"context"
 
+	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	retry "k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 )
 
 // StatusWriter persists Build conditions to the CR status.
@@ -64,7 +63,11 @@ func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 // for build-observer's applyRetry to read back), it is persisted verbatim
 // alongside the conditions. Callers that leave Contract empty (the primary
 // BuildService.Reconcile path today) see no change in behavior.
-func (w *StatusWriter) Write(ctx context.Context, build *buildv1.Build, conditions ...metav1.Condition) error {
+func (w *StatusWriter) Write(
+	ctx context.Context,
+	build *buildv1.Build,
+	conditions ...metav1.Condition,
+) error {
 	return w.WriteReplacing(ctx, build, nil, conditions...)
 }
 
@@ -100,7 +103,15 @@ func (w *StatusWriter) WriteReplacing(
 		}
 		for _, cond := range conditions {
 			latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
-			log.Info("condition merged", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
+			log.Info(
+				"condition merged",
+				"type",
+				cond.Type,
+				"status",
+				cond.Status,
+				"reason",
+				cond.Reason,
+			)
 		}
 		if len(build.Status.Contract.Raw) > 0 {
 			latest.Status.Contract = build.Status.Contract

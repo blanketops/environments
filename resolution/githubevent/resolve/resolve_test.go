@@ -19,9 +19,8 @@ import (
 	"strings"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/runtime"
-
 	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func evWithContract(raw string) *eventsv1alpha1.GitHubEvent {
@@ -133,7 +132,9 @@ func TestResolveGitHubEvent_WebhookSecretRefAbsent(t *testing.T) {
 }
 
 func TestResolveGitHubEvent_WebhookSecretRefWrongType(t *testing.T) {
-	ev := evWithContract(`{"repository":"x/y","eventType":"push","webhook":{"secretRef":"not-an-object"}}`)
+	ev := evWithContract(
+		`{"repository":"x/y","eventType":"push","webhook":{"secretRef":"not-an-object"}}`,
+	)
 	_, err := ResolveGitHubEvent(ev)
 	if err == nil || !strings.Contains(err.Error(), `"webhook.secretRef" must be an object`) {
 		t.Fatalf("expected secretRef type error, got %v", err)
@@ -141,7 +142,9 @@ func TestResolveGitHubEvent_WebhookSecretRefWrongType(t *testing.T) {
 }
 
 func TestResolveGitHubEvent_WebhookSecretRefMissingName(t *testing.T) {
-	ev := evWithContract(`{"repository":"x/y","eventType":"push","webhook":{"secretRef":{"key":"hmac"}}}`)
+	ev := evWithContract(
+		`{"repository":"x/y","eventType":"push","webhook":{"secretRef":{"key":"hmac"}}}`,
+	)
 	_, err := ResolveGitHubEvent(ev)
 	if err == nil || !strings.Contains(err.Error(), "webhook.secretRef.name") {
 		t.Fatalf("expected secretRef.name error, got %v", err)
@@ -149,7 +152,9 @@ func TestResolveGitHubEvent_WebhookSecretRefMissingName(t *testing.T) {
 }
 
 func TestResolveGitHubEvent_WebhookSecretRefMissingKey(t *testing.T) {
-	ev := evWithContract(`{"repository":"x/y","eventType":"push","webhook":{"secretRef":{"name":"webhook-secret"}}}`)
+	ev := evWithContract(
+		`{"repository":"x/y","eventType":"push","webhook":{"secretRef":{"name":"webhook-secret"}}}`,
+	)
 	_, err := ResolveGitHubEvent(ev)
 	if err == nil || !strings.Contains(err.Error(), "webhook.secretRef.key") {
 		t.Fatalf("expected secretRef.key error, got %v", err)
@@ -164,7 +169,8 @@ func TestResolveGitHubEvent_WebhookSecretRefValid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveGitHubEvent: %v", err)
 	}
-	if resolved.Spec.Webhook.SecretRef.Name != "webhook-secret" || resolved.Spec.Webhook.SecretRef.Key != "hmac" {
+	if resolved.Spec.Webhook.SecretRef.Name != "webhook-secret" ||
+		resolved.Spec.Webhook.SecretRef.Key != "hmac" {
 		t.Fatalf("unexpected SecretRef: %+v", resolved.Spec.Webhook.SecretRef)
 	}
 }

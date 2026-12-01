@@ -50,7 +50,11 @@ func TestDeploymentResult_Failure(t *testing.T) {
 			result: &DeploymentResult{Phase: "Failed", Message: "nothing applied"},
 			want:   "deployment failed: nothing applied",
 		},
-		{name: "failed with nothing else said", result: &DeploymentResult{Phase: "Failed"}, want: "deployment failed"},
+		{
+			name:   "failed with nothing else said",
+			result: &DeploymentResult{Phase: "Failed"},
+			want:   "deployment failed",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

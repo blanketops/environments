@@ -92,9 +92,16 @@ func TestNewCache_PreservesProvidedExternal(t *testing.T) {
 type fakeExternalCache struct{}
 
 func (*fakeExternalCache) Set(context.Context, string, any, time.Duration) error { return nil }
-func (*fakeExternalCache) Get(context.Context, string, any) (bool, error)        { return false, nil }
-func (*fakeExternalCache) Del(context.Context, string) error                     { return nil }
-func (*fakeExternalCache) DelPrefix(context.Context, string) error               { return nil }
+
+func (*fakeExternalCache) Get(
+	context.Context,
+	string,
+	any,
+) (bool, error) {
+	return false, nil
+}
+func (*fakeExternalCache) Del(context.Context, string) error       { return nil }
+func (*fakeExternalCache) DelPrefix(context.Context, string) error { return nil }
 
 // fakeFieldIndexer captures the arguments passed to IndexField.
 type fakeFieldIndexer struct {
@@ -117,7 +124,12 @@ func TestCache_IndexField_DelegatesToIndexer(t *testing.T) {
 	indexer := &fakeFieldIndexer{}
 	c := &Cache{Indexer: indexer}
 
-	err := c.IndexField(context.Background(), &corev1.Pod{}, ".spec.name", func(client.Object) []string { return nil })
+	err := c.IndexField(
+		context.Background(),
+		&corev1.Pod{},
+		".spec.name",
+		func(client.Object) []string { return nil },
+	)
 	if err != nil {
 		t.Fatalf("IndexField: %v", err)
 	}
@@ -135,11 +147,20 @@ type fakeReader struct {
 	err     error
 }
 
-func (f *fakeReader) Get(ctx context.Context, key client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+func (f *fakeReader) Get(
+	ctx context.Context,
+	key client.ObjectKey,
+	obj client.Object,
+	opts ...client.GetOption,
+) error {
 	return errors.New("not implemented")
 }
 
-func (f *fakeReader) List(ctx context.Context, list client.ObjectList, opts ...client.ListOption) error {
+func (f *fakeReader) List(
+	ctx context.Context,
+	list client.ObjectList,
+	opts ...client.ListOption,
+) error {
 	f.gotOpts = opts
 	return f.err
 }
@@ -148,7 +169,13 @@ func TestListByField_DelegatesToReaderWithMatchingFields(t *testing.T) {
 	r := &fakeReader{}
 	var list corev1.PodList
 
-	if err := ListByField(context.Background(), r, &list, ".spec.repo", "github.com/foo/bar"); err != nil {
+	if err := ListByField(
+		context.Background(),
+		r,
+		&list,
+		".spec.repo",
+		"github.com/foo/bar",
+	); err != nil {
 		t.Fatalf("ListByField: %v", err)
 	}
 
@@ -169,7 +196,16 @@ func TestListByField_PropagatesReaderError(t *testing.T) {
 	r := &fakeReader{err: wantErr}
 	var list corev1.PodList
 
-	if err := ListByField(context.Background(), r, &list, "field", "value"); !errors.Is(err, wantErr) {
+	if err := ListByField(
+		context.Background(),
+		r,
+		&list,
+		"field",
+		"value",
+	); !errors.Is(
+		err,
+		wantErr,
+	) {
 		t.Fatalf("expected error to propagate, got %v", err)
 	}
 }

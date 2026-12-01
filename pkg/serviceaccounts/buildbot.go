@@ -21,6 +21,7 @@ package serviceaccounts
 import (
 	"context"
 
+	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -28,8 +29,6 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 )
 
 // ServiceAccountReconciler converges the ServiceAccount a Build's execution
@@ -85,15 +84,13 @@ func (r *ServiceAccountReconciler) Reconcile(
 	}
 
 	desired := &corev1.ServiceAccount{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      saName,
-			Namespace: namespace,
-			OwnerReferences: []metav1.OwnerReference{
-				*metav1.NewControllerRef(
-					build.Build,
-					build.Build.GroupVersionKind(),
-				),
-			},
+		Name:      saName,
+		Namespace: namespace,
+		OwnerReferences: []metav1.OwnerReference{
+			*metav1.NewControllerRef(
+				build.Build,
+				build.Build.GroupVersionKind(),
+			),
 		},
 	}
 
@@ -139,7 +136,6 @@ func (r *ServiceAccountReconciler) Reconcile(
 	if secretName != "" {
 		if len(existing.ImagePullSecrets) != 1 ||
 			existing.ImagePullSecrets[0].Name != secretName {
-
 			existing.ImagePullSecrets = desired.ImagePullSecrets
 
 			r.Log.Info(
@@ -175,10 +171,8 @@ func (r *ServiceAccountReconciler) Delete(
 	}
 
 	sa := &corev1.ServiceAccount{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      saName,
-			Namespace: namespace,
-		},
+		Name:      saName,
+		Namespace: namespace,
 	}
 
 	r.Log.Info(

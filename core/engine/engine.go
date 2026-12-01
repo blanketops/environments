@@ -43,10 +43,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/go-logr/logr"
-
 	command "github.com/blanketops/environments/core/command"
 	registry "github.com/blanketops/environments/core/registry"
+	"github.com/go-logr/logr"
 )
 
 const commandQueueSize = 1024
@@ -182,7 +181,7 @@ func (e *Engine) StartWorkers() {
 	}
 
 	e.logger.Info("starting engine workers", "workers", workers)
-	for i := 0; i < workers; i++ {
+	for i := range workers {
 		e.workerGroup.Add(1)
 		go func(id int) {
 			defer e.workerGroup.Done()

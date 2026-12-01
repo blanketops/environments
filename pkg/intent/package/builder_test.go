@@ -19,24 +19,19 @@ import (
 	"errors"
 	"testing"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-
 	"github.com/blanketops/environments/pkg/apis/packages/domain"
 	"github.com/blanketops/environments/resolution/packages/resolve"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 func newResolvedPackage(labels map[string]string) *resolve.ResolvedPackage {
 	return &resolve.ResolvedPackage{
 		Package: &environmentv1alpha1.Package{
-			ObjectMeta: metav1.ObjectMeta{
-				Name:      "app-package",
-				Namespace: "default",
-				UID:       types.UID("uid-package"),
-				Labels:    labels,
-			},
+			Name:      "app-package",
+			Namespace: "default",
+			UID:       types.UID("uid-package"),
+			Labels:    labels,
 		},
 		Spec: &resolve.ResolvedPackageSpec{
 			Name:    "app",
@@ -46,7 +41,11 @@ func newResolvedPackage(labels map[string]string) *resolve.ResolvedPackage {
 				Ref: "origin/main", Path: "manifests",
 			},
 			StateRepository: &resolve.ResolvedStateRepository{
-				URL: "git@github.com:example-org/state.git", Ref: "master", CloneSecret: "state-creds", Strategy: "kustomization", Path: "./clusters/dev",
+				URL:         "git@github.com:example-org/state.git",
+				Ref:         "master",
+				CloneSecret: "state-creds",
+				Strategy:    "kustomization",
+				Path:        "./clusters/dev",
 			},
 		},
 	}
@@ -83,7 +82,9 @@ func TestBuildPackageIntent_CarriesIdentityOwnerAndLabels(t *testing.T) {
 }
 
 func TestBuildPackageIntent_NoBlanketOpsLabels(t *testing.T) {
-	in, err := BuildPackageIntent(newResolvedPackage(map[string]string{"app.kubernetes.io/name": "x"}))
+	in, err := BuildPackageIntent(
+		newResolvedPackage(map[string]string{"app.kubernetes.io/name": "x"}),
+	)
 	if err != nil {
 		t.Fatalf("BuildPackageIntent: %v", err)
 	}
@@ -144,8 +145,7 @@ func TestBuildPackageIntent_UnknownStrategy(t *testing.T) {
 	rp.Spec.StateRepository.Strategy = "helm"
 
 	_, err := BuildPackageIntent(rp)
-	var invalid domain.InvalidSpecError
-	if !errors.As(err, &invalid) {
+	if _, ok := errors.AsType[domain.InvalidSpecError](err); !ok {
 		t.Fatalf("BuildPackageIntent error = %v, want an InvalidSpecError", err)
 	}
 }

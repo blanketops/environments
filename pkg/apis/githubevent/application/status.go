@@ -33,11 +33,10 @@ package application
 import (
 	"context"
 
+	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 )
 
 // StatusWriter persists a provider's result onto a GitHubEvent CR's status
@@ -62,7 +61,15 @@ func (w *StatusWriter) Write(
 
 	for _, cond := range conditions {
 		gh.Status.Conditions = mergeCondition(gh.Status.Conditions, cond)
-		log.Info("condition merged", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
+		log.Info(
+			"condition merged",
+			"type",
+			cond.Type,
+			"status",
+			cond.Status,
+			"reason",
+			cond.Reason,
+		)
 	}
 
 	if err := w.Client.Status().Update(ctx, gh); err != nil {

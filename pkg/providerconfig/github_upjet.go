@@ -62,20 +62,20 @@ func (r *GitHubProviderConfigReconciler) Reconcile(ctx context.Context) error {
 	)
 
 	desired := &unstructured.Unstructured{
-		Object: map[string]interface{}{
+		Object: map[string]any{
 			"apiVersion": "github.upbound.io/v1beta1",
 			"kind":       "ProviderConfig",
-			"metadata": map[string]interface{}{
+			"metadata": map[string]any{
 				"name": name,
-				"labels": map[string]interface{}{
+				"labels": map[string]any{
 					"blanketops.dev/managed": "true",
 					"blanketops.dev/purpose": "crossplane-github-provider",
 				},
 			},
-			"spec": map[string]interface{}{
-				"credentials": map[string]interface{}{
+			"spec": map[string]any{
+				"credentials": map[string]any{
 					"source": "Secret",
-					"secretRef": map[string]interface{}{
+					"secretRef": map[string]any{
 						"name":      secretName,
 						"namespace": namespace,
 						"key":       secretKey,

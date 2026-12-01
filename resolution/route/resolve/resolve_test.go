@@ -19,9 +19,8 @@ import (
 	"strings"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/runtime"
-
 	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func routeWithContract(raw string) *networksv1alpha1.Route {
@@ -80,7 +79,9 @@ func TestResolveRoute_ServiceUnitRefMissing(t *testing.T) {
 }
 
 func TestResolveRoute_ServiceUnitRefWrongType(t *testing.T) {
-	r := routeWithContract(`{"host":"x","runtime":"kubernetes-container","serviceUnitRef":"not-an-object"}`)
+	r := routeWithContract(
+		`{"host":"x","runtime":"kubernetes-container","serviceUnitRef":"not-an-object"}`,
+	)
 	_, err := ResolveRoute(r)
 	if err == nil || !strings.Contains(err.Error(), `"serviceUnitRef" must be an object`) {
 		t.Fatalf("expected serviceUnitRef type error, got %v", err)
@@ -90,7 +91,8 @@ func TestResolveRoute_ServiceUnitRefWrongType(t *testing.T) {
 func TestResolveRoute_ServiceUnitRefMissingName(t *testing.T) {
 	r := routeWithContract(`{"host":"x","runtime":"kubernetes-container","serviceUnitRef":{}}`)
 	_, err := ResolveRoute(r)
-	if err == nil || !strings.Contains(err.Error(), `"serviceUnitRef.name" must be a non-empty string`) {
+	if err == nil ||
+		!strings.Contains(err.Error(), `"serviceUnitRef.name" must be a non-empty string`) {
 		t.Fatalf("expected serviceUnitRef.name error, got %v", err)
 	}
 }
@@ -144,7 +146,9 @@ func TestResolveRoute_ExplicitOverrides(t *testing.T) {
 }
 
 func TestResolveRoute_HostWrongType(t *testing.T) {
-	r := routeWithContract(`{"host":5,"runtime":"kubernetes-container","serviceUnitRef":{"name":"su1"}}`)
+	r := routeWithContract(
+		`{"host":5,"runtime":"kubernetes-container","serviceUnitRef":{"name":"su1"}}`,
+	)
 	_, err := ResolveRoute(r)
 	if err == nil || !strings.Contains(err.Error(), "must be a non-empty string") {
 		t.Fatalf("expected type error, got %v", err)

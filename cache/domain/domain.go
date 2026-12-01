@@ -29,11 +29,10 @@ package domain
 import (
 	"context"
 
-	"k8s.io/apimachinery/pkg/types"
-
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
 	domainResolution "github.com/blanketops/environments/resolution/domain/resolve"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // DomainCache provides domain-specific, field-level caching for Domain resources.
@@ -50,43 +49,79 @@ func NewDomainCache(c *cache.Cache) *DomainCache {
 // Typed Helpers — Spec fields
 // -----------------------------------------------------------------------------
 
-func (d *DomainCache) SetHost(ctx context.Context, nn types.NamespacedName, gen int64, host string) error {
+func (d *DomainCache) SetHost(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	host string,
+) error {
 	return d.SetField(ctx, nn, gen, "host", host)
 }
 
-func (d *DomainCache) GetHost(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (d *DomainCache) GetHost(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var h string
 	found, err := d.GetField(ctx, nn, gen, "host", &h)
 	return h, found, err
 }
 
 // SetRouteRef caches the owning Route name from ResolvedDomainRouteRef.Name.
-func (d *DomainCache) SetRouteRef(ctx context.Context, nn types.NamespacedName, gen int64, routeRefName string) error {
+func (d *DomainCache) SetRouteRef(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	routeRefName string,
+) error {
 	return d.SetField(ctx, nn, gen, "routeRef", routeRefName)
 }
 
-func (d *DomainCache) GetRouteRef(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (d *DomainCache) GetRouteRef(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var r string
 	found, err := d.GetField(ctx, nn, gen, "routeRef", &r)
 	return r, found, err
 }
 
-func (d *DomainCache) SetTLSStrategy(ctx context.Context, nn types.NamespacedName, gen int64, strategy string) error {
+func (d *DomainCache) SetTLSStrategy(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	strategy string,
+) error {
 	return d.SetField(ctx, nn, gen, "tlsStrategy", strategy)
 }
 
-func (d *DomainCache) GetTLSStrategy(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (d *DomainCache) GetTLSStrategy(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var s string
 	found, err := d.GetField(ctx, nn, gen, "tlsStrategy", &s)
 	return s, found, err
 }
 
 // SetMTLSEnforced caches the enforced flag from ResolvedDomainMTLS.Enforced.
-func (d *DomainCache) SetMTLSEnforced(ctx context.Context, nn types.NamespacedName, gen int64, enforced bool) error {
+func (d *DomainCache) SetMTLSEnforced(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	enforced bool,
+) error {
 	return d.SetField(ctx, nn, gen, "mtlsEnforced", enforced)
 }
 
-func (d *DomainCache) GetMTLSEnforced(ctx context.Context, nn types.NamespacedName, gen int64) (bool, bool, error) {
+func (d *DomainCache) GetMTLSEnforced(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (bool, bool, error) {
 	var e bool
 	found, err := d.GetField(ctx, nn, gen, "mtlsEnforced", &e)
 	return e, found, err
@@ -101,7 +136,11 @@ func (d *DomainCache) SetRenewBefore(
 	return d.SetField(ctx, nn, gen, "renewBefore", renewBefore)
 }
 
-func (d *DomainCache) GetRenewBefore(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (d *DomainCache) GetRenewBefore(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var r string
 	found, err := d.GetField(ctx, nn, gen, "renewBefore", &r)
 	return r, found, err
@@ -117,11 +156,20 @@ func (d *DomainCache) GetRenewBefore(ctx context.Context, nn types.NamespacedNam
 
 // SetDomainReady caches the scalar domainReady bool from DomainStatus.
 // True once both DomainClaim and DomainMapping are reconciled and active.
-func (d *DomainCache) SetDomainReady(ctx context.Context, nn types.NamespacedName, gen int64, ready bool) error {
+func (d *DomainCache) SetDomainReady(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	ready bool,
+) error {
 	return d.SetField(ctx, nn, gen, "domainReady", ready)
 }
 
-func (d *DomainCache) GetDomainReady(ctx context.Context, nn types.NamespacedName, gen int64) (bool, bool, error) {
+func (d *DomainCache) GetDomainReady(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (bool, bool, error) {
 	var r bool
 	found, err := d.GetField(ctx, nn, gen, "domainReady", &r)
 	return r, found, err

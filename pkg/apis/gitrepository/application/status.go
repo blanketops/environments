@@ -26,11 +26,10 @@ import (
 	"context"
 	"time"
 
-	"k8s.io/apimachinery/pkg/api/meta"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
 	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/gitrepository/domain"
+	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 const (
@@ -63,7 +62,6 @@ func (w *StatusWriter) Write(
 	}
 
 	switch result.State {
-
 	case domain.StateReady:
 		cond.Status = metav1.ConditionTrue
 		cond.Reason = "Ready"

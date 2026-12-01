@@ -19,11 +19,10 @@ import (
 	"context"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/types"
-
 	"github.com/blanketops/environments/cache/internal/testutil"
 	"github.com/blanketops/environments/core/cache"
 	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 func newTestGitHubEventCache(t *testing.T) *GitHubEventCache {
@@ -39,7 +38,13 @@ func TestGitHubEventCache_FieldRoundTrips(t *testing.T) {
 	if err := c.SetRepository(ctx, nn, 1, nn.Name, "blanketops/environments"); err != nil {
 		t.Fatalf("SetRepository: %v", err)
 	}
-	if v, found, err := c.GetRepository(ctx, nn, 1, nn.Name); err != nil || !found || v != "blanketops/environments" {
+	if v, found, err := c.GetRepository(
+		ctx,
+		nn,
+		1,
+		nn.Name,
+	); err != nil || !found ||
+		v != "blanketops/environments" {
 		t.Errorf("GetRepository = %q, %v, %v", v, found, err)
 	}
 
@@ -53,7 +58,13 @@ func TestGitHubEventCache_FieldRoundTrips(t *testing.T) {
 	if err := c.SetRef(ctx, nn, 1, nn.Name, "refs/heads/main"); err != nil {
 		t.Fatalf("SetRef: %v", err)
 	}
-	if v, found, err := c.GetRef(ctx, nn, 1, nn.Name); err != nil || !found || v != "refs/heads/main" {
+	if v, found, err := c.GetRef(
+		ctx,
+		nn,
+		1,
+		nn.Name,
+	); err != nil || !found ||
+		v != "refs/heads/main" {
 		t.Errorf("GetRef = %q, %v, %v", v, found, err)
 	}
 
@@ -64,7 +75,14 @@ func TestGitHubEventCache_FieldRoundTrips(t *testing.T) {
 		t.Fatalf("SetWebhook: %v", err)
 	}
 	var gotWebhook githubeventResolution.ResolvedWebhook
-	if found, err := c.GetWebhook(ctx, nn, 1, nn.Name, &gotWebhook); err != nil || !found || gotWebhook != webhook {
+	if found, err := c.GetWebhook(
+		ctx,
+		nn,
+		1,
+		nn.Name,
+		&gotWebhook,
+	); err != nil || !found ||
+		gotWebhook != webhook {
 		t.Errorf("GetWebhook = %+v, %v, %v", gotWebhook, found, err)
 	}
 }

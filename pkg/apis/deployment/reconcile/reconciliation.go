@@ -31,13 +31,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/go-logr/logr"
-
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/deployment/api"
 	"github.com/blanketops/environments/pkg/apis/deployment/domain"
 	"github.com/blanketops/environments/pkg/apis/deployment/strategy"
 	intent "github.com/blanketops/environments/pkg/intent/deployment"
+	"github.com/go-logr/logr"
 )
 
 // ReconciliationExecutor dispatches on the DeploymentIntent's
@@ -85,7 +84,6 @@ func (r *ReconciliationExecutor) Execute(
 	// GitOps Mode
 	// ------------------------------------------------
 	switch rIntent.ReconciliationStrategy {
-
 	case intent.ReconciliationKustomize:
 
 		r.Log.Info("Executing GitOps reconciliation (kustomize)",
@@ -151,7 +149,6 @@ func (r *ReconciliationExecutor) Teardown(
 	// GitOps Mode
 	// ------------------------------------------------
 	switch rIntent.ReconciliationStrategy {
-
 	case intent.ReconciliationKustomize:
 
 		r.Log.Info("Tearing down GitOps reconciliation (kustomize)",

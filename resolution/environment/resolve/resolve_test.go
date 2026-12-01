@@ -19,9 +19,8 @@ import (
 	"strings"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/runtime"
-
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func envWithContract(raw string) *environmentv1alpha1.Environment {
@@ -224,7 +223,8 @@ func TestResolveEnvironment_DeploymentRouteDomainPackageRefs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveEnvironment: %v", err)
 	}
-	if resolved.Spec.Deployment != "depl1" || resolved.Spec.Route != "route1" || resolved.Spec.Package != "pkg1" {
+	if resolved.Spec.Deployment != "depl1" || resolved.Spec.Route != "route1" ||
+		resolved.Spec.Package != "pkg1" {
 		t.Fatalf("unexpected refs: %+v", resolved.Spec)
 	}
 }
@@ -242,7 +242,11 @@ func TestResolveEnvironment_RouteAndDomainRefsResolveIndependently(t *testing.T)
 		t.Fatalf("ResolveEnvironment: %v", err)
 	}
 	if resolved.Spec.Route != "route1" {
-		t.Fatalf("expected Route %q, got %q — domain ref must not overwrite it", "route1", resolved.Spec.Route)
+		t.Fatalf(
+			"expected Route %q, got %q — domain ref must not overwrite it",
+			"route1",
+			resolved.Spec.Route,
+		)
 	}
 	if resolved.Spec.Domain != "domain1" {
 		t.Fatalf("expected Domain %q, got %q", "domain1", resolved.Spec.Domain)
@@ -304,7 +308,8 @@ func TestResolveEnvironment_ContractSecretStore(t *testing.T) {
 	if vault == nil {
 		t.Fatal("expected non-nil Vault config")
 	}
-	if vault.Address != "https://vault:8200" || vault.Path != "secret" || vault.Role != "environments" {
+	if vault.Address != "https://vault:8200" || vault.Path != "secret" ||
+		vault.Role != "environments" {
 		t.Fatalf("unexpected Vault config: %+v", vault)
 	}
 	if vault.MountPath != "kubernetes" {
@@ -327,7 +332,8 @@ func TestResolveEnvironment_ContractSecretStoreVaultOverrides(t *testing.T) {
 		t.Fatalf("ResolveEnvironment: %v", err)
 	}
 	vault := resolved.Spec.Contract.SecretStore.Vault
-	if vault.MountPath != "eso-kubernetes" || vault.Version != "v1" || vault.ServiceAccountName != "external-secrets" {
+	if vault.MountPath != "eso-kubernetes" || vault.Version != "v1" ||
+		vault.ServiceAccountName != "external-secrets" {
 		t.Fatalf("unexpected Vault config overrides: %+v", vault)
 	}
 }
@@ -381,7 +387,10 @@ func TestResolveEnvironment_ContractSecretStoreNonVaultProviderNoVaultRequired(t
 		t.Fatalf("ResolveEnvironment: %v", err)
 	}
 	if resolved.Spec.Contract.SecretStore.Vault != nil {
-		t.Fatalf("expected nil Vault config for aws provider, got %+v", resolved.Spec.Contract.SecretStore.Vault)
+		t.Fatalf(
+			"expected nil Vault config for aws provider, got %+v",
+			resolved.Spec.Contract.SecretStore.Vault,
+		)
 	}
 }
 
@@ -425,16 +434,28 @@ func TestResolveEnvironment_ContractSecretStoreLocal(t *testing.T) {
 	}
 	// Other provider configs should be nil
 	if resolved.Spec.Contract.SecretStore.Vault != nil {
-		t.Fatalf("expected nil Vault config for local provider, got %+v", resolved.Spec.Contract.SecretStore.Vault)
+		t.Fatalf(
+			"expected nil Vault config for local provider, got %+v",
+			resolved.Spec.Contract.SecretStore.Vault,
+		)
 	}
 	if resolved.Spec.Contract.SecretStore.AWS != nil {
-		t.Fatalf("expected nil AWS config for local provider, got %+v", resolved.Spec.Contract.SecretStore.AWS)
+		t.Fatalf(
+			"expected nil AWS config for local provider, got %+v",
+			resolved.Spec.Contract.SecretStore.AWS,
+		)
 	}
 	if resolved.Spec.Contract.SecretStore.Azure != nil {
-		t.Fatalf("expected nil Azure config for local provider, got %+v", resolved.Spec.Contract.SecretStore.Azure)
+		t.Fatalf(
+			"expected nil Azure config for local provider, got %+v",
+			resolved.Spec.Contract.SecretStore.Azure,
+		)
 	}
 	if resolved.Spec.Contract.SecretStore.GCP != nil {
-		t.Fatalf("expected nil GCP config for local provider, got %+v", resolved.Spec.Contract.SecretStore.GCP)
+		t.Fatalf(
+			"expected nil GCP config for local provider, got %+v",
+			resolved.Spec.Contract.SecretStore.GCP,
+		)
 	}
 }
 
@@ -463,7 +484,11 @@ func TestResolveEnvironment_ContractSecretStoreLocalUnexpectedConfig(t *testing.
 		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"local","local":{}}}`,
 	)
 	_, err := ResolveEnvironment(e)
-	if err == nil || !strings.Contains(err.Error(), "contract.secretStore.local: unexpected configuration object") {
+	if err == nil ||
+		!strings.Contains(
+			err.Error(),
+			"contract.secretStore.local: unexpected configuration object",
+		) {
 		t.Fatalf("expected contract.secretStore.local error, got %v", err)
 	}
 }
@@ -513,7 +538,9 @@ func FuzzResolveEnvironment(f *testing.F) {
 	f.Add(
 		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","build":{},"secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`,
 	)
-	f.Add(`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0"}`)
+	f.Add(
+		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0"}`,
+	)
 	f.Add(
 		`{"applicationName":"app","branch":"main","gitOwner":"me","environmentType":"development","version":"1.0.0","secretStore":{"provider":"vault","vault":{"address":"https://vault:8200","path":"secret","role":"environments"}}}`,
 	)

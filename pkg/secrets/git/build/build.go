@@ -24,15 +24,14 @@ package build
 import (
 	"context"
 
+	"github.com/blanketops/environments/pkg/secrets/git/esmerge"
+	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
-
-	"github.com/blanketops/environments/pkg/secrets/git/esmerge"
-	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 )
 
 // BuildGitSSHSecretReconciler converges the ExternalSecret used to clone a
@@ -63,7 +62,10 @@ func NewBuildGitSSHSecretReconciler(
 
 // Reconcile creates or updates the git-ssh clone ExternalSecret for build's
 // source repository.
-func (r *BuildGitSSHSecretReconciler) Reconcile(ctx context.Context, build *buildResolution.ResolvedBuild) error {
+func (r *BuildGitSSHSecretReconciler) Reconcile(
+	ctx context.Context,
+	build *buildResolution.ResolvedBuild,
+) error {
 	source := build.Spec.Source
 	secretName := source.CloneSecret
 	namespace := build.Build.Namespace
@@ -72,7 +74,8 @@ func (r *BuildGitSSHSecretReconciler) Reconcile(ctx context.Context, build *buil
 	// SSH material to sync, and an ExternalSecret with an empty name is
 	// invalid ("resource name may not be empty"), so skip provisioning.
 	if secretName == "" {
-		r.Log.V(1).Info("no cloneSecret on build source; skipping git-ssh ExternalSecret", "build", build.Build.Name)
+		r.Log.V(1).
+			Info("no cloneSecret on build source; skipping git-ssh ExternalSecret", "build", build.Build.Name)
 		return nil
 	}
 
@@ -218,7 +221,10 @@ func (r *BuildGitSSHSecretReconciler) Reconcile(ctx context.Context, build *buil
 // and ESO retries. Deleting the Secret directly here closes that window —
 // plain Secrets carry no finalizers, so this delete is synchronous from the
 // API server's perspective.
-func (r *BuildGitSSHSecretReconciler) Delete(ctx context.Context, build *buildResolution.ResolvedBuild) error {
+func (r *BuildGitSSHSecretReconciler) Delete(
+	ctx context.Context,
+	build *buildResolution.ResolvedBuild,
+) error {
 	secretName := build.Spec.Source.CloneSecret
 	namespace := build.Build.Namespace
 

@@ -18,16 +18,15 @@ package predicates
 import (
 	"testing"
 
+	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
+	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
+	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/event"
-
-	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
-	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
-	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 )
 
 // mismatchedType is a stand-in for "the wrong concrete type" in every
@@ -65,7 +64,9 @@ func TestMeaningfulChangePredicate_SpecDiffKinds(t *testing.T) {
 		}},
 		{"Environment", func(raw []byte) client.Object {
 			return &environmentsv1alpha1.Environment{
-				Spec: environmentsv1alpha1.EnvironmentSpec{Contract: runtime.RawExtension{Raw: raw}},
+				Spec: environmentsv1alpha1.EnvironmentSpec{
+					Contract: runtime.RawExtension{Raw: raw},
+				},
 			}
 		}},
 		{"Package", func(raw []byte) client.Object {
@@ -75,14 +76,20 @@ func TestMeaningfulChangePredicate_SpecDiffKinds(t *testing.T) {
 		}},
 		{"ServiceUnit", func(raw []byte) client.Object {
 			return &environmentsv1alpha1.ServiceUnit{
-				Spec: environmentsv1alpha1.ServiceUnitSpec{Contract: runtime.RawExtension{Raw: raw}},
+				Spec: environmentsv1alpha1.ServiceUnitSpec{
+					Contract: runtime.RawExtension{Raw: raw},
+				},
 			}
 		}},
 		{"Route", func(raw []byte) client.Object {
-			return &networksv1alpha1.Route{Spec: networksv1alpha1.RouteSpec{Contract: runtime.RawExtension{Raw: raw}}}
+			return &networksv1alpha1.Route{
+				Spec: networksv1alpha1.RouteSpec{Contract: runtime.RawExtension{Raw: raw}},
+			}
 		}},
 		{"Domain", func(raw []byte) client.Object {
-			return &networksv1alpha1.Domain{Spec: networksv1alpha1.DomainSpec{Contract: runtime.RawExtension{Raw: raw}}}
+			return &networksv1alpha1.Domain{
+				Spec: networksv1alpha1.DomainSpec{Contract: runtime.RawExtension{Raw: raw}},
+			}
 		}},
 	}
 
@@ -108,7 +115,10 @@ func TestMeaningfulChangePredicate_SpecDiffKinds(t *testing.T) {
 		t.Run(tc.name+"/TypeMismatch_DefaultsToReconcile", func(t *testing.T) {
 			old := tc.newObj([]byte(`{"a":1}`))
 			if !pred.Update(update(old, mismatchedType)) {
-				t.Fatalf("expected a type mismatch on ObjectNew to default to reconcile for %s", tc.name)
+				t.Fatalf(
+					"expected a type mismatch on ObjectNew to default to reconcile for %s",
+					tc.name,
+				)
 			}
 		})
 	}
@@ -119,8 +129,10 @@ func TestMeaningfulChangePredicate_Build_ComparesRetryAttemptAnnotation(t *testi
 
 	newBuild := func(retryAttempt string, specRaw []byte) *environmentsv1alpha1.Build {
 		b := &environmentsv1alpha1.Build{
-			ObjectMeta: metav1.ObjectMeta{Annotations: map[string]string{}},
-			Spec:       environmentsv1alpha1.BuildSpec{Contract: runtime.RawExtension{Raw: specRaw}},
+			Annotations: map[string]string{},
+			Spec: environmentsv1alpha1.BuildSpec{
+				Contract: runtime.RawExtension{Raw: specRaw},
+			},
 		}
 		if retryAttempt != "" {
 			b.Annotations["build.blanketops.dev/retry-attempt"] = retryAttempt
@@ -134,7 +146,9 @@ func TestMeaningfulChangePredicate_Build_ComparesRetryAttemptAnnotation(t *testi
 		old := newBuild("1", []byte(`{"a":1}`))
 		newObj := newBuild("1", []byte(`{"a":2}`))
 		if pred.Update(update(old, newObj)) {
-			t.Fatal("expected an unchanged retry-attempt annotation to suppress reconciliation regardless of spec")
+			t.Fatal(
+				"expected an unchanged retry-attempt annotation to suppress reconciliation regardless of spec",
+			)
 		}
 	})
 
@@ -157,7 +171,7 @@ func TestMeaningfulChangePredicate_Build_ComparesRetryAttemptAnnotation(t *testi
 func TestMeaningfulChangePredicate_UnknownKind_DefaultsToReconcile(t *testing.T) {
 	pred := MeaningfulChangePredicate()
 	old := &corev1.Pod{}
-	newObj := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "changed"}}
+	newObj := &corev1.Pod{Name: "changed"}
 
 	if !pred.Update(update(old, newObj)) {
 		t.Fatal("expected an unrecognised CR kind to default to reconcile")
@@ -190,8 +204,10 @@ func TestMeaningfulChangePredicate_EnteringDeletion_Reconciles(t *testing.T) {
 	}
 	ts := metav1.Now()
 	newObj := &sourcesv1alpha1.GitRepository{
-		ObjectMeta: metav1.ObjectMeta{DeletionTimestamp: &ts},
-		Spec:       sourcesv1alpha1.GitRepositorySpec{Contract: runtime.RawExtension{Raw: raw}},
+		DeletionTimestamp: &ts,
+		Spec: sourcesv1alpha1.GitRepositorySpec{
+			Contract: runtime.RawExtension{Raw: raw},
+		},
 	}
 
 	if !pred.Update(update(old, newObj)) {

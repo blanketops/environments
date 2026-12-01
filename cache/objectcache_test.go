@@ -20,11 +20,9 @@ import (
 	"testing"
 	"time"
 
-	"k8s.io/apimachinery/pkg/types"
-
-	corecache "github.com/blanketops/environments/core/cache"
-
 	"github.com/blanketops/environments/cache/internal/testutil"
+	corecache "github.com/blanketops/environments/core/cache"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 func TestNewObjectCache_DefaultsZeroTTL(t *testing.T) {

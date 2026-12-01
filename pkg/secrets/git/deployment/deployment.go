@@ -23,16 +23,15 @@ package deployment
 import (
 	"context"
 
+	"github.com/blanketops/environments/pkg/secrets/git/esmerge"
+	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
+	environmentResolution "github.com/blanketops/environments/resolution/environment/resolve"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
-
-	"github.com/blanketops/environments/pkg/secrets/git/esmerge"
-	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
-	environmentResolution "github.com/blanketops/environments/resolution/environment/resolve"
 )
 
 // DeploymentGitSSHSecretReconciler converges the ExternalSecret used to
@@ -44,7 +43,10 @@ type DeploymentGitSSHSecretReconciler struct {
 }
 
 // NewDeploymentGitSSHSecretReconciler constructs a DeploymentGitSSHSecretReconciler.
-func NewDeploymentGitSSHSecretReconciler(c client.Client, log logr.Logger) *DeploymentGitSSHSecretReconciler {
+func NewDeploymentGitSSHSecretReconciler(
+	c client.Client,
+	log logr.Logger,
+) *DeploymentGitSSHSecretReconciler {
 	return &DeploymentGitSSHSecretReconciler{
 		Client: c,
 		Log:    log,

@@ -21,6 +21,8 @@ import (
 	"testing"
 
 	kappctrlv1alpha1 "carvel.dev/kapp-controller/pkg/apis/kappctrl/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/packages/domain"
+	intent "github.com/blanketops/environments/pkg/intent/package"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -29,9 +31,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
-
-	"github.com/blanketops/environments/pkg/apis/packages/domain"
-	intent "github.com/blanketops/environments/pkg/intent/package"
 )
 
 func newPackageScheme(t *testing.T) *runtime.Scheme {
@@ -61,7 +60,10 @@ func newPackageIntent() *intent.PackageIntent {
 			"environments.blanketops.dev/name": "app",
 			"environments.blanketops.dev/type": "dev",
 		},
-		Source:      domain.PackageSource{RepositoryURL: "git@github.com:example-org/packages.git", Path: "manifests"},
+		Source: domain.PackageSource{
+			RepositoryURL: "git@github.com:example-org/packages.git",
+			Path:          "manifests",
+		},
 		ResolvedRef: "origin/main",
 	}
 }
@@ -69,7 +71,11 @@ func newPackageIntent() *intent.PackageIntent {
 func getApp(t *testing.T, c client.Client, id domain.PackageID) (*kappctrlv1alpha1.App, error) {
 	t.Helper()
 	app := &kappctrlv1alpha1.App{}
-	err := c.Get(context.Background(), client.ObjectKey{Namespace: id.Namespace, Name: id.Name}, app)
+	err := c.Get(
+		context.Background(),
+		client.ObjectKey{Namespace: id.Namespace, Name: id.Name},
+		app,
+	)
 	return app, err
 }
 
@@ -91,7 +97,10 @@ func TestExecute_AppIsOwnedAndLabelled(t *testing.T) {
 			}
 			if app.Labels["environments.blanketops.dev/name"] != "app" ||
 				app.Labels["environments.blanketops.dev/type"] != "dev" {
-				t.Errorf("labels = %v, want the Package's environments.blanketops.dev labels", app.Labels)
+				t.Errorf(
+					"labels = %v, want the Package's environments.blanketops.dev labels",
+					app.Labels,
+				)
 			}
 			if len(app.OwnerReferences) != 1 {
 				t.Fatalf("owner references = %+v, want one", app.OwnerReferences)
@@ -102,7 +111,11 @@ func TestExecute_AppIsOwnedAndLabelled(t *testing.T) {
 				t.Errorf("owner reference = %+v, want the controlling Package", owner)
 			}
 			if app.Spec.Fetch[0].Git.URL != in.Source.RepositoryURL {
-				t.Errorf("git url = %q, want %q", app.Spec.Fetch[0].Git.URL, in.Source.RepositoryURL)
+				t.Errorf(
+					"git url = %q, want %q",
+					app.Spec.Fetch[0].Git.URL,
+					in.Source.RepositoryURL,
+				)
 			}
 		})
 	}
@@ -116,7 +129,7 @@ func TestExecute_IsIdempotent(t *testing.T) {
 			p := packageProviders(c, scheme)[name]
 			in := newPackageIntent()
 
-			for i := 0; i < 2; i++ {
+			for i := range 2 {
 				if _, err := p.Execute(context.Background(), in); err != nil {
 					t.Fatalf("Execute #%d: %v", i+1, err)
 				}
@@ -139,7 +152,12 @@ func TestExecute_WithoutOwnerUIDSetsNoOwner(t *testing.T) {
 	in := newPackageIntent()
 	in.OwnerUID = ""
 
-	if _, err := NewApplicationProvider(c, scheme, logr.Discard(), nil).Execute(context.Background(), in); err != nil {
+	if _, err := NewApplicationProvider(
+		c,
+		scheme,
+		logr.Discard(),
+		nil,
+	).Execute(context.Background(), in); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
 	app, err := getApp(t, c, in.ID)
@@ -163,7 +181,7 @@ func TestTeardown_RemovesTheApp(t *testing.T) {
 			}
 
 			// Teardown is idempotent: the second call finds nothing to delete.
-			for i := 0; i < 2; i++ {
+			for i := range 2 {
 				if err := p.Teardown(context.Background(), in.ID); err != nil {
 					t.Fatalf("Teardown #%d: %v", i+1, err)
 				}
@@ -191,8 +209,14 @@ func TestTeardown_InProgressWhileTheAppIsBeingDeleted(t *testing.T) {
 			p := packageProviders(c, scheme)[name]
 
 			// Asked twice: the App is still there both times.
-			for i := 0; i < 2; i++ {
-				if err := p.Teardown(context.Background(), in.ID); !errors.Is(err, domain.ErrTeardownInProgress) {
+			for i := range 2 {
+				if err := p.Teardown(
+					context.Background(),
+					in.ID,
+				); !errors.Is(
+					err,
+					domain.ErrTeardownInProgress,
+				) {
 					t.Fatalf("Teardown #%d = %v, want ErrTeardownInProgress", i+1, err)
 				}
 			}
@@ -230,7 +254,10 @@ func TestTeardown_ErrorReadingTheApp(t *testing.T) {
 			}).Build()
 			p := packageProviders(c, scheme)[name]
 
-			err := p.Teardown(context.Background(), domain.PackageID{Namespace: "default", Name: "app-package"})
+			err := p.Teardown(
+				context.Background(),
+				domain.PackageID{Namespace: "default", Name: "app-package"},
+			)
 			if !errors.Is(err, boom) || errors.Is(err, domain.ErrTeardownInProgress) {
 				t.Errorf("Teardown = %v, want the read error and not ErrTeardownInProgress", err)
 			}
@@ -244,7 +271,10 @@ func TestTeardown_NothingToRemove(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			c := fake.NewClientBuilder().WithScheme(scheme).Build()
 			p := packageProviders(c, scheme)[name]
-			if err := p.Teardown(context.Background(), domain.PackageID{Namespace: "default", Name: "never-applied"}); err != nil {
+			if err := p.Teardown(
+				context.Background(),
+				domain.PackageID{Namespace: "default", Name: "never-applied"},
+			); err != nil {
 				t.Errorf("Teardown: %v", err)
 			}
 		})
@@ -269,13 +299,20 @@ func TestExecute_ReportsTheAppPhase(t *testing.T) {
 			message:   "fetch failed",
 			wantPhase: domain.PackagePhaseFailed,
 		},
-		{name: "reconcile succeeded", status: corev1.ConditionTrue, wantPhase: domain.PackagePhaseSucceeded},
+		{
+			name:      "reconcile succeeded",
+			status:    corev1.ConditionTrue,
+			wantPhase: domain.PackagePhaseSucceeded,
+		},
 	}
 
 	for name := range packageProviders(nil, scheme) {
 		for _, stage := range stages {
 			t.Run(name+"/"+stage.name, func(t *testing.T) {
-				c := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&kappctrlv1alpha1.App{}).Build()
+				c := fake.NewClientBuilder().
+					WithScheme(scheme).
+					WithStatusSubresource(&kappctrlv1alpha1.App{}).
+					Build()
 				p := packageProviders(c, scheme)[name]
 				in := newPackageIntent()
 				if _, err := p.Execute(context.Background(), in); err != nil {
@@ -287,9 +324,13 @@ func TestExecute_ReportsTheAppPhase(t *testing.T) {
 					if err != nil {
 						t.Fatalf("get app: %v", err)
 					}
-					app.Status.Conditions = []kappctrlv1alpha1.Condition{{
-						Type: kappctrlv1alpha1.ReconcileSucceeded, Status: stage.status, Message: stage.message,
-					}}
+					app.Status.Conditions = []kappctrlv1alpha1.Condition{
+						{
+							Type:    kappctrlv1alpha1.ReconcileSucceeded,
+							Status:  stage.status,
+							Message: stage.message,
+						},
+					}
 					if err := c.Status().Update(context.Background(), app); err != nil {
 						t.Fatalf("update app status: %v", err)
 					}
@@ -370,7 +411,11 @@ func TestApplicationStateFromApp(t *testing.T) {
 			name: "fetch failed, with the useful message",
 			status: kappctrlv1alpha1.AppStatus{GenericStatus: kappctrlv1alpha1.GenericStatus{
 				Conditions: []kappctrlv1alpha1.Condition{
-					cond(kappctrlv1alpha1.ReconcileFailed, corev1.ConditionTrue, "Fetching resources: Error"),
+					cond(
+						kappctrlv1alpha1.ReconcileFailed,
+						corev1.ConditionTrue,
+						"Fetching resources: Error",
+					),
 				},
 				UsefulErrorMessage: "Host key verification failed",
 			}},
@@ -382,7 +427,11 @@ func TestApplicationStateFromApp(t *testing.T) {
 			status: kappctrlv1alpha1.AppStatus{
 				GenericStatus: kappctrlv1alpha1.GenericStatus{
 					Conditions: []kappctrlv1alpha1.Condition{
-						cond(kappctrlv1alpha1.ReconcileFailed, corev1.ConditionTrue, "Fetching resources: Error"),
+						cond(
+							kappctrlv1alpha1.ReconcileFailed,
+							corev1.ConditionTrue,
+							"Fetching resources: Error",
+						),
 					},
 				},
 			},
@@ -416,7 +465,11 @@ func TestApplicationStateFromApp(t *testing.T) {
 			status: kappctrlv1alpha1.AppStatus{
 				GenericStatus: kappctrlv1alpha1.GenericStatus{
 					Conditions: []kappctrlv1alpha1.Condition{
-						cond(kappctrlv1alpha1.ReconcileFailed, corev1.ConditionTrue, "Deploying: Error"),
+						cond(
+							kappctrlv1alpha1.ReconcileFailed,
+							corev1.ConditionTrue,
+							"Deploying: Error",
+						),
 					},
 				},
 				Deploy: &kappctrlv1alpha1.AppStatusDeploy{
@@ -482,7 +535,11 @@ func TestBuildKappApplication_Fetch(t *testing.T) {
 				t.Errorf("url = %q, want %q", git.URL, in.Source.RepositoryURL)
 			}
 			if git.Ref != "origin/main" || git.SubPath != "manifests" {
-				t.Errorf("ref = %q subPath = %q, want origin/main and manifests", git.Ref, git.SubPath)
+				t.Errorf(
+					"ref = %q subPath = %q, want origin/main and manifests",
+					git.Ref,
+					git.SubPath,
+				)
 			}
 			switch {
 			case tt.wantSecret == "" && git.SecretRef != nil:

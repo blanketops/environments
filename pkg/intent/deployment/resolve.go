@@ -24,10 +24,9 @@ package deployment
 import (
 	"time"
 
+	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
 	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
 	serviceunitResolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
-
-	serviceunitIntent "github.com/blanketops/environments/pkg/intent/serviceunit"
 )
 
 // ResolveDeploymentIntent is an older, partial DeploymentIntent constructor
@@ -50,7 +49,6 @@ func ResolveDeploymentIntent(
 	}
 
 	for _, suName := range deploy.Spec.ServiceUnits {
-
 		su, ok := serviceUnits[suName]
 		if !ok {
 			return nil, ErrServiceUnitNotFound(suName)

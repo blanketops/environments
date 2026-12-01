@@ -18,18 +18,17 @@ package serviceunit
 import (
 	"testing"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
 	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
-
 	serviceunitresolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
 )
 
-func resolvedUnit(spec serviceunitresolution.ResolvedServiceUnitSpec) *serviceunitresolution.ResolvedServiceUnit {
+func resolvedUnit(
+	spec serviceunitresolution.ResolvedServiceUnitSpec,
+) *serviceunitresolution.ResolvedServiceUnit {
 	return &serviceunitresolution.ResolvedServiceUnit{
 		ServiceUnit: &environmentsv1alpha1.ServiceUnit{
-			ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
+			Name: "api", Namespace: "default",
 		},
 		Spec: &spec,
 	}

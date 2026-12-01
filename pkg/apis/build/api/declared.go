@@ -25,10 +25,9 @@ to resolve. They are shared by the Buildah, Kaniko and Buildpacks providers.
 package api
 
 import (
+	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 	shipwrightv1alpha1 "github.com/shipwright-io/build/pkg/apis/build/v1alpha1"
 	corev1 "k8s.io/api/core/v1"
-
-	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 )
 
 // secretRef returns a reference to the named Secret, or nil when the
@@ -43,7 +42,8 @@ func secretRef(name string) *corev1.LocalObjectReference {
 // runServiceAccount returns the ServiceAccount a BuildRun executes as, or
 // nil when the contract declares none and the namespace default applies.
 func runServiceAccount(build *buildResolution.ResolvedBuild) *shipwrightv1alpha1.ServiceAccount {
-	if build == nil || build.Spec == nil || build.Spec.ServiceAccount == nil || build.Spec.ServiceAccount.Name == "" {
+	if build == nil || build.Spec == nil || build.Spec.ServiceAccount == nil ||
+		build.Spec.ServiceAccount.Name == "" {
 		return nil
 	}
 	name := build.Spec.ServiceAccount.Name
