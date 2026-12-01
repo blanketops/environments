@@ -19,8 +19,9 @@ import (
 	"strings"
 	"testing"
 
-	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 )
 
 func domainWithContract(raw string) *networksv1alpha1.Domain {
@@ -148,7 +149,9 @@ func TestResolveDomain_MTLSWrongType(t *testing.T) {
 }
 
 func TestResolveDomain_MTLSEnforced(t *testing.T) {
-	d := domainWithContract(`{"host":"x","routeRef":{"name":"route1"},"tlsStrategy":"platform","mtls":{"enforced":true}}`)
+	d := domainWithContract(
+		`{"host":"x","routeRef":{"name":"route1"},"tlsStrategy":"platform","mtls":{"enforced":true}}`,
+	)
 	resolved, err := ResolveDomain(d)
 	if err != nil {
 		t.Fatalf("ResolveDomain: %v", err)
@@ -174,7 +177,7 @@ func FuzzResolveDomain(f *testing.F) {
 	f.Add(`{"host":"x","routeRef":{"name":"route1"},"tlsStrategy":"custom","renewBefore":"720h"}`)
 	f.Add(`{"host":"x","routeRef":{"name":"route1"},"tlsStrategy":"platform","mtls":{"enforced":true}}`)
 
-	f.Fuzz(func(t *testing.T, raw string) {
+	f.Fuzz(func(_ *testing.T, raw string) {
 		d := domainWithContract(raw)
 		_, _ = ResolveDomain(d)
 	})

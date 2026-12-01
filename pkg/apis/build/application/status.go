@@ -25,11 +25,12 @@ package application
 import (
 	"context"
 
-	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	retry "k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 )
 
 // StatusWriter persists Build conditions to the CR status.
@@ -72,7 +73,12 @@ func (w *StatusWriter) Write(ctx context.Context, build *buildv1.Build, conditio
 // written make earlier ones false: a succeeded run supersedes BuildFailed, a
 // failed run supersedes BuildSuccess. Merging alone would leave both on the
 // Build. A type that is also in conditions is written, not removed.
-func (w *StatusWriter) WriteReplacing(ctx context.Context, build *buildv1.Build, superseded []string, conditions ...metav1.Condition) error {
+func (w *StatusWriter) WriteReplacing(
+	ctx context.Context,
+	build *buildv1.Build,
+	superseded []string,
+	conditions ...metav1.Condition,
+) error {
 	log := w.Log.WithValues("build", build.Name, "namespace", build.Namespace)
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		// Re-fetch latest version — resourceVersion may have been bumped by
@@ -83,7 +89,11 @@ func (w *StatusWriter) WriteReplacing(ctx context.Context, build *buildv1.Build,
 			return err
 		}
 		for _, condType := range superseded {
-			if removed := removeCondition(latest.Status.Conditions, condType); len(removed) != len(latest.Status.Conditions) {
+			if removed := removeCondition(latest.Status.Conditions, condType); len(
+				removed,
+			) != len(
+				latest.Status.Conditions,
+			) {
 				latest.Status.Conditions = removed
 				log.Info("condition removed", "type", condType)
 			}

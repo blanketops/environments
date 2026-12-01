@@ -39,7 +39,7 @@ type GitHubEventResult struct {
 	// this execution hash.
 	Triggered bool
 
-	//Rejected bool
+	// Rejected bool
 
 	PayloadRecieved bool
 

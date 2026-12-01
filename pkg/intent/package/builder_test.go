@@ -19,9 +19,10 @@ import (
 	"errors"
 	"testing"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 
 	"github.com/blanketops/environments/pkg/apis/packages/domain"
 	"github.com/blanketops/environments/resolution/packages/resolve"
@@ -30,7 +31,12 @@ import (
 func newResolvedPackage(labels map[string]string) *resolve.ResolvedPackage {
 	return &resolve.ResolvedPackage{
 		Package: &environmentv1alpha1.Package{
-			ObjectMeta: metav1.ObjectMeta{Name: "app-package", Namespace: "default", UID: types.UID("uid-package"), Labels: labels},
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "app-package",
+				Namespace: "default",
+				UID:       types.UID("uid-package"),
+				Labels:    labels,
+			},
 		},
 		Spec: &resolve.ResolvedPackageSpec{
 			Name:    "app",
@@ -58,17 +64,20 @@ func TestBuildPackageIntent_CarriesIdentityOwnerAndLabels(t *testing.T) {
 	if in.ID.Name != "app-package" || in.ID.Namespace != "default" || in.OwnerUID != "uid-package" {
 		t.Errorf("identity = %+v owner = %q", in.ID, in.OwnerUID)
 	}
-	if len(in.Labels) != 2 || in.Labels["environments.blanketops.dev/name"] != "app" || in.Labels["environments.blanketops.dev/type"] != "dev" {
+	if len(in.Labels) != 2 || in.Labels["environments.blanketops.dev/name"] != "app" ||
+		in.Labels["environments.blanketops.dev/type"] != "dev" {
 		t.Errorf("labels = %v, want only the environments.blanketops.dev labels", in.Labels)
 	}
-	if in.Source.RepositoryURL != "git@github.com:example-org/packages.git" || in.Source.CredentialsSecret != "packages-creds" ||
+	if in.Source.RepositoryURL != "git@github.com:example-org/packages.git" ||
+		in.Source.CredentialsSecret != "packages-creds" ||
 		in.Source.Path != "manifests" {
 		t.Errorf("source = %+v", in.Source)
 	}
 	if in.ResolvedRef != "origin/main" {
 		t.Errorf("ref = %q, want origin/main", in.ResolvedRef)
 	}
-	if in.StateRepo.URL != "git@github.com:example-org/state.git" || in.StateRepo.Ref != "master" || in.StateRepo.Path != "./clusters/dev" {
+	if in.StateRepo.URL != "git@github.com:example-org/state.git" || in.StateRepo.Ref != "master" ||
+		in.StateRepo.Path != "./clusters/dev" {
 		t.Errorf("state repo = %+v", in.StateRepo)
 	}
 }

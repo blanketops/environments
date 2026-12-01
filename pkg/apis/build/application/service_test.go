@@ -31,8 +31,13 @@ import (
 
 func newResolved(mutate func(*bldResolution.ResolvedBuildSpec)) *bldResolution.ResolvedBuild {
 	spec := &bldResolution.ResolvedBuildSpec{
-		Image:    "ghcr.io/acme/app:main",
-		Source:   bldResolution.ResolvedSource{URL: "https://github.com/acme/app.git", Revision: "main", ContextDir: ".", CloneSecret: "git-creds"},
+		Image: "ghcr.io/acme/app:main",
+		Source: bldResolution.ResolvedSource{
+			URL:         "https://github.com/acme/app.git",
+			Revision:    "main",
+			ContextDir:  ".",
+			CloneSecret: "git-creds",
+		},
 		Strategy: bldResolution.ResolvedStrategy{Name: "kaniko", StrategyKind: bldResolution.StrategyKindCluster},
 		ServiceAccount: &bldResolution.ResolvedServiceAccount{
 			Name: "build-bot", Secret: "registry-creds",
@@ -112,9 +117,20 @@ func TestMapper_InvalidBuildIsAnError(t *testing.T) {
 		{name: "no CR", resolved: &bldResolution.ResolvedBuild{Spec: &bldResolution.ResolvedBuildSpec{}}},
 		{name: "no spec", resolved: &bldResolution.ResolvedBuild{Build: &buildv1.Build{}}},
 		{name: "no source url", resolved: newResolved(func(s *bldResolution.ResolvedBuildSpec) { s.Source.URL = "" })},
-		{name: "no strategy name", resolved: newResolved(func(s *bldResolution.ResolvedBuildSpec) { s.Strategy.Name = "" })},
-		{name: "no strategy kind", resolved: newResolved(func(s *bldResolution.ResolvedBuildSpec) { s.Strategy.StrategyKind = "" })},
-		{name: "unknown strategy kind", resolved: newResolved(func(s *bldResolution.ResolvedBuildSpec) { s.Strategy.StrategyKind = "BuildStrategy" })},
+		{
+			name:     "no strategy name",
+			resolved: newResolved(func(s *bldResolution.ResolvedBuildSpec) { s.Strategy.Name = "" }),
+		},
+		{
+			name:     "no strategy kind",
+			resolved: newResolved(func(s *bldResolution.ResolvedBuildSpec) { s.Strategy.StrategyKind = "" }),
+		},
+		{
+			name: "unknown strategy kind",
+			resolved: newResolved(
+				func(s *bldResolution.ResolvedBuildSpec) { s.Strategy.StrategyKind = "BuildStrategy" },
+			),
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -131,7 +147,11 @@ type recordingProvider struct {
 	runs, teardowns int
 }
 
-func (p *recordingProvider) Run(context.Context, *bldResolution.ResolvedBuild, domain.BuildSpec) (domain.BuildResult, error) {
+func (p *recordingProvider) Run(
+	context.Context,
+	*bldResolution.ResolvedBuild,
+	domain.BuildSpec,
+) (domain.BuildResult, error) {
 	p.runs++
 	return domain.BuildResult{Triggered: true}, nil
 }
@@ -144,10 +164,18 @@ func (p *recordingProvider) Teardown(context.Context, *bldResolution.ResolvedBui
 func TestBuildService_InvalidBuild(t *testing.T) {
 	scheme := newStatusTestScheme(t)
 	invalid := newResolved(func(s *bldResolution.ResolvedBuildSpec) { s.Strategy.Name = "" })
-	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(invalid.Build).WithStatusSubresource(invalid.Build).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithObjects(invalid.Build).
+		WithStatusSubresource(invalid.Build).
+		Build()
 
 	buildah, kaniko, buildpacks := &recordingProvider{}, &recordingProvider{}, &recordingProvider{}
-	svc := NewBuildService(NewMapper(), NewStatusWriter(c, logr.Discard()), NewBackendSelector(buildah, kaniko, buildpacks))
+	svc := NewBuildService(
+		NewMapper(),
+		NewStatusWriter(c, logr.Discard()),
+		NewBackendSelector(buildah, kaniko, buildpacks),
+	)
 
 	// Reconcile refuses to dispatch a Build it cannot map.
 	if err := svc.Reconcile(context.Background(), invalid); !errors.Is(err, domain.ErrInvalidBuild) {
@@ -172,13 +200,22 @@ func TestBuildService_ValidBuildIsDispatched(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(valid.Build).WithStatusSubresource(valid.Build).Build()
 
 	buildah, kaniko, buildpacks := &recordingProvider{}, &recordingProvider{}, &recordingProvider{}
-	svc := NewBuildService(NewMapper(), NewStatusWriter(c, logr.Discard()), NewBackendSelector(buildah, kaniko, buildpacks))
+	svc := NewBuildService(
+		NewMapper(),
+		NewStatusWriter(c, logr.Discard()),
+		NewBackendSelector(buildah, kaniko, buildpacks),
+	)
 
 	if err := svc.Reconcile(context.Background(), valid); err != nil {
 		t.Fatalf("Reconcile: %v", err)
 	}
 	if kaniko.runs != 1 || buildah.runs != 0 || buildpacks.runs != 0 {
-		t.Fatalf("runs: kaniko=%d buildah=%d buildpacks=%d, want only kaniko", kaniko.runs, buildah.runs, buildpacks.runs)
+		t.Fatalf(
+			"runs: kaniko=%d buildah=%d buildpacks=%d, want only kaniko",
+			kaniko.runs,
+			buildah.runs,
+			buildpacks.runs,
+		)
 	}
 	if err := svc.Teardown(context.Background(), valid); err != nil {
 		t.Fatalf("Teardown: %v", err)

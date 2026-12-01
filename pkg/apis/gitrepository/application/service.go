@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package application orchestrates GitRepository realization: selects backend, executes, writes status.
 
@@ -48,7 +47,6 @@ func NewGitRepositoryService(mapper *Mapper, status *StatusWriter, backend *Back
 
 // Reconcile reconciles a resolved GitRepository declaratively.
 func (s *GitRepositoryService) Reconcile(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error {
-
 	// ------------------------------------------------
 	// 1. Map resolved → domain
 	// ------------------------------------------------
@@ -79,4 +77,3 @@ func (s *GitRepositoryService) Teardown(ctx context.Context, resolved *gitrepoRe
 	provider := s.backend.ForRepository(domainRepo)
 	return provider.Teardown(ctx, resolved.Repository, domainRepo)
 }
-

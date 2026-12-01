@@ -77,12 +77,19 @@ func NewSecretStoreReconciler(c client.Client, log logr.Logger) *SecretStoreReco
 // A provider without a builder yet (aws, azure, gcp — stubs pending their
 // own ResolvedXConfig in resolution/environment/resolve) returns an error
 // rather than applying an incomplete store.
-func (r *SecretStoreReconciler) Reconcile(ctx context.Context, resolved *environmentresolve.ResolvedEnvironment, storeKind string) error {
+func (r *SecretStoreReconciler) Reconcile(
+	ctx context.Context,
+	resolved *environmentresolve.ResolvedEnvironment,
+	storeKind string,
+) error {
 	if resolved == nil || resolved.Environment == nil || resolved.Spec == nil || resolved.Spec.Contract == nil {
 		return nil
 	}
 	if storeKind != "ClusterSecretStore" && storeKind != "SecretStore" {
-		return fmt.Errorf("unrecognized secret store kind %q (expected \"ClusterSecretStore\" or \"SecretStore\")", storeKind)
+		return fmt.Errorf(
+			"unrecognized secret store kind %q (expected \"ClusterSecretStore\" or \"SecretStore\")",
+			storeKind,
+		)
 	}
 
 	contract := resolved.Spec.Contract
@@ -132,7 +139,9 @@ func (r *SecretStoreReconciler) Reconcile(ctx context.Context, resolved *environ
 // spec.provider.<x> block for it, plus the ClusterSecretStore/SecretStore
 // name to use. A nil, nil return means the provider is unrecognized/empty
 // and nothing should be provisioned.
-func buildProviderSpec(contract *environmentresolve.ResolvedEnvironmentContract) (block map[string]any, storeName string, err error) {
+func buildProviderSpec(
+	contract *environmentresolve.ResolvedEnvironmentContract,
+) (block map[string]any, storeName string, err error) {
 	switch contract.SecretStore.Provider {
 	case "vault", "SECRET_STORE_PROVIDER_VAULT":
 		block, err := buildVaultProviderSpec(contract.SecretStore.Vault)

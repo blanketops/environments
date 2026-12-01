@@ -47,12 +47,22 @@ func NewGitHubEventCache(c *cache.Cache) *GitHubEventCache {
 // Typed Helpers: Repository
 // -----------------------------------------------------------------------------
 
-func (g *GitHubEventCache) SetRepository(ctx context.Context, nn types.NamespacedName, gen int64, name string, repo string) error {
+func (g *GitHubEventCache) SetRepository(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+	repo string,
+) error {
 	return g.SetField(ctx, nn, gen, "repository", repo)
-
 }
 
-func (g *GitHubEventCache) GetRepository(ctx context.Context, nn types.NamespacedName, gen int64, name string) (string, bool, error) {
+func (g *GitHubEventCache) GetRepository(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) (string, bool, error) {
 	var repo string
 	found, err := g.GetField(ctx, nn, gen, "repository", &repo)
 	return repo, found, err
@@ -62,11 +72,22 @@ func (g *GitHubEventCache) GetRepository(ctx context.Context, nn types.Namespace
 // Typed Helpers: EventType
 // -----------------------------------------------------------------------------
 
-func (g *GitHubEventCache) SetEventType(ctx context.Context, nn types.NamespacedName, gen int64, name string, eventType string) error {
+func (g *GitHubEventCache) SetEventType(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+	eventType string,
+) error {
 	return g.SetField(ctx, nn, gen, "eventType", eventType)
 }
 
-func (g *GitHubEventCache) GetEventType(ctx context.Context, nn types.NamespacedName, gen int64, name string) (string, bool, error) {
+func (g *GitHubEventCache) GetEventType(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) (string, bool, error) {
 	var et string
 	found, err := g.GetField(ctx, nn, gen, "eventType", &et)
 	return et, found, err
@@ -76,11 +97,22 @@ func (g *GitHubEventCache) GetEventType(ctx context.Context, nn types.Namespaced
 // Typed Helpers: Ref
 // -----------------------------------------------------------------------------
 
-func (g *GitHubEventCache) SetRef(ctx context.Context, nn types.NamespacedName, gen int64, name string, ref string) error {
+func (g *GitHubEventCache) SetRef(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+	ref string,
+) error {
 	return g.SetField(ctx, nn, gen, "ref", ref)
 }
 
-func (g *GitHubEventCache) GetRef(ctx context.Context, nn types.NamespacedName, gen int64, name string) (string, bool, error) {
+func (g *GitHubEventCache) GetRef(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) (string, bool, error) {
 	var r string
 	found, err := g.GetField(ctx, nn, gen, "ref", &r)
 	return r, found, err
@@ -90,11 +122,23 @@ func (g *GitHubEventCache) GetRef(ctx context.Context, nn types.NamespacedName, 
 // Typed Helpers: Webhook
 // -----------------------------------------------------------------------------
 
-func (g *GitHubEventCache) SetWebhook(ctx context.Context, nn types.NamespacedName, gen int64, name string, webhook any) error {
+func (g *GitHubEventCache) SetWebhook(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+	webhook any,
+) error {
 	return g.SetField(ctx, nn, gen, "webhook", webhook)
 }
 
-func (g *GitHubEventCache) GetWebhook(ctx context.Context, nn types.NamespacedName, gen int64, name string, into any) (bool, error) {
+func (g *GitHubEventCache) GetWebhook(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+	into any,
+) (bool, error) {
 	return g.GetField(ctx, nn, gen, "webhook", into)
 }
 
@@ -103,7 +147,12 @@ func (g *GitHubEventCache) GetWebhook(ctx context.Context, nn types.NamespacedNa
 // failures cost queryability, never correctness. Returns the first error
 // encountered for optional logging; callers should not fail
 // reconciliation on it.
-func (g *GitHubEventCache) PublishResolved(ctx context.Context, nn types.NamespacedName, gen int64, r *githubeventResolution.ResolvedGitHubEvent) error {
+func (g *GitHubEventCache) PublishResolved(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	r *githubeventResolution.ResolvedGitHubEvent,
+) error {
 	if r == nil || r.Spec == nil {
 		return nil
 	}

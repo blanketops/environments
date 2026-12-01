@@ -19,8 +19,9 @@ import (
 	"strings"
 	"testing"
 
-	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 )
 
 func routeWithContract(raw string) *networksv1alpha1.Route {
@@ -121,7 +122,9 @@ func TestResolveRoute_MinimalValid(t *testing.T) {
 }
 
 func TestResolveRoute_ExplicitOverrides(t *testing.T) {
-	r := routeWithContract(`{"host":"x","runtime":"knative-service","serviceUnitRef":{"name":"su1"},"enabled":false,"path":"/api","tlsEnabled":false}`)
+	r := routeWithContract(
+		`{"host":"x","runtime":"knative-service","serviceUnitRef":{"name":"su1"},"enabled":false,"path":"/api","tlsEnabled":false}`,
+	)
 	resolved, err := ResolveRoute(r)
 	if err != nil {
 		t.Fatalf("ResolveRoute: %v", err)
@@ -153,7 +156,9 @@ func FuzzResolveRoute(f *testing.F) {
 	f.Add(`{not json`)
 	f.Add(`{"host":5,"runtime":"kubernetes-container","serviceUnitRef":{"name":"su1"}}`)
 	f.Add(`{"host":"x","runtime":"kubernetes-container","serviceUnitRef":"not-an-object"}`)
-	f.Add(`{"host":"x","runtime":"knative-service","serviceUnitRef":{"name":"su1"},"enabled":false,"path":"/api","tlsEnabled":false}`)
+	f.Add(
+		`{"host":"x","runtime":"knative-service","serviceUnitRef":{"name":"su1"},"enabled":false,"path":"/api","tlsEnabled":false}`,
+	)
 
 	f.Fuzz(func(t *testing.T, raw string) {
 		r := routeWithContract(raw)

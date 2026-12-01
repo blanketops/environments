@@ -32,7 +32,11 @@ func TestAdapter_Resolve_Build(t *testing.T) {
 	a := NewAdapter()
 	b := &environmentv1alpha1.Build{
 		Spec: environmentv1alpha1.BuildSpec{
-			Contract: runtime.RawExtension{Raw: []byte(`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"}}`)},
+			Contract: runtime.RawExtension{
+				Raw: []byte(
+					`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"}}`,
+				),
+			},
 		},
 	}
 	if err := a.Resolve(context.Background(), b); err != nil {
@@ -52,7 +56,9 @@ func TestAdapter_Resolve_Deployment(t *testing.T) {
 	a := NewAdapter()
 	d := &environmentv1alpha1.Deployment{
 		Spec: environmentv1alpha1.DeploymentSpec{
-			Contract: runtime.RawExtension{Raw: []byte(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling"}`)},
+			Contract: runtime.RawExtension{
+				Raw: []byte(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling"}`),
+			},
 		},
 	}
 	if err := a.Resolve(context.Background(), d); err != nil {
@@ -76,7 +82,9 @@ func TestAdapter_Resolve_GitRepository(t *testing.T) {
 	a := NewAdapter()
 	r := &sourcesv1alpha1.GitRepository{
 		Spec: sourcesv1alpha1.GitRepositorySpec{
-			Contract: runtime.RawExtension{Raw: []byte(`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"}}`)},
+			Contract: runtime.RawExtension{
+				Raw: []byte(`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"}}`),
+			},
 		},
 	}
 	if err := a.Resolve(context.Background(), r); err != nil {

@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package serviceaccounts converges the ServiceAccount a Build's execution runs as (with optional imagePullSecrets).
 */
@@ -64,7 +63,6 @@ func (r *ServiceAccountReconciler) Reconcile(
 	ctx context.Context,
 	build *buildResolution.ResolvedBuild,
 ) error {
-
 	if build == nil || build.Build == nil || build.Spec == nil {
 		return nil
 	}
@@ -119,11 +117,9 @@ func (r *ServiceAccountReconciler) Reconcile(
 		},
 		existing,
 	)
-
 	// ---------------------------------------------------------------------
 	// Create if missing
 	// ---------------------------------------------------------------------
-
 	if err != nil {
 		if apierrors.IsNotFound(err) {
 			r.Log.Info(
@@ -200,4 +196,3 @@ func (r *ServiceAccountReconciler) Delete(
 
 	return nil
 }
-

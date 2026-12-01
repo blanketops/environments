@@ -104,7 +104,11 @@ func (r *RouteCache) SetServiceUnitRefName(ctx context.Context, nn types.Namespa
 }
 
 // GetServiceUnitRefName retrieves the cached ServiceUnit name for this Route.
-func (r *RouteCache) GetServiceUnitRefName(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (r *RouteCache) GetServiceUnitRefName(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var n string
 	found, err := r.GetField(ctx, nn, gen, "serviceUnitRefName", &n)
 	return n, found, err
@@ -114,7 +118,12 @@ func (r *RouteCache) GetServiceUnitRefName(ctx context.Context, nn types.Namespa
 // field-level projection. All writes are best-effort: failures cost
 // queryability, never correctness. Returns the first error encountered
 // for optional logging; callers should not fail reconciliation on it.
-func (r *RouteCache) PublishResolved(ctx context.Context, nn types.NamespacedName, gen int64, res *routeResolution.ResolvedRoute) error {
+func (r *RouteCache) PublishResolved(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	res *routeResolution.ResolvedRoute,
+) error {
 	if res == nil || res.Spec == nil {
 		return nil
 	}

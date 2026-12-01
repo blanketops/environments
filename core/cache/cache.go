@@ -126,7 +126,12 @@ func NewCache(mgr ctrl.Manager, external ExternalCache) *Cache {
 // IndexField registers a field extractor on the informer cache, enabling
 // efficient MatchingFields queries via ListByField. Must be called during
 // manager setup before the cache starts.
-func (c *Cache) IndexField(ctx context.Context, obj client.Object, field string, extract func(client.Object) []string) error {
+func (c *Cache) IndexField(
+	ctx context.Context,
+	obj client.Object,
+	field string,
+	extract func(client.Object) []string,
+) error {
 	return c.Indexer.IndexField(ctx, obj, field, extract)
 }
 

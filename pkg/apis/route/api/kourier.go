@@ -80,7 +80,11 @@ func NewKourierProvider(c client.Client, log logr.Logger) *KourierProvider {
 
 // Ensure creates or reconciles the Knative DomainMapping for the given Route.
 // When Route.Enabled is false the DomainMapping is removed instead.
-func (p *KourierProvider) Ensure(ctx context.Context, resolved *routeResolution.ResolvedRoute, route domain.Route) (domain.RouteResult, error) {
+func (p *KourierProvider) Ensure(
+	ctx context.Context,
+	resolved *routeResolution.ResolvedRoute,
+	route domain.Route,
+) (domain.RouteResult, error) {
 	if !route.Enabled {
 		return p.ensureDisabled(ctx, route)
 	}

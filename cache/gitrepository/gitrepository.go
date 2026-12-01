@@ -41,18 +41,28 @@ type GitRepositoryCache struct {
 // NewGitRepositoryCache constructs a new GitRepositoryCache with the provided cache.Cache.
 func NewGitRepositoryCache(c *cache.Cache) *GitRepositoryCache {
 	return &GitRepositoryCache{ObjectCache: bocache.NewObjectCache(c, "gitrepository", 0)}
-
 }
 
 // -----------------------------------------------------------------------------
 // Typed Helpers: Provider
 // -----------------------------------------------------------------------------
 
-func (g *GitRepositoryCache) SetProvider(ctx context.Context, nn types.NamespacedName, gen int64, name string, provider string) error {
+func (g *GitRepositoryCache) SetProvider(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+	provider string,
+) error {
 	return g.SetField(ctx, nn, gen, "provider", provider)
 }
 
-func (g *GitRepositoryCache) GetProvider(ctx context.Context, nn types.NamespacedName, gen int64, name string) (string, bool, error) {
+func (g *GitRepositoryCache) GetProvider(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) (string, bool, error) {
 	var p string
 	found, err := g.GetField(ctx, nn, gen, "provider", &p)
 	return p, found, err
@@ -62,11 +72,22 @@ func (g *GitRepositoryCache) GetProvider(ctx context.Context, nn types.Namespace
 // Typed Helpers: HookUrl
 // -----------------------------------------------------------------------------
 
-func (g *GitRepositoryCache) SetHookURL(ctx context.Context, nn types.NamespacedName, gen int64, name string, url string) error {
+func (g *GitRepositoryCache) SetHookURL(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+	url string,
+) error {
 	return g.SetField(ctx, nn, gen, "hookUrl", url)
 }
 
-func (g *GitRepositoryCache) GetHookURL(ctx context.Context, nn types.NamespacedName, gen int64, name string) (string, bool, error) {
+func (g *GitRepositoryCache) GetHookURL(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) (string, bool, error) {
 	var u string
 	found, err := g.GetField(ctx, nn, gen, "hookUrl", &u)
 	return u, found, err
@@ -76,11 +97,23 @@ func (g *GitRepositoryCache) GetHookURL(ctx context.Context, nn types.Namespaced
 // Typed Helpers: Repository
 // -----------------------------------------------------------------------------
 
-func (g *GitRepositoryCache) SetRepository(ctx context.Context, nn types.NamespacedName, gen int64, name string, repo any) error {
+func (g *GitRepositoryCache) SetRepository(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+	repo any,
+) error {
 	return g.SetField(ctx, nn, gen, "repository", repo)
 }
 
-func (g *GitRepositoryCache) GetRepository(ctx context.Context, nn types.NamespacedName, gen int64, name string, into any) (bool, error) {
+func (g *GitRepositoryCache) GetRepository(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+	into any,
+) (bool, error) {
 	return g.GetField(ctx, nn, gen, "repository", into)
 }
 
@@ -88,11 +121,23 @@ func (g *GitRepositoryCache) GetRepository(ctx context.Context, nn types.Namespa
 // Typed Helpers: Webhooks
 // -----------------------------------------------------------------------------
 
-func (g *GitRepositoryCache) SetWebhooks(ctx context.Context, nn types.NamespacedName, gen int64, name string, webhooks any) error {
+func (g *GitRepositoryCache) SetWebhooks(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+	webhooks any,
+) error {
 	return g.SetField(ctx, nn, gen, "webhooks", webhooks)
 }
 
-func (g *GitRepositoryCache) GetWebhooks(ctx context.Context, nn types.NamespacedName, gen int64, name string, into any) (bool, error) {
+func (g *GitRepositoryCache) GetWebhooks(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+	into any,
+) (bool, error) {
 	return g.GetField(ctx, nn, gen, "webhooks", into)
 }
 
@@ -101,7 +146,12 @@ func (g *GitRepositoryCache) GetWebhooks(ctx context.Context, nn types.Namespace
 // failures cost queryability, never correctness. Returns the first error
 // encountered for optional logging; callers should not fail
 // reconciliation on it.
-func (g *GitRepositoryCache) PublishResolved(ctx context.Context, nn types.NamespacedName, gen int64, r *gitrepositoryResolution.ResolvedGitRepository) error {
+func (g *GitRepositoryCache) PublishResolved(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	r *gitrepositoryResolution.ResolvedGitRepository,
+) error {
 	if r == nil || r.Spec == nil {
 		return nil
 	}

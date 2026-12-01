@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api defines the Provider interface for GitRepository realization backends.
 
@@ -44,4 +43,3 @@ type Provider interface {
 	// resource is not an error.
 	Teardown(ctx context.Context, cr *sourcesv1alpha1.GitRepository, spec domain.GitRepository) error
 }
-

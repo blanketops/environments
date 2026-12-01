@@ -49,6 +49,8 @@ import (
 	registry "github.com/blanketops/environments/core/registry"
 )
 
+const commandQueueSize = 1024
+
 // ErrCircuitOpen is returned when a pre-emptive circuit breaker trips for a given GVK or command.
 var ErrCircuitOpen = errors.New("circuit breaker is open for target GVK")
 
@@ -127,7 +129,8 @@ func (e *Engine) Execute(ctx context.Context, cmd command.Command) error {
 	e.mu.RUnlock()
 
 	if cb != nil && !cb.Allow(cmd) {
-		e.logger.V(1).Info("circuit breaker pre-emptively blocked command", "gvk", cmd.GVK.String(), "type", cmd.Type, "name", cmd.Name())
+		e.logger.V(1).
+			Info("circuit breaker pre-emptively blocked command", "gvk", cmd.GVK.String(), "type", cmd.Type, "name", cmd.Name())
 		return fmt.Errorf("%w: %s", ErrCircuitOpen, cmd.GVK.String())
 	}
 
@@ -150,7 +153,8 @@ func (e *Engine) Queue(ctx context.Context, cmd command.Command) error {
 
 	// Pre-emptively check circuit breaker at queue ingestion point to preserve backpressure/resources
 	if cb != nil && !cb.Allow(cmd) {
-		e.logger.V(1).Info("circuit breaker pre-emptively blocked queued command", "gvk", cmd.GVK.String(), "type", cmd.Type, "name", cmd.Name())
+		e.logger.V(1).
+			Info("circuit breaker pre-emptively blocked queued command", "gvk", cmd.GVK.String(), "type", cmd.Type, "name", cmd.Name())
 		return fmt.Errorf("%w: %s", ErrCircuitOpen, cmd.GVK.String())
 	}
 

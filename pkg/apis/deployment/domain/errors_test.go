@@ -45,7 +45,11 @@ func TestDeploymentResult_Failure(t *testing.T) {
 			}},
 			want: "deployment failed: serviceunit api failed; serviceunit web: boom",
 		},
-		{name: "failed with only a message", result: &DeploymentResult{Phase: "Failed", Message: "nothing applied"}, want: "deployment failed: nothing applied"},
+		{
+			name:   "failed with only a message",
+			result: &DeploymentResult{Phase: "Failed", Message: "nothing applied"},
+			want:   "deployment failed: nothing applied",
+		},
 		{name: "failed with nothing else said", result: &DeploymentResult{Phase: "Failed"}, want: "deployment failed"},
 	}
 	for _, tt := range tests {

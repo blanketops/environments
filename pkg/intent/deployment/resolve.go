@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package deployment provides the legacy ResolveDeploymentIntent (superseded by IntentBuilder.Build).
 
@@ -39,7 +38,6 @@ func ResolveDeploymentIntent(
 	deploy *deploymentResolution.ResolvedDeployment,
 	serviceUnits map[string]*serviceunitResolution.ResolvedServiceUnit,
 ) (*DeploymentIntent, error) {
-
 	if deploy == nil || deploy.Spec == nil {
 		return nil, ErrInvalidDeployment("nil resolved deployment")
 	}
@@ -68,4 +66,3 @@ func ResolveDeploymentIntent(
 
 	return intent, nil
 }
-

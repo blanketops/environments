@@ -81,7 +81,13 @@ func (o *ObjectCache) SetField(ctx context.Context, nn types.NamespacedName, gen
 
 // GetField retrieves a value for the given generation. (false, nil) is a
 // miss — fall through to the informer cache.
-func (o *ObjectCache) GetField(ctx context.Context, nn types.NamespacedName, gen int64, field string, into any) (bool, error) {
+func (o *ObjectCache) GetField(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	field string,
+	into any,
+) (bool, error) {
 	return o.cache.External.Get(ctx, o.key(nn, gen, field), into)
 }
 

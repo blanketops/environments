@@ -152,7 +152,8 @@ func TestDeploymentCache_PublishResolved(t *testing.T) {
 			t.Errorf("GetGitOwner = %q, %v", v, found)
 		}
 		var repo deploymentResolution.ResolvedManifestsRepo
-		if found, _ := c.GetManifestsRepo(context.Background(), nn, 1, &repo); !found || repo.URL != "https://github.com/x/y" {
+		if found, _ := c.GetManifestsRepo(context.Background(), nn, 1, &repo); !found ||
+			repo.URL != "https://github.com/x/y" {
 			t.Errorf("GetManifestsRepo = %+v, %v", repo, found)
 		}
 	})

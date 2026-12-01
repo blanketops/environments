@@ -77,7 +77,12 @@ func (b *BuildCache) SetServiceAccount(ctx context.Context, nn types.NamespacedN
 	return b.SetField(ctx, nn, gen, "serviceAccount", sa)
 }
 
-func (b *BuildCache) GetServiceAccount(ctx context.Context, nn types.NamespacedName, gen int64, into any) (bool, error) {
+func (b *BuildCache) GetServiceAccount(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	into any,
+) (bool, error) {
 	return b.GetField(ctx, nn, gen, "serviceAccount", into)
 }
 
@@ -93,7 +98,12 @@ func (b *BuildCache) GetPolicy(ctx context.Context, nn types.NamespacedName, gen
 // field-level projection. All writes are best-effort: failures cost
 // queryability, never correctness. Returns the first error encountered
 // for optional logging; callers should not fail reconciliation on it.
-func (b *BuildCache) PublishResolved(ctx context.Context, nn types.NamespacedName, gen int64, r *buildResolution.ResolvedBuild) error {
+func (b *BuildCache) PublishResolved(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	r *buildResolution.ResolvedBuild,
+) error {
 	if r == nil || r.Spec == nil {
 		return nil
 	}

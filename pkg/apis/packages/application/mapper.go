@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package application maps resolved Package contracts into pure domain PackageSpec with explicit invariants.
 
@@ -151,4 +150,3 @@ func (Mapper) MapResolvedToDomain(rp *pkgResolution.ResolvedPackage) (*domain.Pa
 		Strategy:    applyStrategy,
 	}, nil
 }
-

@@ -19,8 +19,9 @@ import (
 	"strings"
 	"testing"
 
-	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 )
 
 func repoWithContract(raw string) *sourcesv1alpha1.GitRepository {
@@ -112,7 +113,9 @@ func TestResolveGitRepository_MinimalValid(t *testing.T) {
 }
 
 func TestResolveGitRepository_WebhookEntryNotObject(t *testing.T) {
-	r := repoWithContract(`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"},"webhooks":["not-an-object"]}`)
+	r := repoWithContract(
+		`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"},"webhooks":["not-an-object"]}`,
+	)
 	_, err := ResolveGitRepository(r)
 	if err == nil || !strings.Contains(err.Error(), "webhooks[0] must be an object") {
 		t.Fatalf("expected webhooks[0] error, got %v", err)
@@ -120,7 +123,9 @@ func TestResolveGitRepository_WebhookEntryNotObject(t *testing.T) {
 }
 
 func TestResolveGitRepository_WebhookNoEvents_Skipped(t *testing.T) {
-	r := repoWithContract(`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"},"webhooks":[{},{"events":[]}]}`)
+	r := repoWithContract(
+		`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"},"webhooks":[{},{"events":[]}]}`,
+	)
 	resolved, err := ResolveGitRepository(r)
 	if err != nil {
 		t.Fatalf("ResolveGitRepository: %v", err)
@@ -131,7 +136,9 @@ func TestResolveGitRepository_WebhookNoEvents_Skipped(t *testing.T) {
 }
 
 func TestResolveGitRepository_WebhookEventsMixedValidInvalid(t *testing.T) {
-	r := repoWithContract(`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"},"webhooks":[{"events":["push","",123,"pull_request"]}]}`)
+	r := repoWithContract(
+		`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"},"webhooks":[{"events":["push","",123,"pull_request"]}]}`,
+	)
 	resolved, err := ResolveGitRepository(r)
 	if err != nil {
 		t.Fatalf("ResolveGitRepository: %v", err)
@@ -157,7 +164,9 @@ func FuzzResolveGitRepository(f *testing.F) {
 	f.Add(`{not json`)
 	f.Add(`{"provider":5,"hookUrl":"x","repository":{"owner":"o","name":"n"}}`)
 	f.Add(`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"},"webhooks":["not-an-object"]}`)
-	f.Add(`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"},"webhooks":[{"events":["push","",123,"pull_request"]}]}`)
+	f.Add(
+		`{"provider":"github","hookUrl":"x","repository":{"owner":"o","name":"n"},"webhooks":[{"events":["push","",123,"pull_request"]}]}`,
+	)
 	f.Add(`{"provider":"github","hookUrl":"x","repository":{"owner":"o"}}`)
 
 	f.Fuzz(func(t *testing.T, raw string) {

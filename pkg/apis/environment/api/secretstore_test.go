@@ -41,7 +41,10 @@ func newScheme(t *testing.T) *runtime.Scheme {
 	return scheme
 }
 
-func newResolvedEnvironment(name, namespace string, contract *environmentresolve.ResolvedEnvironmentContract) *environmentresolve.ResolvedEnvironment {
+func newResolvedEnvironment(
+	name, namespace string,
+	contract *environmentresolve.ResolvedEnvironmentContract,
+) *environmentresolve.ResolvedEnvironment {
 	return &environmentresolve.ResolvedEnvironment{
 		Environment: &environmentv1alpha1.Environment{
 			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace, UID: "env-uid"},
@@ -182,7 +185,16 @@ func TestSecretStoreReconciler_Reconcile_SetsServiceAccountRefWhenDeclared(t *te
 	}
 
 	store := getStore(t, c, "ClusterSecretStore", StoreVault, "")
-	saName, _, _ := unstructured.NestedString(store.Object, "spec", "provider", "vault", "auth", "kubernetes", "serviceAccountRef", "name")
+	saName, _, _ := unstructured.NestedString(
+		store.Object,
+		"spec",
+		"provider",
+		"vault",
+		"auth",
+		"kubernetes",
+		"serviceAccountRef",
+		"name",
+	)
 	if saName != "external-secrets" {
 		t.Fatalf("unexpected serviceAccountRef.name: %q", saName)
 	}
@@ -236,9 +248,9 @@ func TestSecretStoreReconciler_Reconcile_UnimplementedProvidersError(t *testing.
 			})
 
 			err := r.Reconcile(context.Background(), env, "ClusterSecretStore")
-					if err == nil || !strings.Contains(err.Error(), "not yet wired") {
-						t.Fatalf("expected not-yet-wired error for provider %q, got: %v", tc.provider, err)
-					}
+			if err == nil || !strings.Contains(err.Error(), "not yet wired") {
+				t.Fatalf("expected not-yet-wired error for provider %q, got: %v", tc.provider, err)
+			}
 		})
 	}
 }

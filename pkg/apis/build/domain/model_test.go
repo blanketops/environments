@@ -29,12 +29,31 @@ func TestImageWithDigest(t *testing.T) {
 		digest string
 		want   string
 	}{
-		{name: "tagged image", image: "ghcr.io/acme/app:1111111", digest: digest, want: "ghcr.io/acme/app:1111111@" + digest},
+		{
+			name:   "tagged image",
+			image:  "ghcr.io/acme/app:1111111",
+			digest: digest,
+			want:   "ghcr.io/acme/app:1111111@" + digest,
+		},
 		{name: "untagged image", image: "ghcr.io/acme/app", digest: digest, want: "ghcr.io/acme/app@" + digest},
-		{name: "registry with port", image: "localhost:5000/app:v1", digest: digest, want: "localhost:5000/app:v1@" + digest},
-		{name: "existing digest is replaced", image: "ghcr.io/acme/app:v1@sha256:old", digest: digest, want: "ghcr.io/acme/app:v1@" + digest},
+		{
+			name:   "registry with port",
+			image:  "localhost:5000/app:v1",
+			digest: digest,
+			want:   "localhost:5000/app:v1@" + digest,
+		},
+		{
+			name:   "existing digest is replaced",
+			image:  "ghcr.io/acme/app:v1@sha256:old",
+			digest: digest,
+			want:   "ghcr.io/acme/app:v1@" + digest,
+		},
 		{name: "no digest keeps the image", image: "ghcr.io/acme/app:v1", want: "ghcr.io/acme/app:v1"},
-		{name: "no digest drops nothing but a stale digest", image: "ghcr.io/acme/app:v1@sha256:old", want: "ghcr.io/acme/app:v1"},
+		{
+			name:  "no digest drops nothing but a stale digest",
+			image: "ghcr.io/acme/app:v1@sha256:old",
+			want:  "ghcr.io/acme/app:v1",
+		},
 		{name: "no image", digest: digest, want: ""},
 		{name: "nothing", want: ""},
 	}

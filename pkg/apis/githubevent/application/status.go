@@ -53,7 +53,11 @@ func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 }
 
 // Write merges the provided conditions and persists. Nothing else.
-func (w *StatusWriter) Write(ctx context.Context, gh *eventsv1alpha1.GitHubEvent, conditions ...metav1.Condition) error {
+func (w *StatusWriter) Write(
+	ctx context.Context,
+	gh *eventsv1alpha1.GitHubEvent,
+	conditions ...metav1.Condition,
+) error {
 	log := w.Log.WithValues("githubevent", gh.Name, "namespace", gh.Namespace)
 
 	for _, cond := range conditions {

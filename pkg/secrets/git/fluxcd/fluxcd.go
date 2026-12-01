@@ -65,7 +65,10 @@ func NewDeploymentFluxGitSSHSecretReconciler(
 // Reconcile ensures deployment's Flux deploy-key Secret exists, generating
 // a new ed25519 keypair only if none is already present — existing keys are
 // never rotated.
-func (r *DeploymentFluxGitSSHSecretReconciler) Reconcile(ctx context.Context, deployment *deploymentResolution.ResolvedDeployment) error {
+func (r *DeploymentFluxGitSSHSecretReconciler) Reconcile(
+	ctx context.Context,
+	deployment *deploymentResolution.ResolvedDeployment,
+) error {
 	secretName := fmt.Sprintf("%s-flux-ssh", deployment.Deployment.Name)
 	namespace := deployment.Deployment.Namespace
 
@@ -148,7 +151,10 @@ func (r *DeploymentFluxGitSSHSecretReconciler) Reconcile(ctx context.Context, de
 
 // PublicKey returns the authorized_keys format public key from an existing secret.
 // Used by ensureDeployKey to register the key on GitHub.
-func (r *DeploymentFluxGitSSHSecretReconciler) PublicKey(ctx context.Context, deployment *deploymentResolution.ResolvedDeployment) (string, error) {
+func (r *DeploymentFluxGitSSHSecretReconciler) PublicKey(
+	ctx context.Context,
+	deployment *deploymentResolution.ResolvedDeployment,
+) (string, error) {
 	secretName := fmt.Sprintf("%s-flux-ssh", deployment.Deployment.Name)
 	secret := &corev1.Secret{}
 	if err := r.Client.Get(ctx, client.ObjectKey{
@@ -197,7 +203,10 @@ func generateSSHKeypair(comment string) ([]byte, []byte, error) {
 }
 
 // Delete removes deployment's Flux deploy-key Secret, if it exists.
-func (r *DeploymentFluxGitSSHSecretReconciler) Delete(ctx context.Context, deployment *deploymentResolution.ResolvedDeployment) error {
+func (r *DeploymentFluxGitSSHSecretReconciler) Delete(
+	ctx context.Context,
+	deployment *deploymentResolution.ResolvedDeployment,
+) error {
 	secretName := fmt.Sprintf("%s-flux-ssh", deployment.Deployment.Name)
 	secret := &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{Name: secretName, Namespace: deployment.Deployment.Namespace},

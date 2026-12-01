@@ -47,7 +47,12 @@ type BuildGitSSHSecretReconciler struct {
 
 // NewBuildGitSSHSecretReconciler constructs a BuildGitSSHSecretReconciler
 // targeting the given ESO store.
-func NewBuildGitSSHSecretReconciler(c client.Client, log logr.Logger, storeName string, storeKind string) *BuildGitSSHSecretReconciler {
+func NewBuildGitSSHSecretReconciler(
+	c client.Client,
+	log logr.Logger,
+	storeName string,
+	storeKind string,
+) *BuildGitSSHSecretReconciler {
 	return &BuildGitSSHSecretReconciler{
 		Client:    c,
 		Log:       log,
@@ -59,7 +64,6 @@ func NewBuildGitSSHSecretReconciler(c client.Client, log logr.Logger, storeName 
 // Reconcile creates or updates the git-ssh clone ExternalSecret for build's
 // source repository.
 func (r *BuildGitSSHSecretReconciler) Reconcile(ctx context.Context, build *buildResolution.ResolvedBuild) error {
-
 	source := build.Spec.Source
 	secretName := source.CloneSecret
 	namespace := build.Build.Namespace

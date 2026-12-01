@@ -32,7 +32,11 @@ type fakeProvider struct {
 	teardownErr    error
 }
 
-func (f *fakeProvider) Ensure(ctx context.Context, resolved *domainResolution.ResolvedDomain, d domain.Domain) (domain.DomainResult, error) {
+func (f *fakeProvider) Ensure(
+	ctx context.Context,
+	resolved *domainResolution.ResolvedDomain,
+	d domain.Domain,
+) (domain.DomainResult, error) {
 	return f.ensureResult, f.ensureErr
 }
 

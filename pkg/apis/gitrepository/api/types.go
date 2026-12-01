@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api defines Crossplane upjet-github managed resource types for repository and webhook.
 
@@ -157,4 +156,3 @@ type SecretKeyRef struct {
 	Namespace string `json:"namespace"`
 	Key       string `json:"key"`
 }
-

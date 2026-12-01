@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package resolution dispatches resolution for any supported CR type to its type-specific adapter.
 */
@@ -28,7 +27,8 @@ import (
 	environments1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
-	//networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
+
+	// networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 	build "github.com/blanketops/environments/resolution/build/adapter"
 	deployment "github.com/blanketops/environments/resolution/deployment/adapter"
 	gitHubEvent "github.com/blanketops/environments/resolution/githubevent/adapter"
@@ -103,4 +103,3 @@ func (a *Adapter) Resolve(ctx context.Context, obj client.Object) error {
 		)
 	}
 }
-

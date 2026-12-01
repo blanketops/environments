@@ -52,7 +52,12 @@ func (f *fakeRecordRecorder) Eventf(object runtime.Object, eventtype, reason, me
 	f.eventfCalls = append(f.eventfCalls, recordEventfCall{object, eventtype, reason, messageFmt, args})
 }
 
-func (f *fakeRecordRecorder) AnnotatedEventf(object runtime.Object, annotations map[string]string, eventtype, reason, messageFmt string, args ...interface{}) {
+func (f *fakeRecordRecorder) AnnotatedEventf(
+	object runtime.Object,
+	annotations map[string]string,
+	eventtype, reason, messageFmt string,
+	args ...interface{},
+) {
 }
 
 type eventsCall struct {
@@ -66,7 +71,11 @@ type fakeEventsRecorder struct {
 	calls []eventsCall
 }
 
-func (f *fakeEventsRecorder) Eventf(regarding, related runtime.Object, eventtype, reason, action, note string, args ...interface{}) {
+func (f *fakeEventsRecorder) Eventf(
+	regarding, related runtime.Object,
+	eventtype, reason, action, note string,
+	args ...interface{},
+) {
 	f.calls = append(f.calls, eventsCall{regarding, related, eventtype, reason, action, note, args})
 }
 

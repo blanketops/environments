@@ -60,7 +60,11 @@ func NewPackageRepositorySecretReconciler(c client.Client, log logr.Logger) *Pac
 
 // Reconcile creates or updates the git-ssh clone ExternalSecret for
 // resolvedPackage's package repository.
-func (r *PackageRepositorySecretReconciler) Reconcile(ctx context.Context, resolvedPackage *packageResolution.ResolvedPackage, ss environmentResolution.ResolvedSecretStore) error {
+func (r *PackageRepositorySecretReconciler) Reconcile(
+	ctx context.Context,
+	resolvedPackage *packageResolution.ResolvedPackage,
+	ss environmentResolution.ResolvedSecretStore,
+) error {
 	if resolvedPackage == nil || resolvedPackage.Package == nil {
 		return nil
 	}
@@ -103,11 +107,17 @@ func (r *PackageRepositorySecretReconciler) Reconcile(ctx context.Context, resol
 				"data": []any{
 					map[string]any{
 						"secretKey": "ssh_privatekey",
-						"remoteRef": map[string]any{"key": "blanketops/environments/git/ssh-privatekey", "property": "value"},
+						"remoteRef": map[string]any{
+							"key":      "blanketops/environments/git/ssh-privatekey",
+							"property": "value",
+						},
 					},
 					map[string]any{
 						"secretKey": "known_hosts",
-						"remoteRef": map[string]any{"key": "blanketops/environments/git/known-hosts", "property": "value"},
+						"remoteRef": map[string]any{
+							"key":      "blanketops/environments/git/known-hosts",
+							"property": "value",
+						},
 					},
 				},
 			},
@@ -147,7 +157,10 @@ func (r *PackageRepositorySecretReconciler) Reconcile(ctx context.Context, resol
 // from it. See BuildGitSSHSecretReconciler.Delete for why the Secret must be
 // deleted explicitly rather than left to the ExternalSecret's ownerReference
 // GC cascade.
-func (r *PackageRepositorySecretReconciler) Delete(ctx context.Context, resolvedPackage *packageResolution.ResolvedPackage) error {
+func (r *PackageRepositorySecretReconciler) Delete(
+	ctx context.Context,
+	resolvedPackage *packageResolution.ResolvedPackage,
+) error {
 	if resolvedPackage == nil || resolvedPackage.Package == nil {
 		return nil
 	}

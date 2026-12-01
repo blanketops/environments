@@ -98,7 +98,10 @@ func TestGitHubProvider_Ensure_SetsNoOwnerReferences(t *testing.T) {
 		t.Fatalf("get sensor: %v", err)
 	}
 	if len(sensor.OwnerReferences) != 0 {
-		t.Errorf("sensor.OwnerReferences = %+v, want none (cross-namespace CR/Sensor, cleaned up by Teardown instead)", sensor.OwnerReferences)
+		t.Errorf(
+			"sensor.OwnerReferences = %+v, want none (cross-namespace CR/Sensor, cleaned up by Teardown instead)",
+			sensor.OwnerReferences,
+		)
 	}
 
 	// The shared singletons must NOT be owned by this CR either.

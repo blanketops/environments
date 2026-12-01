@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package domain defines the pure domain model: Provider, EventType, RepositoryID, WebhookSpec, GitRepository.
 
@@ -71,7 +70,6 @@ type GitRepository struct {
 // Validate enforces domain invariants.
 func (g GitRepository) Validate() error {
 	if g.Provider == "" {
-
 		return ErrMissingProvider
 	}
 
@@ -87,4 +85,3 @@ func (g GitRepository) Validate() error {
 
 	return nil
 }
-

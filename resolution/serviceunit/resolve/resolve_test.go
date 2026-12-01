@@ -18,10 +18,11 @@ package resolve
 import (
 	"testing"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 )
 
 func newServiceUnit(t *testing.T, name string, contract string) *environmentv1alpha1.ServiceUnit {
@@ -92,7 +93,8 @@ func TestResolveServiceUnit_Build(t *testing.T) {
 	if resolved.Spec.Image != "" {
 		t.Errorf("Image = %q, want empty for BUILD (injection out of scope)", resolved.Spec.Image)
 	}
-	if resolved.Spec.BuildRef == nil || resolved.Spec.BuildRef.Name != "worker-build" || resolved.Spec.BuildRef.Namespace != "ci" {
+	if resolved.Spec.BuildRef == nil || resolved.Spec.BuildRef.Name != "worker-build" ||
+		resolved.Spec.BuildRef.Namespace != "ci" {
 		t.Errorf("BuildRef = %+v, want name=worker-build namespace=ci", resolved.Spec.BuildRef)
 	}
 }

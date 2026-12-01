@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api provisions the Argo Events stack (EventBus, EventSource, Sensor, RBAC) for GitHubEvent CRs.
 
@@ -66,7 +65,12 @@ type GitHubProvider struct {
 }
 
 // NewGitHubProvider constructs a GitHubProvider.
-func NewGitHubProvider(c client.Client, scheme *runtime.Scheme, log logr.Logger, rec events.EventRecorder) *GitHubProvider {
+func NewGitHubProvider(
+	c client.Client,
+	scheme *runtime.Scheme,
+	log logr.Logger,
+	rec events.EventRecorder,
+) *GitHubProvider {
 	return &GitHubProvider{Client: c, Scheme: scheme, Log: log, Recorder: rec}
 }
 
@@ -169,7 +173,10 @@ func (p *GitHubProvider) createTypedGitHubEventRoleBinding() *rbacv1.RoleBinding
 // The Sensor runs as githubSensorServiceAccount — set explicitly rather than
 // left to default, so the RBAC grant in createTypedGitHubEventRoleBinding
 // actually applies to the identity the patch trigger executes as.
-func (p *GitHubProvider) createTypedGitHubSensor(spec domain.GitHubEvent, crName string) (*argoeventsv1alpha1.Sensor, error) {
+func (p *GitHubProvider) createTypedGitHubSensor(
+	spec domain.GitHubEvent,
+	crName string,
+) (*argoeventsv1alpha1.Sensor, error) {
 	sensorName := "github-sensor-" + crName
 	basePayload := map[string]interface{}{
 		"apiVersion": "events.blanketops.dev/v1alpha1",
@@ -222,13 +229,55 @@ func (p *GitHubProvider) createTypedGitHubSensor(spec domain.GitHubEvent, crName
 							Resource: &argoeventsv1alpha1.K8SResource{Value: basePayloadBytes},
 						},
 						Parameters: []argoeventsv1alpha1.TriggerParameter{
-							{Src: &argoeventsv1alpha1.TriggerParameterSource{DependencyName: "github-dep", DataTemplate: `{{ index (index .Input.headers "X-Github-Event") 0 }}`}, Dest: "spec.contract.eventType"},
-							{Src: &argoeventsv1alpha1.TriggerParameterSource{DependencyName: "github-dep", DataTemplate: `{{ index (index .Input.headers "X-Github-Delivery") 0 }}`}, Dest: "spec.contract.eventId"},
-							{Src: &argoeventsv1alpha1.TriggerParameterSource{DependencyName: "github-dep", DataKey: "body.repository.full_name"}, Dest: "spec.contract.repository"},
-							{Src: &argoeventsv1alpha1.TriggerParameterSource{DependencyName: "github-dep", DataKey: "body.ref"}, Dest: "spec.contract.ref"},
-							{Src: &argoeventsv1alpha1.TriggerParameterSource{DependencyName: "github-dep", DataKey: "body.after"}, Dest: "spec.contract.commitSHA"},
-							{Src: &argoeventsv1alpha1.TriggerParameterSource{DependencyName: "github-dep", DataKey: "body.sender.login"}, Dest: "spec.contract.actor"},
-							{Src: &argoeventsv1alpha1.TriggerParameterSource{DependencyName: "github-dep", Value: &crName}, Dest: "spec.contract.githubEventRef"},
+							{
+								Src: &argoeventsv1alpha1.TriggerParameterSource{
+									DependencyName: "github-dep",
+									DataTemplate:   `{{ index (index .Input.headers "X-Github-Event") 0 }}`,
+								},
+								Dest: "spec.contract.eventType",
+							},
+							{
+								Src: &argoeventsv1alpha1.TriggerParameterSource{
+									DependencyName: "github-dep",
+									DataTemplate:   `{{ index (index .Input.headers "X-Github-Delivery") 0 }}`,
+								},
+								Dest: "spec.contract.eventId",
+							},
+							{
+								Src: &argoeventsv1alpha1.TriggerParameterSource{
+									DependencyName: "github-dep",
+									DataKey:        "body.repository.full_name",
+								},
+								Dest: "spec.contract.repository",
+							},
+							{
+								Src: &argoeventsv1alpha1.TriggerParameterSource{
+									DependencyName: "github-dep",
+									DataKey:        "body.ref",
+								},
+								Dest: "spec.contract.ref",
+							},
+							{
+								Src: &argoeventsv1alpha1.TriggerParameterSource{
+									DependencyName: "github-dep",
+									DataKey:        "body.after",
+								},
+								Dest: "spec.contract.commitSHA",
+							},
+							{
+								Src: &argoeventsv1alpha1.TriggerParameterSource{
+									DependencyName: "github-dep",
+									DataKey:        "body.sender.login",
+								},
+								Dest: "spec.contract.actor",
+							},
+							{
+								Src: &argoeventsv1alpha1.TriggerParameterSource{
+									DependencyName: "github-dep",
+									Value:          &crName,
+								},
+								Dest: "spec.contract.githubEventRef",
+							},
 						},
 					},
 				},
@@ -244,7 +293,11 @@ func (p *GitHubProvider) createTypedGitHubSensor(spec domain.GitHubEvent, crName
 // completing successfully is signaled via Triggered=true — the actual
 // payload-received outcome is written later by the observer/reconcile path
 // that detects the Sensor's patch on this CR's own spec.contract.
-func (p *GitHubProvider) Ensure(ctx context.Context, resolved *githubeventResolution.ResolvedGitHubEvent, spec domain.GitHubEvent) (domain.GitHubEventResult, error) {
+func (p *GitHubProvider) Ensure(
+	ctx context.Context,
+	resolved *githubeventResolution.ResolvedGitHubEvent,
+	spec domain.GitHubEvent,
+) (domain.GitHubEventResult, error) {
 	cr := resolved.Event
 	res := domain.GitHubEventResult{
 		Success: false,
@@ -291,7 +344,14 @@ func (p *GitHubProvider) Ensure(ctx context.Context, resolved *githubeventResolu
 	// ------------------------------------------------
 	for _, obj := range []client.Object{bus, sa, role, roleBinding, src, sensor} {
 		if err := p.apply(ctx, obj); err != nil {
-			p.Log.Error(err, "ensure: failed applying object", "kind", obj.GetObjectKind().GroupVersionKind().Kind, "name", obj.GetName())
+			p.Log.Error(
+				err,
+				"ensure: failed applying object",
+				"kind",
+				obj.GetObjectKind().GroupVersionKind().Kind,
+				"name",
+				obj.GetName(),
+			)
 			res.Message = err.Error()
 			return res, err
 		}
@@ -383,4 +443,3 @@ func (p *GitHubProvider) Teardown(ctx context.Context, resolved *githubeventReso
 func ptrTo[T any](v T) *T {
 	return &v
 }
-

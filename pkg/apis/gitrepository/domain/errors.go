@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package domain defines sentinel errors for the GitRepository domain (ErrMissingProvider, ErrInvalidRepository, ErrInvalidWebhook).
 
@@ -29,4 +28,3 @@ var (
 	ErrInvalidRepository = errors.New("invalid repository identity")
 	ErrInvalidWebhook    = errors.New("invalid webhook specification")
 )
-

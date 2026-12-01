@@ -59,7 +59,11 @@ type ServiceUnitService struct {
 }
 
 // NewServiceUnitService constructs a ServiceUnitService with the required collaborators.
-func NewServiceUnitService(mapper *Mapper, status *StatusWriter, cache *serviceunitCache.ServiceUnitCache) *ServiceUnitService {
+func NewServiceUnitService(
+	mapper *Mapper,
+	status *StatusWriter,
+	cache *serviceunitCache.ServiceUnitCache,
+) *ServiceUnitService {
 	return &ServiceUnitService{
 		mapper: mapper,
 		status: status,

@@ -107,7 +107,8 @@ func TestPackageServiceAccountReconciler_Reconcile_CreatesOwnedAndLabelled(t *te
 	}
 
 	sa := getPackageSA(t, c)
-	if len(sa.Labels) != 2 || sa.Labels["environments.blanketops.dev/name"] != "app" || sa.Labels["environments.blanketops.dev/type"] != "dev" {
+	if len(sa.Labels) != 2 || sa.Labels["environments.blanketops.dev/name"] != "app" ||
+		sa.Labels["environments.blanketops.dev/type"] != "dev" {
 		t.Errorf("labels = %v, want only the two environments.blanketops.dev ones", sa.Labels)
 	}
 	if len(sa.OwnerReferences) != 1 {
@@ -204,7 +205,11 @@ func TestPackageServiceAccountReconciler_Delete(t *testing.T) {
 		}
 	}
 
-	err := c.Get(context.Background(), types.NamespacedName{Namespace: "default", Name: packageSAName}, &corev1.ServiceAccount{})
+	err := c.Get(
+		context.Background(),
+		types.NamespacedName{Namespace: "default", Name: packageSAName},
+		&corev1.ServiceAccount{},
+	)
 	if !apierrors.IsNotFound(err) {
 		t.Errorf("ServiceAccount should be gone, got: %v", err)
 	}

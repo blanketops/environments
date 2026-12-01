@@ -70,7 +70,9 @@ func TestBuildCache_FieldRoundTrips(t *testing.T) {
 		t.Errorf("GetServiceAccount = %+v, %v, %v", gotSA, found, err)
 	}
 
-	policy := buildResolution.ResolvedBuildPolicy{Retry: &buildResolution.ResolvedRetryPolicy{OnFailure: true, MaxAttempts: 3}}
+	policy := buildResolution.ResolvedBuildPolicy{
+		Retry: &buildResolution.ResolvedRetryPolicy{OnFailure: true, MaxAttempts: 3},
+	}
 	if err := c.SetPolicy(ctx, nn, 1, policy); err != nil {
 		t.Fatalf("SetPolicy: %v", err)
 	}
@@ -129,7 +131,9 @@ func TestBuildCache_PublishResolved(t *testing.T) {
 				Image:          "docker.io/x:v1",
 				Source:         buildResolution.ResolvedSource{URL: "https://github.com/x/y"},
 				ServiceAccount: &buildResolution.ResolvedServiceAccount{Name: "sa1"},
-				Policy:         &buildResolution.ResolvedBuildPolicy{Retry: &buildResolution.ResolvedRetryPolicy{OnFailure: true, MaxAttempts: 3}},
+				Policy: &buildResolution.ResolvedBuildPolicy{
+					Retry: &buildResolution.ResolvedRetryPolicy{OnFailure: true, MaxAttempts: 3},
+				},
 			},
 		}
 		if err := c.PublishResolved(context.Background(), nn, 1, r); err != nil {

@@ -36,7 +36,10 @@ func TestToGitRepositoryContract_NilSpec(t *testing.T) {
 }
 
 func TestToGitRepositoryContract_UnknownProvider(t *testing.T) {
-	s := &resolve.ResolvedGitRepositorySpec{Provider: "bogus", Repository: resolve.GitRepositoryRef{Owner: "o", Name: "n"}}
+	s := &resolve.ResolvedGitRepositorySpec{
+		Provider:   "bogus",
+		Repository: resolve.GitRepositoryRef{Owner: "o", Name: "n"},
+	}
 	_, err := ToGitRepositoryContract(s)
 	if err == nil || !strings.Contains(err.Error(), "unsupported git provider") {
 		t.Fatalf("expected unsupported provider error, got %v", err)
@@ -44,7 +47,10 @@ func TestToGitRepositoryContract_UnknownProvider(t *testing.T) {
 }
 
 func TestToGitRepositoryContract_Minimal(t *testing.T) {
-	s := &resolve.ResolvedGitRepositorySpec{Provider: "github", Repository: resolve.GitRepositoryRef{Owner: "o", Name: "n"}}
+	s := &resolve.ResolvedGitRepositorySpec{
+		Provider:   "github",
+		Repository: resolve.GitRepositoryRef{Owner: "o", Name: "n"},
+	}
 	out, err := ToGitRepositoryContract(s)
 	if err != nil {
 		t.Fatalf("ToGitRepositoryContract: %v", err)

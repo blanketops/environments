@@ -207,11 +207,15 @@ func TestPackageDeployerBindingReconciler_Reconcile_Errors(t *testing.T) {
 	})
 
 	t.Run("delete of a binding to another role", func(t *testing.T) {
-		c := fake.NewClientBuilder().WithScheme(newPackageSAScheme(t)).WithObjects(otherRole.DeepCopy()).WithInterceptorFuncs(interceptor.Funcs{
-			Delete: func(context.Context, client.WithWatch, client.Object, ...client.DeleteOption) error {
-				return boom
-			},
-		}).Build()
+		c := fake.NewClientBuilder().
+			WithScheme(newPackageSAScheme(t)).
+			WithObjects(otherRole.DeepCopy()).
+			WithInterceptorFuncs(interceptor.Funcs{
+				Delete: func(context.Context, client.WithWatch, client.Object, ...client.DeleteOption) error {
+					return boom
+				},
+			}).
+			Build()
 		r := NewPackageDeployerBindingReconciler(c, logr.Discard(), deployerRole)
 		if err := r.Reconcile(context.Background(), newResolvedPackage(nil)); !errors.Is(err, boom) {
 			t.Fatalf("Reconcile error = %v, want the Delete error", err)

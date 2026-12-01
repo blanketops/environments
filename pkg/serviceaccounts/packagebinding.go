@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package serviceaccounts converges the ClusterRoleBinding granting Package's ServiceAccount deploy permissions.
 */
@@ -73,7 +72,6 @@ func (r *PackageDeployerBindingReconciler) Reconcile(
 	ctx context.Context,
 	pkg *packageResolution.ResolvedPackage,
 ) error {
-
 	if pkg == nil || pkg.Package == nil || pkg.Spec == nil {
 		return nil
 	}
@@ -107,11 +105,9 @@ func (r *PackageDeployerBindingReconciler) Reconcile(
 
 	existing := &rbacv1.ClusterRoleBinding{}
 	err := r.Client.Get(ctx, types.NamespacedName{Name: name}, existing)
-
 	// ---------------------------------------------------------------------
 	// Create if missing
 	// ---------------------------------------------------------------------
-
 	if err != nil {
 		if apierrors.IsNotFound(err) {
 			r.Log.Info(
@@ -193,4 +189,3 @@ func (r *PackageDeployerBindingReconciler) Delete(
 
 	return nil
 }
-

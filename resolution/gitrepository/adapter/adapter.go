@@ -54,6 +54,9 @@ func NewAdapter() *Adapter {
 
 // Resolve delegates to resolve.ResolveGitRepository, returning the resolved
 // GitRepository contract or an error if the CR spec fails validation.
-func (a *Adapter) Resolve(ctx context.Context, gitrepository *sourcesv1alpha1.GitRepository) (*resolve.ResolvedGitRepository, error) {
+func (a *Adapter) Resolve(
+	ctx context.Context,
+	gitrepository *sourcesv1alpha1.GitRepository,
+) (*resolve.ResolvedGitRepository, error) {
 	return resolve.ResolveGitRepository(gitrepository)
 }

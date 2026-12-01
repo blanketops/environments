@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api builds the ESO SecretStore spec.provider.azurekv block from ResolvedEnvironmentContract.
 
@@ -94,7 +93,9 @@ func buildAzureAuthSpec(cfg azureStoreConfig) (map[string]any, error) {
 	hasServicePrincipal := cfg.ServicePrincipalRefs != nil
 
 	if hasWorkloadIdentity && hasServicePrincipal {
-		return nil, fmt.Errorf("azure secretStore cannot specify both serviceAccountRef (workload identity) and secretRef")
+		return nil, fmt.Errorf(
+			"azure secretStore cannot specify both serviceAccountRef (workload identity) and secretRef",
+		)
 	}
 
 	if hasWorkloadIdentity {
@@ -148,6 +149,7 @@ func buildAzureAuthSpec(cfg azureStoreConfig) (map[string]any, error) {
 // Vault provider fields. Replace this body once contract.SecretStore.Azure is
 // defined in resolution/environment/resolve.
 func extractAzureStoreConfig(_ *environmentresolve.ResolvedEnvironmentContract) (azureStoreConfig, error) {
-	return azureStoreConfig{}, fmt.Errorf("azure secretStore resolution is not yet wired on ResolvedEnvironmentContract")
+	return azureStoreConfig{}, fmt.Errorf(
+		"azure secretStore resolution is not yet wired on ResolvedEnvironmentContract",
+	)
 }
-

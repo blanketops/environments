@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api executes Packages via kapp-controller App (legacy ApplicationProvider, superseded by package.go).
 
@@ -40,7 +39,7 @@ import (
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/packages/domain"
-	"github.com/blanketops/environments/pkg/intent/package"
+	intent "github.com/blanketops/environments/pkg/intent/package"
 )
 
 // ApplicationProvider executes a Package via a kapp-controller App. See
@@ -76,7 +75,6 @@ func (p *ApplicationProvider) Execute(
 	ctx context.Context,
 	intent *intent.PackageIntent,
 ) (*domain.PackageResult, error) {
-
 	start := time.Now()
 
 	log := p.Log.WithValues(
@@ -136,7 +134,6 @@ func ApplyApplication(
 	c client.Client,
 	app *kappctrlv1alpha1.App,
 ) error {
-
 	return c.Patch(
 		ctx,
 		app,
@@ -150,7 +147,6 @@ func ApplyApplication(
 func BuildKappApplication(
 	intent *intent.PackageIntent,
 ) (*kappctrlv1alpha1.App, error) {
-
 	return &kappctrlv1alpha1.App{
 		TypeMeta: metav1.TypeMeta{
 			APIVersion: kappctrlv1alpha1.SchemeGroupVersion.String(),
@@ -205,7 +201,6 @@ func (p *ApplicationProvider) ObserveApplication(
 	namespace,
 	name string,
 ) (*domain.ApplicationState, error) {
-
 	var app kappctrlv1alpha1.App
 	if err := p.Client.Get(
 		ctx,
@@ -377,4 +372,3 @@ func DeleteApplication(ctx context.Context, c client.Client, id domain.PackageID
 	}
 	return fmt.Errorf("kapp app %s/%s is still deleting: %w", id.Namespace, id.Name, domain.ErrTeardownInProgress)
 }
-

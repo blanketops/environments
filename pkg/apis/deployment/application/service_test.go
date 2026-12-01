@@ -98,7 +98,9 @@ func TestDeploymentService_Reconcile(t *testing.T) {
 	}
 	serviceUnits := []serviceunitResolution.ResolvedServiceUnit{
 		{
-			ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
+			ServiceUnit: &environmentv1alpha1.ServiceUnit{
+				ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
+			},
 			Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
 				Type:          commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
 				Image:         "docker.io/blanketops/api:v1",
@@ -164,7 +166,9 @@ func TestDeploymentService_Teardown_RemovesWhatReconcileApplied(t *testing.T) {
 	}
 	serviceUnits := []serviceunitResolution.ResolvedServiceUnit{
 		{
-			ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
+			ServiceUnit: &environmentv1alpha1.ServiceUnit{
+				ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
+			},
 			Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
 				Type:          commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
 				Image:         "docker.io/blanketops/api:v1",
@@ -230,7 +234,9 @@ func TestDeploymentService_Reconcile_ReturnsAndRecordsAFailedApply(t *testing.T)
 	}
 	serviceUnits := []serviceunitResolution.ResolvedServiceUnit{
 		{
-			ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
+			ServiceUnit: &environmentv1alpha1.ServiceUnit{
+				ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
+			},
 			Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
 				Type:          commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
 				Image:         "docker.io/blanketops/api:v1",
@@ -241,7 +247,8 @@ func TestDeploymentService_Reconcile_ReturnsAndRecordsAFailedApply(t *testing.T)
 	}
 
 	err := svc.Reconcile(context.Background(), resolved, serviceUnits, logr.Discard())
-	if !errors.Is(err, domain.ErrDeploymentFailed) || !strings.Contains(err.Error(), "serviceunit api") || !strings.Contains(err.Error(), "forbidden") {
+	if !errors.Is(err, domain.ErrDeploymentFailed) || !strings.Contains(err.Error(), "serviceunit api") ||
+		!strings.Contains(err.Error(), "forbidden") {
 		t.Fatalf("Reconcile = %v, want ErrDeploymentFailed naming the serviceunit and why", err)
 	}
 
@@ -250,7 +257,8 @@ func TestDeploymentService_Reconcile_ReturnsAndRecordsAFailedApply(t *testing.T)
 		t.Fatalf("Get Deployment CR: %v", err)
 	}
 	ready := apimeta.FindStatusCondition(got.Status.Conditions, "Ready")
-	if ready == nil || ready.Status != metav1.ConditionFalse || ready.Reason != "DeploymentFailed" || !strings.Contains(ready.Message, "forbidden") {
+	if ready == nil || ready.Status != metav1.ConditionFalse || ready.Reason != "DeploymentFailed" ||
+		!strings.Contains(ready.Message, "forbidden") {
 		t.Errorf("Ready = %+v, want False with reason DeploymentFailed and the cause", ready)
 	}
 	if reconciling := apimeta.FindStatusCondition(got.Status.Conditions, "Reconciling"); reconciling != nil {
@@ -292,7 +300,9 @@ func TestDeploymentService_Reconcile_FailedApplyAndFailedStatusWrite(t *testing.
 	}
 	serviceUnits := []serviceunitResolution.ResolvedServiceUnit{
 		{
-			ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
+			ServiceUnit: &environmentv1alpha1.ServiceUnit{
+				ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
+			},
 			Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
 				Type:  commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
 				Image: "docker.io/blanketops/api:v1",
@@ -334,12 +344,26 @@ func TestDeploymentService_Teardown_NeedsOnlyTheDeployment(t *testing.T) {
 	}
 	applied := []serviceunitResolution.ResolvedServiceUnit{
 		{
-			ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
-			Spec:        &serviceunitResolution.ResolvedServiceUnitSpec{Type: commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC, Image: "docker.io/blanketops/api:v1", ContainerPort: 8080, Size: 1},
+			ServiceUnit: &environmentv1alpha1.ServiceUnit{
+				ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
+			},
+			Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
+				Type:          commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
+				Image:         "docker.io/blanketops/api:v1",
+				ContainerPort: 8080,
+				Size:          1,
+			},
 		},
 		{
-			ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "worker", Namespace: "default"}},
-			Spec:        &serviceunitResolution.ResolvedServiceUnitSpec{Type: commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC, Image: "docker.io/blanketops/worker:v1", ContainerPort: 9000, Size: 1},
+			ServiceUnit: &environmentv1alpha1.ServiceUnit{
+				ObjectMeta: metav1.ObjectMeta{Name: "worker", Namespace: "default"},
+			},
+			Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
+				Type:          commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
+				Image:         "docker.io/blanketops/worker:v1",
+				ContainerPort: 9000,
+				Size:          1,
+			},
 		},
 	}
 	if err := svc.Reconcile(context.Background(), resolved, applied, logr.Discard()); err != nil {
@@ -350,8 +374,12 @@ func TestDeploymentService_Teardown_NeedsOnlyTheDeployment(t *testing.T) {
 		"serviceunits are gone": nil,
 		"a serviceunit names a build that has no image": {
 			{
-				ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
-				Spec:        &serviceunitResolution.ResolvedServiceUnitSpec{Type: commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_BUILD},
+				ServiceUnit: &environmentv1alpha1.ServiceUnit{
+					ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
+				},
+				Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
+					Type: commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_BUILD,
+				},
 			},
 		},
 	}

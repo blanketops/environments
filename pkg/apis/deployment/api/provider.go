@@ -79,7 +79,6 @@ func (r *ProviderRegistry) Register(provider Provider) {
 func (r *ProviderRegistry) Resolve(
 	runtime intent.Runtime,
 ) (Provider, error) {
-
 	p, ok := r.providers[runtime]
 	if !ok {
 		return nil, fmt.Errorf("unsupported runtime: %s", runtime)

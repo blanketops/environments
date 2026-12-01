@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api builds the ESO SecretStore spec.provider.vault block from ResolvedVaultConfig.
 
@@ -57,4 +56,3 @@ func buildVaultProviderSpec(vault *environmentresolve.ResolvedVaultConfig) (map[
 		},
 	}, nil
 }
-

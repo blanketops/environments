@@ -41,7 +41,6 @@ func BuildDeployment(
 	intent *intent.DeploymentIntent,
 	su *serviceunitIntent.ServiceUnitIntent,
 ) *appsv1.Deployment {
-
 	return &appsv1.Deployment{
 		TypeMeta: metav1.TypeMeta{
 			APIVersion: "apps/v1",
@@ -89,7 +88,6 @@ func BuildService(
 	intent *intent.DeploymentIntent,
 	su *serviceunitIntent.ServiceUnitIntent,
 ) *corev1.Service {
-
 	return &corev1.Service{
 		TypeMeta: metav1.TypeMeta{
 			APIVersion: "v1",

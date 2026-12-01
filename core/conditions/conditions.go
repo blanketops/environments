@@ -53,11 +53,18 @@ const (
 // Called by domains at each pipeline stage to record progress:
 //
 //	conditions.SetCondition(&build.Status.Conditions, "BuildResolved", conditions.ConditionTrue, "Resolved", "...")
-//	conditions.SetCondition(&build.Status.Conditions, "BuildTriggered", conditions.ConditionFalse, "TriggerFailed", err.Error())
+//	conditions.SetCondition(&build.Status.Conditions, "BuildTriggered", conditions.ConditionFalse, "TriggerFailed",
+//
+// err.Error())
 //
 // The conditions pointer must not be nil; a nil slice is initialised
 // on first write.
-func SetCondition(conditions *[]metav1.Condition, conditionType string, status metav1.ConditionStatus, reason, message string) {
+func SetCondition(
+	conditions *[]metav1.Condition,
+	conditionType string,
+	status metav1.ConditionStatus,
+	reason, message string,
+) {
 	now := metav1.NewTime(time.Now())
 
 	if *conditions == nil {

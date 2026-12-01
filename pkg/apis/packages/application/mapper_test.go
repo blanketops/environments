@@ -90,7 +90,10 @@ func TestPackageService_TeardownReachesTheProvider(t *testing.T) {
 func resolvedForMapper(mutate func(*pkgResolution.ResolvedPackageSpec)) *pkgResolution.ResolvedPackage {
 	spec := &pkgResolution.ResolvedPackageSpec{
 		Name: "app", Version: "1.0.0",
-		PackageRepository: pkgResolution.ResolvedPackageRepository{URL: "git@github.com:example-org/packages.git", CredentialsSecret: "creds"},
+		PackageRepository: pkgResolution.ResolvedPackageRepository{
+			URL:               "git@github.com:example-org/packages.git",
+			CredentialsSecret: "creds",
+		},
 		StateRepository: &pkgResolution.ResolvedStateRepository{
 			URL: "git@github.com:example-org/state.git", Ref: "master", CloneSecret: "state-creds",
 			Strategy: "kustomization", Path: "./clusters/dev",
@@ -112,13 +115,17 @@ func TestMapResolvedToDomain_MapsWhatTheContractDeclares(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MapResolvedToDomain: %v", err)
 	}
-	if got.ID != (domain.PackageID{Namespace: "default", Name: "app-package"}) || got.Name != "app" || got.Version != "1.0.0" || !got.DiffEnabled {
+	if got.ID != (domain.PackageID{Namespace: "default", Name: "app-package"}) || got.Name != "app" ||
+		got.Version != "1.0.0" ||
+		!got.DiffEnabled {
 		t.Errorf("unexpected identity or flags: %+v", got)
 	}
-	if got.Source.RepositoryURL != "git@github.com:example-org/packages.git" || got.Source.CredentialsSecret != "creds" {
+	if got.Source.RepositoryURL != "git@github.com:example-org/packages.git" ||
+		got.Source.CredentialsSecret != "creds" {
 		t.Errorf("source = %+v", got.Source)
 	}
-	if got.StateRepo.Ref != "master" || got.StateRepo.Path != "./clusters/dev" || got.Strategy != domain.StrategyKustomize {
+	if got.StateRepo.Ref != "master" || got.StateRepo.Path != "./clusters/dev" ||
+		got.Strategy != domain.StrategyKustomize {
 		t.Errorf("state repo = %+v strategy = %q", got.StateRepo, got.Strategy)
 	}
 	if len(got.Maintainers) != 1 || got.Maintainers[0].Email != "neo@example.com" {
@@ -137,8 +144,16 @@ func TestMapResolvedToDomain_InvalidIsAnError(t *testing.T) {
 		{name: "no CR", resolved: &pkgResolution.ResolvedPackage{Spec: &pkgResolution.ResolvedPackageSpec{}}},
 		{name: "no spec", resolved: &pkgResolution.ResolvedPackage{Package: &environmentv1alpha1.Package{}}},
 		{name: "no name", resolved: resolvedForMapper(func(s *pkgResolution.ResolvedPackageSpec) { s.Name = "" })},
-		{name: "no version", resolved: resolvedForMapper(func(s *pkgResolution.ResolvedPackageSpec) { s.Version = "" })},
-		{name: "unknown strategy", resolved: resolvedForMapper(func(s *pkgResolution.ResolvedPackageSpec) { s.StateRepository.Strategy = "helm" })},
+		{
+			name:     "no version",
+			resolved: resolvedForMapper(func(s *pkgResolution.ResolvedPackageSpec) { s.Version = "" }),
+		},
+		{
+			name: "unknown strategy",
+			resolved: resolvedForMapper(
+				func(s *pkgResolution.ResolvedPackageSpec) { s.StateRepository.Strategy = "helm" },
+			),
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -238,7 +253,11 @@ func TestPackageService_ReconcileOutcomes(t *testing.T) {
 				Type: "PackageResolved", Status: metav1.ConditionTrue, Reason: "Resolved", Message: "resolved",
 			}}
 			scheme := newStatusScheme(t)
-			c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(resolved.Package).WithStatusSubresource(resolved.Package).Build()
+			c := fake.NewClientBuilder().
+				WithScheme(scheme).
+				WithObjects(resolved.Package).
+				WithStatusSubresource(resolved.Package).
+				Build()
 			provider := &scriptedProvider{result: tt.result, err: tt.runErr}
 			svc := NewPackageService(NewMapper(), NewBackendSelector(provider), NewStatusWriter(c, logr.Discard()))
 

@@ -102,7 +102,12 @@ type fakeFieldIndexer struct {
 	field  string
 }
 
-func (f *fakeFieldIndexer) IndexField(ctx context.Context, obj client.Object, field string, extractValue client.IndexerFunc) error {
+func (f *fakeFieldIndexer) IndexField(
+	ctx context.Context,
+	obj client.Object,
+	field string,
+	extractValue client.IndexerFunc,
+) error {
 	f.called = true
 	f.field = field
 	return nil

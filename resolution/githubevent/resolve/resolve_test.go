@@ -19,8 +19,9 @@ import (
 	"strings"
 	"testing"
 
-	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 )
 
 func evWithContract(raw string) *eventsv1alpha1.GitHubEvent {
@@ -88,7 +89,9 @@ func TestResolveGitHubEvent_MinimalValid(t *testing.T) {
 }
 
 func TestResolveGitHubEvent_OptionalFields(t *testing.T) {
-	ev := evWithContract(`{"repository":"x/y","eventType":"push","eventId":"evt-1","ref":"refs/heads/main","commitSHA":"abc123","actor":"neo"}`)
+	ev := evWithContract(
+		`{"repository":"x/y","eventType":"push","eventId":"evt-1","ref":"refs/heads/main","commitSHA":"abc123","actor":"neo"}`,
+	)
 	resolved, err := ResolveGitHubEvent(ev)
 	if err != nil {
 		t.Fatalf("ResolveGitHubEvent: %v", err)
@@ -154,7 +157,9 @@ func TestResolveGitHubEvent_WebhookSecretRefMissingKey(t *testing.T) {
 }
 
 func TestResolveGitHubEvent_WebhookSecretRefValid(t *testing.T) {
-	ev := evWithContract(`{"repository":"x/y","eventType":"push","webhook":{"secretRef":{"name":"webhook-secret","key":"hmac"}}}`)
+	ev := evWithContract(
+		`{"repository":"x/y","eventType":"push","webhook":{"secretRef":{"name":"webhook-secret","key":"hmac"}}}`,
+	)
 	resolved, err := ResolveGitHubEvent(ev)
 	if err != nil {
 		t.Fatalf("ResolveGitHubEvent: %v", err)
@@ -178,9 +183,11 @@ func FuzzResolveGitHubEvent(f *testing.F) {
 	f.Add(`{"repository":5,"eventType":"push"}`)
 	f.Add(`{"repository":"x/y","eventType":"push","webhook":"not-an-object"}`)
 	f.Add(`{"repository":"x/y","eventType":"push","webhook":{"secretRef":{"key":"hmac"}}}`)
-	f.Add(`{"repository":"x/y","eventType":"push","eventId":"evt-1","ref":"refs/heads/main","commitSHA":"abc123","actor":"neo"}`)
+	f.Add(
+		`{"repository":"x/y","eventType":"push","eventId":"evt-1","ref":"refs/heads/main","commitSHA":"abc123","actor":"neo"}`,
+	)
 
-	f.Fuzz(func(t *testing.T, raw string) {
+	f.Fuzz(func(_ *testing.T, raw string) {
 		ev := evWithContract(raw)
 		_, _ = ResolveGitHubEvent(ev)
 	})

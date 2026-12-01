@@ -66,7 +66,12 @@ func (p *PackageCache) SetPackageRepository(ctx context.Context, nn types.Namesp
 	return p.SetField(ctx, nn, gen, "packageRepository", repo)
 }
 
-func (p *PackageCache) GetPackageRepository(ctx context.Context, nn types.NamespacedName, gen int64, into any) (bool, error) {
+func (p *PackageCache) GetPackageRepository(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	into any,
+) (bool, error) {
 	return p.GetField(ctx, nn, gen, "packageRepository", into)
 }
 
@@ -116,7 +121,12 @@ func (p *PackageCache) GetChecksum(ctx context.Context, nn types.NamespacedName,
 // failures cost queryability, never correctness. Returns the first error
 // encountered for optional logging; callers should not fail
 // reconciliation on it.
-func (p *PackageCache) PublishResolved(ctx context.Context, nn types.NamespacedName, gen int64, r *packagesResolution.ResolvedPackage) error {
+func (p *PackageCache) PublishResolved(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	r *packagesResolution.ResolvedPackage,
+) error {
 	if r == nil || r.Spec == nil {
 		return nil
 	}

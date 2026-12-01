@@ -24,9 +24,10 @@ import (
 	"context"
 	"fmt"
 
-	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 
 	environmentapi "github.com/blanketops/environments/pkg/apis/environment/api"
 	environmentresolution "github.com/blanketops/environments/resolution/environment/resolve"
@@ -72,7 +73,12 @@ type EnvironmentContext struct {
 //   - Environment CR does not exist — requeue, not terminal
 //   - Environment contract fails resolution
 //   - Environment contract declares an unrecognized store kind
-func Lookup(ctx context.Context, c client.Client, namespace string, labels map[string]string) (*EnvironmentContext, error) {
+func Lookup(
+	ctx context.Context,
+	c client.Client,
+	namespace string,
+	labels map[string]string,
+) (*EnvironmentContext, error) {
 	name := labels[LabelEnvironmentName]
 	if name == "" {
 		return nil, fmt.Errorf("label %q is required on all BlanketOps CRs", LabelEnvironmentName)

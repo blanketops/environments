@@ -31,6 +31,8 @@ import (
 	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
 )
 
+const repoPathParts = 2
+
 // Mapper converts a ResolvedGitHubEvent into a pure domain.GitHubEvent.
 // Stateless and safe for concurrent use.
 type Mapper struct{}

@@ -181,7 +181,11 @@ func TestK8SProvider_IsDeploymentReady(t *testing.T) {
 				Build()
 			p := NewK8SProvider(c, scheme, logr.Discard(), nil)
 
-			ready, err := p.isDeploymentReady(context.Background(), testDeploymentIntent(), &serviceunitIntent.ServiceUnitIntent{Name: "api"})
+			ready, err := p.isDeploymentReady(
+				context.Background(),
+				testDeploymentIntent(),
+				&serviceunitIntent.ServiceUnitIntent{Name: "api"},
+			)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("isDeploymentReady: err = %v, wantErr = %v", err, tt.wantErr)
 			}

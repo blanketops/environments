@@ -28,8 +28,9 @@ package serviceunit
 import (
 	"context"
 
-	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	"k8s.io/apimachinery/pkg/types"
+
+	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 
 	bocache "github.com/blanketops/environments/cache"
 	"github.com/blanketops/environments/core/cache"
@@ -82,7 +83,12 @@ func (s *ServiceUnitCache) SetBuildRef(ctx context.Context, nn types.NamespacedN
 	return s.SetField(ctx, nn, gen, "buildRef", buildRef)
 }
 
-func (s *ServiceUnitCache) GetBuildRef(ctx context.Context, nn types.NamespacedName, gen int64, into any) (bool, error) {
+func (s *ServiceUnitCache) GetBuildRef(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	into any,
+) (bool, error) {
 	return s.GetField(ctx, nn, gen, "buildRef", into)
 }
 
@@ -94,7 +100,11 @@ func (s *ServiceUnitCache) SetContainerPort(ctx context.Context, nn types.Namesp
 	return s.SetField(ctx, nn, gen, "containerPort", port)
 }
 
-func (s *ServiceUnitCache) GetContainerPort(ctx context.Context, nn types.NamespacedName, gen int64) (int, bool, error) {
+func (s *ServiceUnitCache) GetContainerPort(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (int, bool, error) {
 	var port int
 	found, err := s.GetField(ctx, nn, gen, "containerPort", &port)
 	return port, found, err
@@ -132,7 +142,12 @@ func (s *ServiceUnitCache) GetAppType(ctx context.Context, nn types.NamespacedNa
 // Typed Helpers: StackType
 // -----------------------------------------------------------------------------
 
-func (s *ServiceUnitCache) SetStackType(ctx context.Context, nn types.NamespacedName, gen int64, stackType string) error {
+func (s *ServiceUnitCache) SetStackType(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	stackType string,
+) error {
 	return s.SetField(ctx, nn, gen, "stackType", stackType)
 }
 
@@ -148,7 +163,12 @@ func (s *ServiceUnitCache) GetStackType(ctx context.Context, nn types.Namespaced
 // writes are best-effort: failures cost queryability, never correctness.
 // Returns the first error encountered for optional logging; callers
 // should not fail reconciliation on it.
-func (s *ServiceUnitCache) PublishResolved(ctx context.Context, nn types.NamespacedName, gen int64, r *serviceunitResolution.ResolvedServiceUnit) error {
+func (s *ServiceUnitCache) PublishResolved(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	r *serviceunitResolution.ResolvedServiceUnit,
+) error {
 	if r == nil || r.Spec == nil {
 		return nil
 	}

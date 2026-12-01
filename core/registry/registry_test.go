@@ -28,7 +28,12 @@ import (
 )
 
 var buildGVK = schema.GroupVersionKind{Group: "environments.blanketops.dev", Version: "v1alpha1", Kind: "Build"}
-var deploymentGVK = schema.GroupVersionKind{Group: "environments.blanketops.dev", Version: "v1alpha1", Kind: "Deployment"}
+
+var deploymentGVK = schema.GroupVersionKind{
+	Group:   "environments.blanketops.dev",
+	Version: "v1alpha1",
+	Kind:    "Deployment",
+}
 
 type fakeDomain struct {
 	gvk schema.GroupVersionKind

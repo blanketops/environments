@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package application always selects kapp as the Package execution backend (no strategy selection).
 
@@ -27,7 +26,7 @@ import (
 	"fmt"
 
 	packageapi "github.com/blanketops/environments/pkg/apis/packages/api"
-	"github.com/blanketops/environments/pkg/intent/package"
+	intent "github.com/blanketops/environments/pkg/intent/package"
 )
 
 // BackendSelector is intentionally boring.
@@ -52,11 +51,9 @@ func NewBackendSelector(
 func (b *BackendSelector) ForIntent(
 	_ *intent.PackageIntent,
 ) (packageapi.Provider, error) {
-
 	if b == nil || b.Kapp == nil {
 		return nil, fmt.Errorf("kapp provider must be configured for PackageService")
 	}
 
 	return b.Kapp, nil
 }
-

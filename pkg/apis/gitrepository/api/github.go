@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api provisions GitHub webhook and repository registration via Crossplane upjet-github.
 
@@ -194,7 +193,11 @@ func (p *GitHubProvider) Ensure(
 	spec domain.GitRepository,
 ) (domain.Result, error) {
 	if cr == nil || cr.Name == "" {
-		return domain.Failure("GitRepository CR or name is empty"), fmt.Errorf("ensure gitrepository: GitRepository CR or name is empty")
+		return domain.Failure(
+				"GitRepository CR or name is empty",
+			), fmt.Errorf(
+				"ensure gitrepository: GitRepository CR or name is empty",
+			)
 	}
 
 	if err := spec.Validate(); err != nil {
@@ -367,7 +370,10 @@ func (p *GitHubProvider) Teardown(
 	if len(pending) > 0 {
 		p.Log.Info("github.teardown: waiting for crossplane managed resources to delete",
 			"gitrepository", ctrlclient.ObjectKeyFromObject(cr), "pending", strings.Join(pending, ", "))
-		return fmt.Errorf("waiting for crossplane managed resources to finish deleting: %s", strings.Join(pending, ", "))
+		return fmt.Errorf(
+			"waiting for crossplane managed resources to finish deleting: %s",
+			strings.Join(pending, ", "),
+		)
 	}
 
 	p.Log.Info("github.teardown: complete", "repository", repositoryResourceName(cr))
@@ -386,7 +392,10 @@ func (p *GitHubProvider) Teardown(
 // (RepositoryList/RepositoryWebhookList) to be registered in the scheme — and
 // the api package registers only the singular kinds. Unstructured Gets carry
 // their own GVK and avoid that requirement.
-func (p *GitHubProvider) pendingManagedResources(ctx context.Context, cr *sourcesv1alpha1.GitRepository) ([]string, error) {
+func (p *GitHubProvider) pendingManagedResources(
+	ctx context.Context,
+	cr *sourcesv1alpha1.GitRepository,
+) ([]string, error) {
 	var pending []string
 
 	check := func(kind, name string) error {
@@ -413,4 +422,3 @@ func (p *GitHubProvider) pendingManagedResources(ctx context.Context, cr *source
 
 	return pending, nil
 }
-

@@ -66,7 +66,10 @@ func NewHookURLSecretReconciler(c client.Client, scheme *runtime.Scheme, log log
 
 // Reconcile creates or updates the hookurl Secret for resolved's repository
 // from its contract-declared hookUrl.
-func (r *HookURLSecretReconciler) Reconcile(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error {
+func (r *HookURLSecretReconciler) Reconcile(
+	ctx context.Context,
+	resolved *gitrepoResolution.ResolvedGitRepository,
+) error {
 	if resolved == nil || resolved.Repository == nil || resolved.Spec == nil {
 		return fmt.Errorf("resolved gitrepository is incomplete")
 	}

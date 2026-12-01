@@ -51,6 +51,9 @@ func NewAdapter() *Adapter {
 }
 
 // Resolve decodes and validates environment into a ResolvedEnvironment.
-func (a *Adapter) Resolve(ctx context.Context, environment *environmentv1alpha1.Environment) (*resolve.ResolvedEnvironment, error) {
+func (a *Adapter) Resolve(
+	ctx context.Context,
+	environment *environmentv1alpha1.Environment,
+) (*resolve.ResolvedEnvironment, error) {
 	return resolve.ResolveEnvironment(environment)
 }

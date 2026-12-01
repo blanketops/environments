@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package application writes PackageResult back onto Package CR status.contract and merges Conditions.
 
@@ -67,7 +66,6 @@ func (w *StatusWriter) Write(
 	result *domain.PackageResult,
 	runErr error,
 ) error {
-
 	// A provider that fails may return no result.
 	if result == nil {
 		result = &domain.PackageResult{Phase: domain.PackagePhaseUnknown}
@@ -222,7 +220,6 @@ func mergeCondition(
 	conds []metav1.Condition,
 	newCond metav1.Condition,
 ) []metav1.Condition {
-
 	for i, c := range conds {
 		if c.Type == newCond.Type {
 			conds[i] = newCond
@@ -231,4 +228,3 @@ func mergeCondition(
 	}
 	return append(conds, newCond)
 }
-

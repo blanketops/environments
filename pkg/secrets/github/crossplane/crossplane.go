@@ -45,7 +45,12 @@ type GitHubProviderSecretReconciler struct {
 
 // NewGitHubProviderSecretReconciler constructs a
 // GitHubProviderSecretReconciler targeting the given ESO store.
-func NewGitHubProviderSecretReconciler(c client.Client, log logr.Logger, storeName string, storeKind string) *GitHubProviderSecretReconciler {
+func NewGitHubProviderSecretReconciler(
+	c client.Client,
+	log logr.Logger,
+	storeName string,
+	storeKind string,
+) *GitHubProviderSecretReconciler {
 	return &GitHubProviderSecretReconciler{
 		Client:    c,
 		Log:       log,

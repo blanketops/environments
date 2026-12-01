@@ -130,7 +130,12 @@ func TestStatusWriter_WriteDeploymentResult_MergesExistingCondition(t *testing.T
 		Status: environmentv1alpha1.DeploymentStatus{
 			Conditions: []metav1.Condition{
 				{Type: "Ready", Status: metav1.ConditionFalse, Reason: "Stale", LastTransitionTime: metav1.Now()},
-				{Type: "SomeOtherCondition", Status: metav1.ConditionTrue, Reason: "Unrelated", LastTransitionTime: metav1.Now()},
+				{
+					Type:               "SomeOtherCondition",
+					Status:             metav1.ConditionTrue,
+					Reason:             "Unrelated",
+					LastTransitionTime: metav1.Now(),
+				},
 			},
 		},
 	}
@@ -151,7 +156,11 @@ func TestStatusWriter_WriteDeploymentResult_MergesExistingCondition(t *testing.T
 		t.Fatalf("Get: %v", err)
 	}
 	if len(got.Status.Conditions) != 2 {
-		t.Fatalf("len(conditions) = %d, want 2 (Ready updated in place, SomeOtherCondition preserved): %+v", len(got.Status.Conditions), got.Status.Conditions)
+		t.Fatalf(
+			"len(conditions) = %d, want 2 (Ready updated in place, SomeOtherCondition preserved): %+v",
+			len(got.Status.Conditions),
+			got.Status.Conditions,
+		)
 	}
 	for _, cond := range got.Status.Conditions {
 		if cond.Type == "Ready" && cond.Status != metav1.ConditionTrue {

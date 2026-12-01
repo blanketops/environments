@@ -1,0 +1,110 @@
+# .golangci.yml — golangci-lint v2 configuration for BlanketOps Environments
+# Run locally: golangci-lint run
+# CI uses golangci/golangci-lint-action@v9 with version: v2.15.0
+
+version: "2"
+
+run:
+  go: "1.27"
+  timeout: 5m
+  tests: true
+  concurrency: 4
+
+linters:
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - unused
+    - gosec
+    - bodyclose
+    - copyloopvar
+    - gochecknoinits
+    - gocognit
+    - gocritic
+    - gocyclo
+    - mnd
+    - goprintffuncname
+    - misspell
+    - nakedret
+    - noctx
+    - nolintlint
+    - prealloc
+    - predeclared
+    - revive
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - whitespace
+    - wrapcheck
+    - modernize
+    - errorlint
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+    - gci
+    - gofumpt
+    - golines
+
+linters-settings:
+  gosec:
+    excludes:
+      - G104
+    config:
+      excludes:
+        - '_test\.go$'
+  gocyclo:
+    min-complexity: 15
+  goconst:
+    min-len: 3
+    min-occurrences: 3
+  gocritic:
+    enabled-tags:
+      - diagnostic
+      - experimental
+      - opinionated
+      - performance
+      - style
+    disabled-checks:
+      - dupImport
+      - ifElseChain
+      - singleCaseSwitch
+      - whyNoLint
+  gocognit:
+    min-complexity: 50
+  govet:
+    enable-all: true
+    disable:
+      - fieldalignment
+  staticcheck:
+    checks: ["all", "-ST1000", "-ST1003", "-ST1016", "-ST1020", "-ST1021", "-ST1022", "-ST1023"]
+  errcheck:
+    check-type-assertions: true
+    check-blank: true
+  gofmt:
+    simplify: true
+  goimports:
+    local-prefixes: github.com/blanketops/environments
+
+issues:
+  exclude-rules:
+    - path: '_test\.go$'
+      linters:
+        - gosec
+        - goconst
+        - gocyclo
+        - gocognit
+    - path: 'vendor/'
+    - path: 'docs/code/'
+    - path: '\.pb\.go$'
+    - path: '_mock\.go$'
+    - linters:
+        - errcheck
+      text: 'Error return value of.*is not checked'
+      path: '_test\.go$'
+    - linters:
+        - godox
+      text: 'TODO'

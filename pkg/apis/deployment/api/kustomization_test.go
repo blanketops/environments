@@ -63,7 +63,7 @@ func commitFile(t *testing.T, remote, name, content string) string {
 	if out, err := utils.RunGit("", "clone", remote, scratch); err != nil {
 		t.Fatalf("clone scratch: %v: %s", err, out)
 	}
-	if err := os.WriteFile(filepath.Join(scratch, name), []byte(content), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(scratch, name), []byte(content), 0o644); err != nil {
 		t.Fatalf("write file: %v", err)
 	}
 	if out, err := utils.RunGit(scratch, "add", name); err != nil {

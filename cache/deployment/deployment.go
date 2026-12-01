@@ -28,8 +28,9 @@ package deployment
 import (
 	"context"
 
-	"github.com/blanketops/environments/core/cache"
 	"k8s.io/apimachinery/pkg/types"
+
+	"github.com/blanketops/environments/core/cache"
 
 	bocache "github.com/blanketops/environments/cache"
 	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
@@ -49,12 +50,20 @@ func NewDeploymentCache(c *cache.Cache) *DeploymentCache {
 // Typed Helpers: ServiceUnits
 // -----------------------------------------------------------------------------
 
-func (d *DeploymentCache) SetServiceUnits(ctx context.Context, nn types.NamespacedName, gen int64, units []string) error {
+func (d *DeploymentCache) SetServiceUnits(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	units []string,
+) error {
 	return d.SetField(ctx, nn, gen, "serviceUnits", units)
-
 }
 
-func (d *DeploymentCache) GetServiceUnits(ctx context.Context, nn types.NamespacedName, gen int64) ([]string, bool, error) {
+func (d *DeploymentCache) GetServiceUnits(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) ([]string, bool, error) {
 	var units []string
 	found, err := d.GetField(ctx, nn, gen, "serviceUnits", &units)
 	return units, found, err
@@ -92,11 +101,20 @@ func (d *DeploymentCache) GetStrategy(ctx context.Context, nn types.NamespacedNa
 // Typed Helpers: ImageAutomation
 // -----------------------------------------------------------------------------
 
-func (d *DeploymentCache) SetImageAutomation(ctx context.Context, nn types.NamespacedName, gen int64, enabled bool) error {
+func (d *DeploymentCache) SetImageAutomation(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	enabled bool,
+) error {
 	return d.SetField(ctx, nn, gen, "imageAutomation", enabled)
 }
 
-func (d *DeploymentCache) GetImageAutomation(ctx context.Context, nn types.NamespacedName, gen int64) (bool, bool, error) {
+func (d *DeploymentCache) GetImageAutomation(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (bool, bool, error) {
 	var auto bool
 	found, err := d.GetField(ctx, nn, gen, "imageAutomation", &auto)
 	return auto, found, err
@@ -106,11 +124,20 @@ func (d *DeploymentCache) GetImageAutomation(ctx context.Context, nn types.Names
 // Typed Helpers: ReconciliationStrategy
 // -----------------------------------------------------------------------------
 
-func (d *DeploymentCache) SetReconciliationStrategy(ctx context.Context, nn types.NamespacedName, gen int64, strategy string) error {
+func (d *DeploymentCache) SetReconciliationStrategy(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	strategy string,
+) error {
 	return d.SetField(ctx, nn, gen, "reconciliationStrategy", strategy)
 }
 
-func (d *DeploymentCache) GetReconciliationStrategy(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (d *DeploymentCache) GetReconciliationStrategy(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var rs string
 	found, err := d.GetField(ctx, nn, gen, "reconciliationStrategy", &rs)
 	return rs, found, err
@@ -138,7 +165,12 @@ func (d *DeploymentCache) SetManifestsRepo(ctx context.Context, nn types.Namespa
 	return d.SetField(ctx, nn, gen, "manifestsRepo", repo)
 }
 
-func (d *DeploymentCache) GetManifestsRepo(ctx context.Context, nn types.NamespacedName, gen int64, into any) (bool, error) {
+func (d *DeploymentCache) GetManifestsRepo(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	into any,
+) (bool, error) {
 	return d.GetField(ctx, nn, gen, "manifestsRepo", into)
 }
 
@@ -147,7 +179,12 @@ func (d *DeploymentCache) GetManifestsRepo(ctx context.Context, nn types.Namespa
 // failures cost queryability, never correctness. Returns the first error
 // encountered for optional logging; callers should not fail
 // reconciliation on it.
-func (d *DeploymentCache) PublishResolved(ctx context.Context, nn types.NamespacedName, gen int64, r *deploymentResolution.ResolvedDeployment) error {
+func (d *DeploymentCache) PublishResolved(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	r *deploymentResolution.ResolvedDeployment,
+) error {
 	if r == nil || r.Spec == nil {
 		return nil
 	}

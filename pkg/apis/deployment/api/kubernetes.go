@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api implements the Kubernetes Deployment and Service apply/teardown for ServiceUnits via server-side apply.
 
@@ -73,8 +72,11 @@ func NewK8SProvider(c client.Client, scheme *runtime.Scheme, log logr.Logger, re
 
 // ApplyServiceUnit applies the Deployment and Service objects for a single
 // ServiceUnit and reports the resulting observed state.
-func (p *K8SProvider) ApplyServiceUnit(ctx context.Context, intent *intent.DeploymentIntent, su *serviceunitIntent.ServiceUnitIntent) (*domain.ServiceUnitResult, error) {
-
+func (p *K8SProvider) ApplyServiceUnit(
+	ctx context.Context,
+	intent *intent.DeploymentIntent,
+	su *serviceunitIntent.ServiceUnitIntent,
+) (*domain.ServiceUnitResult, error) {
 	if err := p.applyDeployment(ctx, intent, su); err != nil {
 		return nil, err
 	}
@@ -102,8 +104,11 @@ func (p *K8SProvider) ApplyServiceUnit(ctx context.Context, intent *intent.Deplo
 	}, nil
 }
 
-func (p *K8SProvider) applyDeployment(ctx context.Context, intent *intent.DeploymentIntent, su *serviceunitIntent.ServiceUnitIntent) error {
-
+func (p *K8SProvider) applyDeployment(
+	ctx context.Context,
+	intent *intent.DeploymentIntent,
+	su *serviceunitIntent.ServiceUnitIntent,
+) error {
 	deploy := &appsv1.Deployment{
 		TypeMeta: metav1.TypeMeta{
 			APIVersion: "apps/v1",
@@ -155,8 +160,11 @@ func (p *K8SProvider) applyDeployment(ctx context.Context, intent *intent.Deploy
 	)
 }
 
-func (p *K8SProvider) applyService(ctx context.Context, intent *intent.DeploymentIntent, su *serviceunitIntent.ServiceUnitIntent) error {
-
+func (p *K8SProvider) applyService(
+	ctx context.Context,
+	intent *intent.DeploymentIntent,
+	su *serviceunitIntent.ServiceUnitIntent,
+) error {
 	svc := &corev1.Service{
 		TypeMeta: metav1.TypeMeta{
 			APIVersion: "v1",
@@ -189,8 +197,11 @@ func (p *K8SProvider) applyService(ctx context.Context, intent *intent.Deploymen
 	)
 }
 
-func (p *K8SProvider) isDeploymentReady(ctx context.Context, intent *intent.DeploymentIntent, su *serviceunitIntent.ServiceUnitIntent) (bool, error) {
-
+func (p *K8SProvider) isDeploymentReady(
+	ctx context.Context,
+	intent *intent.DeploymentIntent,
+	su *serviceunitIntent.ServiceUnitIntent,
+) (bool, error) {
 	var deploy appsv1.Deployment
 	if err := p.Client.Get(
 		ctx,
@@ -271,4 +282,3 @@ func imagePullSecrets(name string) []corev1.LocalObjectReference {
 	}
 	return []corev1.LocalObjectReference{{Name: name}}
 }
-

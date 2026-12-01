@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.n
 */
 
-
 /*
 Package application derives and sets the Ready condition on GitRepository CR status in-memory.
 
@@ -55,7 +54,6 @@ func (w *StatusWriter) Write(
 	result domain.Result,
 	err error,
 ) error {
-
 	now := metav1.NewTime(time.Now())
 
 	cond := metav1.Condition{
@@ -94,4 +92,3 @@ func (w *StatusWriter) Write(
 
 	return nil
 }
-

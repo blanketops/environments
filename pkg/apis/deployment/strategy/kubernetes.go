@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package strategy dispatches Rolling/BlueGreen rollout strategies against the Kubernetes runtime via api.K8SProvider.
 */
@@ -66,7 +65,6 @@ func (s *K8SStrategy) Teardown(
 func (s *K8SStrategy) Supports(
 	strategy intent.Strategy,
 ) bool {
-
 	switch strategy {
 	case intent.StrategyRolling,
 		intent.StrategyBlueGreen:
@@ -82,7 +80,6 @@ func (s *K8SStrategy) Execute(
 	ctx context.Context,
 	dIntent *intent.DeploymentIntent,
 ) (*domain.DeploymentResult, error) {
-
 	if !s.Supports(dIntent.Strategy) {
 		return nil, fmt.Errorf(
 			"strategy %s not supported for runtime %s",
@@ -113,7 +110,6 @@ func (s *K8SStrategy) executeRolling(
 	ctx context.Context,
 	dIntent *intent.DeploymentIntent,
 ) (*domain.DeploymentResult, error) {
-
 	results := make([]domain.ServiceUnitResult, 0, len(dIntent.ServiceUnits))
 
 	for _, su := range dIntent.ServiceUnits {
@@ -147,7 +143,6 @@ func (s *K8SStrategy) executeBlueGreen(
 	ctx context.Context,
 	dIntent *intent.DeploymentIntent,
 ) (*domain.DeploymentResult, error) {
-
 	s.Log.Info("BlueGreen currently mapped to rolling behavior")
 
 	return s.executeRolling(ctx, dIntent)
@@ -156,7 +151,6 @@ func (s *K8SStrategy) executeBlueGreen(
 func deriveDeploymentPhase(
 	results []domain.ServiceUnitResult,
 ) domain.DeploymentPhase {
-
 	if len(results) == 0 {
 		return domain.DeploymentPhase("Pending")
 	}
@@ -183,4 +177,3 @@ func deriveDeploymentPhase(
 
 	return domain.DeploymentPhase("Deploying")
 }
-

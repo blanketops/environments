@@ -62,7 +62,11 @@ func (Mapper) MapResolvedToDomain(rb *bldResolution.ResolvedBuild) (domain.Build
 		return domain.BuildSpec{}, fmt.Errorf("%w: build %q has no source url", domain.ErrInvalidBuild, rb.Build.Name)
 	}
 	if spec.Strategy.Name == "" {
-		return domain.BuildSpec{}, fmt.Errorf("%w: build %q has no strategy name", domain.ErrInvalidBuild, rb.Build.Name)
+		return domain.BuildSpec{}, fmt.Errorf(
+			"%w: build %q has no strategy name",
+			domain.ErrInvalidBuild,
+			rb.Build.Name,
+		)
 	}
 
 	var strategyKind string

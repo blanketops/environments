@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package utils provides shared helpers: ComputeExecutionHash, CreateOrPatch, RunGit, ParseImage, PrintRepoTree.
 */
@@ -37,13 +36,14 @@ import (
 	"github.com/blanketops/environments/pkg/apis/build/domain"
 )
 
+const shortHashLen = 12
+
 // ComputeExecutionHash hashes a build's semantic intent so equivalent builds
 // hash identically regardless of Kubernetes storage format or metadata.
 func ComputeExecutionHash(
 	spec *contractv1.BuildSpec,
 	trigger domain.TriggerContext,
 ) (string, error) {
-
 	if spec == nil {
 		return "", fmt.Errorf("build spec is nil")
 	}
@@ -182,4 +182,3 @@ func RunGitWithEnv(dir string, env []string, args ...string) (string, error) {
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
-

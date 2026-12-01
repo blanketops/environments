@@ -43,7 +43,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/blanketops/environments/pkg/utils"
 	"github.com/go-logr/logr"
 	shipwrightv1alpha1 "github.com/shipwright-io/build/pkg/apis/build/v1alpha1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -52,6 +51,8 @@ import (
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+
+	"github.com/blanketops/environments/pkg/utils"
 
 	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
@@ -81,7 +82,12 @@ type KanikoProvider struct {
 
 // NewKanikoProvider constructs a KanikoProvider with the given dependencies.
 // rec may be nil — the provider does not emit events directly.
-func NewKanikoProvider(client client.Client, scheme *runtime.Scheme, log logr.Logger, recorder events.EventRecorder) *KanikoProvider {
+func NewKanikoProvider(
+	client client.Client,
+	scheme *runtime.Scheme,
+	log logr.Logger,
+	recorder events.EventRecorder,
+) *KanikoProvider {
 	return &KanikoProvider{Client: client, Scheme: scheme, Log: log, Recorder: recorder}
 }
 
@@ -99,7 +105,10 @@ func NewKanikoProvider(client client.Client, scheme *runtime.Scheme, log logr.Lo
 //
 // Timeout is intentionally omitted from the Shipwright BuildSpec — timeout
 // policy is enforced at the BuildRun level by Shipwright's own machinery.
-func (p *KanikoProvider) CreateBuildSpec(spec domain.BuildSpec, build *buildResolution.ResolvedBuild) (*shipwrightv1alpha1.Build, error) {
+func (p *KanikoProvider) CreateBuildSpec(
+	spec domain.BuildSpec,
+	build *buildResolution.ResolvedBuild,
+) (*shipwrightv1alpha1.Build, error) {
 	if spec.SourceURL == "" {
 		return nil, fmt.Errorf("missing source URL")
 	}
@@ -169,7 +178,11 @@ func replaceImageTag(image, tag string) string {
 // Labels carry the execution identity for the buildrun observer to resolve
 // the owning Build CR and for retry counting (list by build name + hash).
 // The full hash is preserved in an annotation for audit purposes.
-func (p *KanikoProvider) CreateBuildRunSpec(build *buildResolution.ResolvedBuild, shipwrightBuild *shipwrightv1alpha1.Build, fullHash string) *shipwrightv1alpha1.BuildRun {
+func (p *KanikoProvider) CreateBuildRunSpec(
+	build *buildResolution.ResolvedBuild,
+	shipwrightBuild *shipwrightv1alpha1.Build,
+	fullHash string,
+) *shipwrightv1alpha1.BuildRun {
 	short := utils.ShortHash(fullHash)
 	return &shipwrightv1alpha1.BuildRun{
 		ObjectMeta: metav1.ObjectMeta{
@@ -207,13 +220,23 @@ func (p *KanikoProvider) CreateBuildRunSpec(build *buildResolution.ResolvedBuild
 // created if no run for the current execution hash exists — a hash collision
 // (same spec + same trigger context) is treated as "already triggered" and
 // the existing run is reused.
-func (p *KanikoProvider) Run(ctx context.Context, build *buildResolution.ResolvedBuild, spec domain.BuildSpec) (domain.BuildResult, error) {
+func (p *KanikoProvider) Run(
+	ctx context.Context,
+	build *buildResolution.ResolvedBuild,
+	spec domain.BuildSpec,
+) (domain.BuildResult, error) {
 	res := domain.BuildResult{
 		Success: false,
 		Message: "",
 	}
 
-	p.Log.Info("provider.run: starting orchestration", "build", client.ObjectKeyFromObject(build.Build).String(), "strategy", spec.StrategyName)
+	p.Log.Info(
+		"provider.run: starting orchestration",
+		"build",
+		client.ObjectKeyFromObject(build.Build).String(),
+		"strategy",
+		spec.StrategyName,
+	)
 
 	// ------------------------------------------------
 	// Stage 1: Upsert the Shipwright Build.
@@ -291,7 +314,15 @@ func (p *KanikoProvider) Run(ctx context.Context, build *buildResolution.Resolve
 	res.ExecutionRef = buildRun.Name
 	res.Message = "BuildRun " + buildRun.Name + "created"
 
-	p.Log.Info("provider.run: orchestration complete", "build", build.Build.Name, "buildRun", buildRun.Name, "image", spec.Image)
+	p.Log.Info(
+		"provider.run: orchestration complete",
+		"build",
+		build.Build.Name,
+		"buildRun",
+		buildRun.Name,
+		"image",
+		spec.Image,
+	)
 	return res, nil
 }
 

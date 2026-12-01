@@ -49,22 +49,34 @@ type specDiffCase struct {
 func TestMeaningfulChangePredicate_SpecDiffKinds(t *testing.T) {
 	cases := []specDiffCase{
 		{"Deployment", func(raw []byte) client.Object {
-			return &environmentsv1alpha1.Deployment{Spec: environmentsv1alpha1.DeploymentSpec{Contract: runtime.RawExtension{Raw: raw}}}
+			return &environmentsv1alpha1.Deployment{
+				Spec: environmentsv1alpha1.DeploymentSpec{Contract: runtime.RawExtension{Raw: raw}},
+			}
 		}},
 		{"GitHubEvent", func(raw []byte) client.Object {
-			return &eventsv1alpha1.GitHubEvent{Spec: eventsv1alpha1.GitHubEventSpec{Contract: runtime.RawExtension{Raw: raw}}}
+			return &eventsv1alpha1.GitHubEvent{
+				Spec: eventsv1alpha1.GitHubEventSpec{Contract: runtime.RawExtension{Raw: raw}},
+			}
 		}},
 		{"GitRepository", func(raw []byte) client.Object {
-			return &sourcesv1alpha1.GitRepository{Spec: sourcesv1alpha1.GitRepositorySpec{Contract: runtime.RawExtension{Raw: raw}}}
+			return &sourcesv1alpha1.GitRepository{
+				Spec: sourcesv1alpha1.GitRepositorySpec{Contract: runtime.RawExtension{Raw: raw}},
+			}
 		}},
 		{"Environment", func(raw []byte) client.Object {
-			return &environmentsv1alpha1.Environment{Spec: environmentsv1alpha1.EnvironmentSpec{Contract: runtime.RawExtension{Raw: raw}}}
+			return &environmentsv1alpha1.Environment{
+				Spec: environmentsv1alpha1.EnvironmentSpec{Contract: runtime.RawExtension{Raw: raw}},
+			}
 		}},
 		{"Package", func(raw []byte) client.Object {
-			return &environmentsv1alpha1.Package{Spec: environmentsv1alpha1.PackageSpec{Contract: runtime.RawExtension{Raw: raw}}}
+			return &environmentsv1alpha1.Package{
+				Spec: environmentsv1alpha1.PackageSpec{Contract: runtime.RawExtension{Raw: raw}},
+			}
 		}},
 		{"ServiceUnit", func(raw []byte) client.Object {
-			return &environmentsv1alpha1.ServiceUnit{Spec: environmentsv1alpha1.ServiceUnitSpec{Contract: runtime.RawExtension{Raw: raw}}}
+			return &environmentsv1alpha1.ServiceUnit{
+				Spec: environmentsv1alpha1.ServiceUnitSpec{Contract: runtime.RawExtension{Raw: raw}},
+			}
 		}},
 		{"Route", func(raw []byte) client.Object {
 			return &networksv1alpha1.Route{Spec: networksv1alpha1.RouteSpec{Contract: runtime.RawExtension{Raw: raw}}}

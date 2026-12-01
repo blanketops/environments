@@ -68,7 +68,6 @@ func (s *GitHubEventService) Reconcile(ctx context.Context, resolved *githubeven
 
 	// Write outcome to the GitHubEvent CR regardless of error.
 	return s.status.Write(ctx, resolved.Event, conditions...)
-
 }
 
 // Teardown removes the per-CR Argo Events infrastructure the provider created

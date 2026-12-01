@@ -17,10 +17,11 @@ import (
 	"context"
 	"testing"
 
-	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 
 	environmentapi "github.com/blanketops/environments/pkg/apis/environment/api"
 )

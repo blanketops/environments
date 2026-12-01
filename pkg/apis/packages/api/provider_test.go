@@ -89,7 +89,8 @@ func TestExecute_AppIsOwnedAndLabelled(t *testing.T) {
 			if err != nil {
 				t.Fatalf("get app: %v", err)
 			}
-			if app.Labels["environments.blanketops.dev/name"] != "app" || app.Labels["environments.blanketops.dev/type"] != "dev" {
+			if app.Labels["environments.blanketops.dev/name"] != "app" ||
+				app.Labels["environments.blanketops.dev/type"] != "dev" {
 				t.Errorf("labels = %v, want the Package's environments.blanketops.dev labels", app.Labels)
 			}
 			if len(app.OwnerReferences) != 1 {
@@ -262,7 +263,12 @@ func TestExecute_ReportsTheAppPhase(t *testing.T) {
 		wantPhase domain.PackagePhase
 	}{
 		{name: "not reported yet", wantPhase: domain.PackagePhasePending},
-		{name: "reconcile failed", status: corev1.ConditionFalse, message: "fetch failed", wantPhase: domain.PackagePhaseFailed},
+		{
+			name:      "reconcile failed",
+			status:    corev1.ConditionFalse,
+			message:   "fetch failed",
+			wantPhase: domain.PackagePhaseFailed,
+		},
 		{name: "reconcile succeeded", status: corev1.ConditionTrue, wantPhase: domain.PackagePhaseSucceeded},
 	}
 
@@ -294,7 +300,13 @@ func TestExecute_ReportsTheAppPhase(t *testing.T) {
 					t.Fatalf("Execute: %v", err)
 				}
 				if res.Phase != stage.wantPhase || res.Message != stage.message {
-					t.Errorf("phase = %s message = %q, want %s %q", res.Phase, res.Message, stage.wantPhase, stage.message)
+					t.Errorf(
+						"phase = %s message = %q, want %s %q",
+						res.Phase,
+						res.Message,
+						stage.wantPhase,
+						stage.message,
+					)
 				}
 				wantSuccess := stage.wantPhase == domain.PackagePhaseSucceeded
 				if res.Success != wantSuccess {
@@ -321,33 +333,59 @@ func TestApplicationStateFromApp(t *testing.T) {
 	}{
 		{name: "nothing reported", wantPhase: domain.ApplicationPhasePending},
 		{
-			name:      "reconciling",
-			status:    kappctrlv1alpha1.AppStatus{GenericStatus: kappctrlv1alpha1.GenericStatus{Conditions: []kappctrlv1alpha1.Condition{cond(kappctrlv1alpha1.Reconciling, corev1.ConditionTrue, "")}}},
+			name: "reconciling",
+			status: kappctrlv1alpha1.AppStatus{
+				GenericStatus: kappctrlv1alpha1.GenericStatus{
+					Conditions: []kappctrlv1alpha1.Condition{
+						cond(kappctrlv1alpha1.Reconciling, corev1.ConditionTrue, ""),
+					},
+				},
+			},
 			wantPhase: domain.ApplicationPhasePending,
 		},
 		{
-			name:      "succeeded",
-			status:    kappctrlv1alpha1.AppStatus{GenericStatus: kappctrlv1alpha1.GenericStatus{Conditions: []kappctrlv1alpha1.Condition{cond(kappctrlv1alpha1.ReconcileSucceeded, corev1.ConditionTrue, "")}}},
+			name: "succeeded",
+			status: kappctrlv1alpha1.AppStatus{
+				GenericStatus: kappctrlv1alpha1.GenericStatus{
+					Conditions: []kappctrlv1alpha1.Condition{
+						cond(kappctrlv1alpha1.ReconcileSucceeded, corev1.ConditionTrue, ""),
+					},
+				},
+			},
 			wantPhase: domain.ApplicationPhaseReady,
 		},
 		{
-			name:        "succeeded condition is false",
-			status:      kappctrlv1alpha1.AppStatus{GenericStatus: kappctrlv1alpha1.GenericStatus{Conditions: []kappctrlv1alpha1.Condition{cond(kappctrlv1alpha1.ReconcileSucceeded, corev1.ConditionFalse, "not yet")}}},
+			name: "succeeded condition is false",
+			status: kappctrlv1alpha1.AppStatus{
+				GenericStatus: kappctrlv1alpha1.GenericStatus{
+					Conditions: []kappctrlv1alpha1.Condition{
+						cond(kappctrlv1alpha1.ReconcileSucceeded, corev1.ConditionFalse, "not yet"),
+					},
+				},
+			},
 			wantPhase:   domain.ApplicationPhaseFailed,
 			wantMessage: "not yet",
 		},
 		{
 			name: "fetch failed, with the useful message",
 			status: kappctrlv1alpha1.AppStatus{GenericStatus: kappctrlv1alpha1.GenericStatus{
-				Conditions:         []kappctrlv1alpha1.Condition{cond(kappctrlv1alpha1.ReconcileFailed, corev1.ConditionTrue, "Fetching resources: Error")},
+				Conditions: []kappctrlv1alpha1.Condition{
+					cond(kappctrlv1alpha1.ReconcileFailed, corev1.ConditionTrue, "Fetching resources: Error"),
+				},
 				UsefulErrorMessage: "Host key verification failed",
 			}},
 			wantPhase:   domain.ApplicationPhaseFailed,
 			wantMessage: "Host key verification failed",
 		},
 		{
-			name:        "failed without a useful message",
-			status:      kappctrlv1alpha1.AppStatus{GenericStatus: kappctrlv1alpha1.GenericStatus{Conditions: []kappctrlv1alpha1.Condition{cond(kappctrlv1alpha1.ReconcileFailed, corev1.ConditionTrue, "Fetching resources: Error")}}},
+			name: "failed without a useful message",
+			status: kappctrlv1alpha1.AppStatus{
+				GenericStatus: kappctrlv1alpha1.GenericStatus{
+					Conditions: []kappctrlv1alpha1.Condition{
+						cond(kappctrlv1alpha1.ReconcileFailed, corev1.ConditionTrue, "Fetching resources: Error"),
+					},
+				},
+			},
 			wantPhase:   domain.ApplicationPhaseFailed,
 			wantMessage: "Fetching resources: Error",
 		},
@@ -355,10 +393,20 @@ func TestApplicationStateFromApp(t *testing.T) {
 			name: "deploy failed, with the useful message",
 			status: kappctrlv1alpha1.AppStatus{
 				GenericStatus: kappctrlv1alpha1.GenericStatus{
-					Conditions:         []kappctrlv1alpha1.Condition{cond(kappctrlv1alpha1.ReconcileFailed, corev1.ConditionTrue, "Deploying: Error (see .status.usefulErrorMessage for details)")},
+					Conditions: []kappctrlv1alpha1.Condition{
+						cond(
+							kappctrlv1alpha1.ReconcileFailed,
+							corev1.ConditionTrue,
+							"Deploying: Error (see .status.usefulErrorMessage for details)",
+						),
+					},
 					UsefulErrorMessage: "kapp: Error: configmaps is forbidden",
 				},
-				Deploy: &kappctrlv1alpha1.AppStatusDeploy{Finished: true, ExitCode: 1, Error: "Deploying: Error (see .status.usefulErrorMessage for details)"},
+				Deploy: &kappctrlv1alpha1.AppStatusDeploy{
+					Finished: true,
+					ExitCode: 1,
+					Error:    "Deploying: Error (see .status.usefulErrorMessage for details)",
+				},
 			},
 			wantPhase:   domain.ApplicationPhaseFailed,
 			wantMessage: "kapp: Error: configmaps is forbidden",
@@ -366,8 +414,16 @@ func TestApplicationStateFromApp(t *testing.T) {
 		{
 			name: "deploy error is the message when there is no useful one",
 			status: kappctrlv1alpha1.AppStatus{
-				GenericStatus: kappctrlv1alpha1.GenericStatus{Conditions: []kappctrlv1alpha1.Condition{cond(kappctrlv1alpha1.ReconcileFailed, corev1.ConditionTrue, "Deploying: Error")}},
-				Deploy:        &kappctrlv1alpha1.AppStatusDeploy{Finished: true, ExitCode: 1, Error: "kapp: resource rejected"},
+				GenericStatus: kappctrlv1alpha1.GenericStatus{
+					Conditions: []kappctrlv1alpha1.Condition{
+						cond(kappctrlv1alpha1.ReconcileFailed, corev1.ConditionTrue, "Deploying: Error"),
+					},
+				},
+				Deploy: &kappctrlv1alpha1.AppStatusDeploy{
+					Finished: true,
+					ExitCode: 1,
+					Error:    "kapp: resource rejected",
+				},
 			},
 			wantPhase:   domain.ApplicationPhaseFailed,
 			wantMessage: "kapp: resource rejected",
@@ -381,7 +437,13 @@ func TestApplicationStateFromApp(t *testing.T) {
 
 			state := ApplicationStateFromApp(app)
 			if state.Phase != tt.wantPhase || state.Message != tt.wantMessage {
-				t.Errorf("phase = %s message = %q, want %s %q", state.Phase, state.Message, tt.wantPhase, tt.wantMessage)
+				t.Errorf(
+					"phase = %s message = %q, want %s %q",
+					state.Phase,
+					state.Message,
+					tt.wantPhase,
+					tt.wantMessage,
+				)
 			}
 			if state.Name != "app-package" || state.Namespace != "default" {
 				t.Errorf("identity = %s/%s", state.Namespace, state.Name)
@@ -444,7 +506,11 @@ func TestBuildKappApplication_ServiceAccount(t *testing.T) {
 		t.Errorf("serviceAccountName = %q, want app-package-package", app.Spec.ServiceAccountName)
 	}
 	if app.Spec.ServiceAccountName != in.ID.ServiceAccountName() {
-		t.Errorf("serviceAccountName = %q, want the name the domain decides, %q", app.Spec.ServiceAccountName, in.ID.ServiceAccountName())
+		t.Errorf(
+			"serviceAccountName = %q, want the name the domain decides, %q",
+			app.Spec.ServiceAccountName,
+			in.ID.ServiceAccountName(),
+		)
 	}
 }
 

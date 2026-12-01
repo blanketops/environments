@@ -83,7 +83,8 @@ func TestToBuildContract_FullyPopulated(t *testing.T) {
 	if out.ServiceAccount == nil || out.ServiceAccount.Name != "sa" {
 		t.Fatalf("unexpected ServiceAccount: %+v", out.ServiceAccount)
 	}
-	if out.Policy == nil || out.Policy.Retry == nil || !out.Policy.Retry.OnFailure || out.Policy.Retry.MaxAttempts != 3 {
+	if out.Policy == nil || out.Policy.Retry == nil || !out.Policy.Retry.OnFailure ||
+		out.Policy.Retry.MaxAttempts != 3 {
 		t.Fatalf("unexpected Policy: %+v", out.Policy)
 	}
 }

@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package application maps resolved Deployment and ServiceUnit contracts into pure domain DeploymentSpec and ServiceUnitIntent.
 
@@ -51,7 +50,6 @@ func NewMapper() *Mapper {
 func (Mapper) MapResolvedToDomain(
 	rd *deploymentResolution.ResolvedDeployment,
 ) domain.DeploymentSpec {
-
 	if rd == nil || rd.Spec == nil {
 		panic("nil ResolvedDeployment (resolver bug)")
 	}
@@ -124,4 +122,3 @@ func (Mapper) MapResolvedToDomain(
 		ReconciliationStrategy: domain.ReconciliationStrategy(spec.ReconciliationStrategy),
 	}
 }
-

@@ -23,12 +23,13 @@ import (
 	"testing"
 	"time"
 
-	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	serviceunitCache "github.com/blanketops/environments/cache/serviceunit"
@@ -138,9 +139,24 @@ func TestServiceUnitConditions(t *testing.T) {
 		wantStatus metav1.ConditionStatus
 	}{
 		{"ready", domain.Result{Phase: domain.PhaseReady}, "ServiceUnitReady", metav1.ConditionTrue},
-		{"failed", domain.Result{Phase: domain.PhaseFailed, Message: "boom"}, "ServiceUnitFailed", metav1.ConditionFalse},
-		{"pending", domain.Result{Phase: domain.PhasePending, Message: "waiting"}, "ServiceUnitPending", metav1.ConditionFalse},
-		{"deploying falls to default", domain.Result{Phase: domain.PhaseDeploying}, "ServiceUnitPending", metav1.ConditionFalse},
+		{
+			"failed",
+			domain.Result{Phase: domain.PhaseFailed, Message: "boom"},
+			"ServiceUnitFailed",
+			metav1.ConditionFalse,
+		},
+		{
+			"pending",
+			domain.Result{Phase: domain.PhasePending, Message: "waiting"},
+			"ServiceUnitPending",
+			metav1.ConditionFalse,
+		},
+		{
+			"deploying falls to default",
+			domain.Result{Phase: domain.PhaseDeploying},
+			"ServiceUnitPending",
+			metav1.ConditionFalse,
+		},
 	}
 
 	for _, tt := range tests {
@@ -237,6 +253,10 @@ func TestServiceUnitService_Reconcile_PublishesToCache(t *testing.T) {
 		t.Fatalf("GetImage: %v", err)
 	}
 	if !found || image != "docker.io/blanketops/api:v1.2.3" {
-		t.Errorf("cached image = %q, found=%v; want docker.io/blanketops/api:v1.2.3, true — Reconcile did not publish to the cache", image, found)
+		t.Errorf(
+			"cached image = %q, found=%v; want docker.io/blanketops/api:v1.2.3, true — Reconcile did not publish to the cache",
+			image,
+			found,
+		)
 	}
 }

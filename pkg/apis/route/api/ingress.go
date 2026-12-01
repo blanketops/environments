@@ -162,7 +162,6 @@ func (p *IngressProvider) Ensure(
 
 		return nil
 	})
-
 	if err != nil {
 		return domain.RouteResult{
 			Phase:   domain.PhaseFailed,

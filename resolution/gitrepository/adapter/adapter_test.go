@@ -19,15 +19,20 @@ import (
 	"context"
 	"testing"
 
-	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 )
 
 func TestAdapter_Resolve(t *testing.T) {
 	a := NewAdapter()
 	r := &sourcesv1alpha1.GitRepository{
 		Spec: sourcesv1alpha1.GitRepositorySpec{
-			Contract: runtime.RawExtension{Raw: []byte(`{"provider":"github","hookUrl":"https://hooks/x","repository":{"owner":"blanketops","name":"environments"}}`)},
+			Contract: runtime.RawExtension{
+				Raw: []byte(
+					`{"provider":"github","hookUrl":"https://hooks/x","repository":{"owner":"blanketops","name":"environments"}}`,
+				),
+			},
 		},
 	}
 	resolved, err := a.Resolve(context.Background(), r)

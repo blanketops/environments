@@ -27,10 +27,11 @@ import (
 	"errors"
 	"fmt"
 
-	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 
 	builddomain "github.com/blanketops/environments/pkg/apis/build/domain"
 	buildresolution "github.com/blanketops/environments/resolution/build/resolve"
@@ -105,7 +106,13 @@ func InjectBuildImage(ctx context.Context, c client.Reader, su *serviceunitresol
 		return nil
 	}
 	if key.Namespace != su.ServiceUnit.Namespace {
-		return fmt.Errorf("serviceunit %s/%s names build %s: %w", su.ServiceUnit.Namespace, su.ServiceUnit.Name, key, ErrBuildInOtherNamespace)
+		return fmt.Errorf(
+			"serviceunit %s/%s names build %s: %w",
+			su.ServiceUnit.Namespace,
+			su.ServiceUnit.Name,
+			key,
+			ErrBuildInOtherNamespace,
+		)
 	}
 
 	build := &environmentsv1alpha1.Build{}

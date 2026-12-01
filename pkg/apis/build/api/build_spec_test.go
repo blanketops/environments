@@ -313,7 +313,11 @@ func TestRun_SameRetryAttemptIsIdempotent(t *testing.T) {
 			second := mustRun(t, p, rb)
 
 			if first.ExecutionRef != second.ExecutionRef {
-				t.Errorf("ExecutionRef changed across identical runs: %q then %q", first.ExecutionRef, second.ExecutionRef)
+				t.Errorf(
+					"ExecutionRef changed across identical runs: %q then %q",
+					first.ExecutionRef,
+					second.ExecutionRef,
+				)
 			}
 			if got := len(listRuns(t, c, rb)); got != 1 {
 				t.Errorf("%d BuildRuns, want 1", got)
@@ -518,8 +522,19 @@ func TestCreateBuildSpec_CredentialsOnlyWhenDeclared(t *testing.T) {
 		wantNilClone bool
 		wantNilPush  bool
 	}{
-		{name: "both declared", cloneSecret: "git-creds", pushSecret: "registry-creds", wantClone: "git-creds", wantPush: "registry-creds"},
-		{name: "public source, private registry", pushSecret: "registry-creds", wantNilClone: true, wantPush: "registry-creds"},
+		{
+			name:        "both declared",
+			cloneSecret: "git-creds",
+			pushSecret:  "registry-creds",
+			wantClone:   "git-creds",
+			wantPush:    "registry-creds",
+		},
+		{
+			name:         "public source, private registry",
+			pushSecret:   "registry-creds",
+			wantNilClone: true,
+			wantPush:     "registry-creds",
+		},
 		{name: "private source, no push secret", cloneSecret: "git-creds", wantClone: "git-creds", wantNilPush: true},
 		{name: "neither declared", wantNilClone: true, wantNilPush: true},
 	}
@@ -555,8 +570,15 @@ func TestRun_BuildRunUsesTheDeclaredServiceAccount(t *testing.T) {
 		serviceAccount *buildResolution.ResolvedServiceAccount
 		want           string
 	}{
-		{name: "declared", serviceAccount: &buildResolution.ResolvedServiceAccount{Name: "build-bot", Secret: "registry-creds"}, want: "build-bot"},
-		{name: "declared without a name", serviceAccount: &buildResolution.ResolvedServiceAccount{Secret: "registry-creds"}},
+		{
+			name:           "declared",
+			serviceAccount: &buildResolution.ResolvedServiceAccount{Name: "build-bot", Secret: "registry-creds"},
+			want:           "build-bot",
+		},
+		{
+			name:           "declared without a name",
+			serviceAccount: &buildResolution.ResolvedServiceAccount{Secret: "registry-creds"},
+		},
 		{name: "not declared"},
 	}
 

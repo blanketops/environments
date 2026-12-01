@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package serviceunit defines RouteRef and RouteIntent for serviceunit routing configuration.
 
@@ -28,6 +27,5 @@ type RouteIntent struct {
 	Host       string
 	Path       string
 	TLSEnabled bool
-	//Runtime    Runtime
+	// Runtime    Runtime
 }
-

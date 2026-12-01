@@ -92,7 +92,12 @@ func (d *DomainCache) GetMTLSEnforced(ctx context.Context, nn types.NamespacedNa
 	return e, found, err
 }
 
-func (d *DomainCache) SetRenewBefore(ctx context.Context, nn types.NamespacedName, gen int64, renewBefore string) error {
+func (d *DomainCache) SetRenewBefore(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	renewBefore string,
+) error {
 	return d.SetField(ctx, nn, gen, "renewBefore", renewBefore)
 }
 
@@ -124,11 +129,20 @@ func (d *DomainCache) GetDomainReady(ctx context.Context, nn types.NamespacedNam
 
 // SetCertificateRefName caches the Certificate resource name emitted by the
 // controller. Set only for custom TLS strategy — empty for platform strategy.
-func (d *DomainCache) SetCertificateRefName(ctx context.Context, nn types.NamespacedName, gen int64, name string) error {
+func (d *DomainCache) SetCertificateRefName(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) error {
 	return d.SetField(ctx, nn, gen, "certificateRefName", name)
 }
 
-func (d *DomainCache) GetCertificateRefName(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (d *DomainCache) GetCertificateRefName(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var n string
 	found, err := d.GetField(ctx, nn, gen, "certificateRefName", &n)
 	return n, found, err
@@ -136,11 +150,20 @@ func (d *DomainCache) GetCertificateRefName(ctx context.Context, nn types.Namesp
 
 // SetCertificateRefNamespace caches the Certificate resource namespace.
 // For custom strategy this is always the Domain's own namespace.
-func (d *DomainCache) SetCertificateRefNamespace(ctx context.Context, nn types.NamespacedName, gen int64, namespace string) error {
+func (d *DomainCache) SetCertificateRefNamespace(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	namespace string,
+) error {
 	return d.SetField(ctx, nn, gen, "certificateRefNamespace", namespace)
 }
 
-func (d *DomainCache) GetCertificateRefNamespace(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (d *DomainCache) GetCertificateRefNamespace(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var ns string
 	found, err := d.GetField(ctx, nn, gen, "certificateRefNamespace", &ns)
 	return ns, found, err
@@ -148,11 +171,20 @@ func (d *DomainCache) GetCertificateRefNamespace(ctx context.Context, nn types.N
 
 // SetDomainMappingRefName caches the Knative DomainMapping resource name
 // emitted by the controller. Set once materialised, cleared on deletion.
-func (d *DomainCache) SetDomainMappingRefName(ctx context.Context, nn types.NamespacedName, gen int64, name string) error {
+func (d *DomainCache) SetDomainMappingRefName(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) error {
 	return d.SetField(ctx, nn, gen, "domainMappingRefName", name)
 }
 
-func (d *DomainCache) GetDomainMappingRefName(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (d *DomainCache) GetDomainMappingRefName(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var n string
 	found, err := d.GetField(ctx, nn, gen, "domainMappingRefName", &n)
 	return n, found, err
@@ -160,11 +192,20 @@ func (d *DomainCache) GetDomainMappingRefName(ctx context.Context, nn types.Name
 
 // SetDomainMappingRefNamespace caches the Knative DomainMapping namespace.
 // Always the Domain's own namespace — cached for mediator fast-path reads.
-func (d *DomainCache) SetDomainMappingRefNamespace(ctx context.Context, nn types.NamespacedName, gen int64, namespace string) error {
+func (d *DomainCache) SetDomainMappingRefNamespace(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	namespace string,
+) error {
 	return d.SetField(ctx, nn, gen, "domainMappingRefNamespace", namespace)
 }
 
-func (d *DomainCache) GetDomainMappingRefNamespace(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (d *DomainCache) GetDomainMappingRefNamespace(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var ns string
 	found, err := d.GetField(ctx, nn, gen, "domainMappingRefNamespace", &ns)
 	return ns, found, err
@@ -178,7 +219,12 @@ func (d *DomainCache) GetDomainMappingRefNamespace(ctx context.Context, nn types
 // field-level projection. All writes are best-effort: failures cost
 // queryability, never correctness. Returns the first error encountered
 // for optional logging; callers should not fail reconciliation on it.
-func (d *DomainCache) PublishResolved(ctx context.Context, nn types.NamespacedName, gen int64, res *domainResolution.ResolvedDomain) error {
+func (d *DomainCache) PublishResolved(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	res *domainResolution.ResolvedDomain,
+) error {
 	if res == nil || res.Spec == nil {
 		return nil
 	}

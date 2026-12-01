@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package serviceaccounts converges the ServiceAccount a Package's kapp App deploys as.
 */
@@ -69,7 +68,6 @@ func (r *PackageServiceAccountReconciler) Reconcile(
 	ctx context.Context,
 	pkg *packageResolution.ResolvedPackage,
 ) error {
-
 	if pkg == nil || pkg.Package == nil || pkg.Spec == nil {
 		return nil
 	}
@@ -105,11 +103,9 @@ func (r *PackageServiceAccountReconciler) Reconcile(
 		},
 		existing,
 	)
-
 	// ---------------------------------------------------------------------
 	// Create if missing
 	// ---------------------------------------------------------------------
-
 	if err != nil {
 		if apierrors.IsNotFound(err) {
 			r.Log.Info(
@@ -198,4 +194,3 @@ func packageID(pkg *packageResolution.ResolvedPackage) domain.PackageID {
 		Name:      pkg.Package.Name,
 	}
 }
-

@@ -19,8 +19,9 @@ import (
 	"strings"
 	"testing"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 )
 
 func deploymentWithContract(raw string) *environmentv1alpha1.Deployment {
@@ -184,7 +185,9 @@ func TestResolveDeployment_GitOwnerDeclaredButEmpty(t *testing.T) {
 }
 
 func TestResolveDeployment_ManifestsRepoMissingURL(t *testing.T) {
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{},"reconciliationStrategy":"kustomize"}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{},"reconciliationStrategy":"kustomize"}`,
+	)
 	_, err := ResolveDeployment(d)
 	if err == nil || !strings.Contains(err.Error(), "manifestsRepo.url") {
 		t.Fatalf("expected manifestsRepo.url error, got %v", err)
@@ -192,7 +195,9 @@ func TestResolveDeployment_ManifestsRepoMissingURL(t *testing.T) {
 }
 
 func TestResolveDeployment_ManifestsRepoCloneSecretDeclaredButEmpty(t *testing.T) {
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x","cloneSecret":""},"reconciliationStrategy":"kustomize"}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x","cloneSecret":""},"reconciliationStrategy":"kustomize"}`,
+	)
 	_, err := ResolveDeployment(d)
 	if err == nil || !strings.Contains(err.Error(), "manifestsRepo.cloneSecret declared but empty") {
 		t.Fatalf("expected cloneSecret error, got %v", err)
@@ -200,23 +205,31 @@ func TestResolveDeployment_ManifestsRepoCloneSecretDeclaredButEmpty(t *testing.T
 }
 
 func TestResolveDeployment_ManifestsRepoRequiresReconciliationStrategy(t *testing.T) {
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"}}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"}}`,
+	)
 	_, err := ResolveDeployment(d)
-	if err == nil || !strings.Contains(err.Error(), "reconciliationStrategy is required when manifestsRepo is defined") {
+	if err == nil ||
+		!strings.Contains(err.Error(), "reconciliationStrategy is required when manifestsRepo is defined") {
 		t.Fatalf("expected reconciliationStrategy-required error, got %v", err)
 	}
 }
 
 func TestResolveDeployment_ReconciliationStrategyForbiddenWithoutManifestsRepo(t *testing.T) {
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","reconciliationStrategy":"kustomize"}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","reconciliationStrategy":"kustomize"}`,
+	)
 	_, err := ResolveDeployment(d)
-	if err == nil || !strings.Contains(err.Error(), "reconciliationStrategy cannot be set when manifestsRepo is not defined") {
+	if err == nil ||
+		!strings.Contains(err.Error(), "reconciliationStrategy cannot be set when manifestsRepo is not defined") {
 		t.Fatalf("expected forbidden error, got %v", err)
 	}
 }
 
 func TestResolveDeployment_ReconciliationStrategyKustomize(t *testing.T) {
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x","ref":"main","path":"/k8s"},"reconciliationStrategy":"kustomize"}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x","ref":"main","path":"/k8s"},"reconciliationStrategy":"kustomize"}`,
+	)
 	resolved, err := ResolveDeployment(d)
 	if err != nil {
 		t.Fatalf("ResolveDeployment: %v", err)
@@ -230,7 +243,9 @@ func TestResolveDeployment_ReconciliationStrategyKustomize(t *testing.T) {
 }
 
 func TestResolveDeployment_ReconciliationStrategyHelm(t *testing.T) {
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"},"reconciliationStrategy":"helm"}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"},"reconciliationStrategy":"helm"}`,
+	)
 	resolved, err := ResolveDeployment(d)
 	if err != nil {
 		t.Fatalf("ResolveDeployment: %v", err)
@@ -241,7 +256,9 @@ func TestResolveDeployment_ReconciliationStrategyHelm(t *testing.T) {
 }
 
 func TestResolveDeployment_ReconciliationStrategyUnsupportedString(t *testing.T) {
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"},"reconciliationStrategy":"bogus"}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"},"reconciliationStrategy":"bogus"}`,
+	)
 	_, err := ResolveDeployment(d)
 	if err == nil || !strings.Contains(err.Error(), "unsupported reconciliationStrategy") {
 		t.Fatalf("expected unsupported reconciliationStrategy error, got %v", err)
@@ -250,7 +267,9 @@ func TestResolveDeployment_ReconciliationStrategyUnsupportedString(t *testing.T)
 
 func TestResolveDeployment_ReconciliationStrategyRawEnumValue(t *testing.T) {
 	// float64(1) == RECONCILIATION_STRATEGY_KUSTOMIZE
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"},"reconciliationStrategy":1}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"},"reconciliationStrategy":1}`,
+	)
 	resolved, err := ResolveDeployment(d)
 	if err != nil {
 		t.Fatalf("ResolveDeployment: %v", err)
@@ -261,7 +280,9 @@ func TestResolveDeployment_ReconciliationStrategyRawEnumValue(t *testing.T) {
 }
 
 func TestResolveDeployment_ImageAutomation(t *testing.T) {
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","imageAutomation":true}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","imageAutomation":true}`,
+	)
 	resolved, err := ResolveDeployment(d)
 	if err != nil {
 		t.Fatalf("ResolveDeployment: %v", err)
@@ -273,7 +294,9 @@ func TestResolveDeployment_ImageAutomation(t *testing.T) {
 
 func TestResolveDeployment_ReconciliationStrategyRawEnumUnspecified(t *testing.T) {
 	// float64(0) == RECONCILIATION_STRATEGY_UNSPECIFIED
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"},"reconciliationStrategy":0}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"},"reconciliationStrategy":0}`,
+	)
 	resolved, err := ResolveDeployment(d)
 	if err != nil {
 		t.Fatalf("ResolveDeployment: %v", err)
@@ -284,7 +307,9 @@ func TestResolveDeployment_ReconciliationStrategyRawEnumUnspecified(t *testing.T
 }
 
 func TestResolveDeployment_ReconciliationStrategyWrongType(t *testing.T) {
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"},"reconciliationStrategy":true}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"},"reconciliationStrategy":true}`,
+	)
 	_, err := ResolveDeployment(d)
 	if err == nil || !strings.Contains(err.Error(), "reconciliationStrategy is required") {
 		t.Fatalf("expected reconciliationStrategy-required error for wrong type, got %v", err)
@@ -300,7 +325,9 @@ func TestResolveDeployment_StrategyWrongType(t *testing.T) {
 }
 
 func TestResolveDeployment_ManifestsRepoURLWrongType(t *testing.T) {
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":5},"reconciliationStrategy":"kustomize"}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":5},"reconciliationStrategy":"kustomize"}`,
+	)
 	_, err := ResolveDeployment(d)
 	if err == nil || !strings.Contains(err.Error(), "manifestsRepo.url") {
 		t.Fatalf("expected manifestsRepo.url type error, got %v", err)
@@ -312,7 +339,9 @@ func TestResolveDeployment_ReconciliationStrategyRawEnumOutOfRange(t *testing.T)
 	// enum value with no range validation — 99 has no corresponding domain
 	// ReconciliationStrategy, exercising normalizeReconciliationStrategy's
 	// default branch.
-	d := deploymentWithContract(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"},"reconciliationStrategy":99}`)
+	d := deploymentWithContract(
+		`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling","manifestsRepo":{"url":"git@x"},"reconciliationStrategy":99}`,
+	)
 	_, err := ResolveDeployment(d)
 	if err == nil || !strings.Contains(err.Error(), "unsupported reconciliation strategy enum") {
 		t.Fatalf("expected unsupported reconciliation strategy enum error, got %v", err)
@@ -327,7 +356,7 @@ func FuzzResolveDeployment(f *testing.F) {
 	f.Add(`{"serviceUnits":["su1"],"runtime":"bogus","strategy":"Rolling"}`)
 	f.Add(`{"serviceUnits":["su1"],"runtime":"knative","strategy":"Rolling"}`)
 
-	f.Fuzz(func(t *testing.T, raw string) {
+	f.Fuzz(func(_ *testing.T, raw string) {
 		d := deploymentWithContract(raw)
 		_, _ = ResolveDeployment(d)
 	})

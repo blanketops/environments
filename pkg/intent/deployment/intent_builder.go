@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package deployment builds DeploymentIntent from fully resolved inputs — the canonical constructor for DeploymentService.
 
@@ -53,7 +52,6 @@ func (b *IntentBuilder) Build(
 	depl *deploymentResolution.ResolvedDeployment,
 	serviceUnits []serviceunitResolution.ResolvedServiceUnit,
 ) (*DeploymentIntent, error) {
-
 	if depl == nil || depl.Spec == nil {
 		return nil, fmt.Errorf("nil ResolvedDeployment (resolver bug)")
 	}
@@ -90,7 +88,6 @@ func (b *IntentBuilder) Build(
 func (b *IntentBuilder) BuildTeardown(
 	depl *deploymentResolution.ResolvedDeployment,
 ) (*DeploymentIntent, error) {
-
 	if depl == nil || depl.Deployment == nil || depl.Spec == nil {
 		return nil, fmt.Errorf("nil ResolvedDeployment (resolver bug)")
 	}
@@ -109,7 +106,6 @@ func newDeploymentIntent(
 	depl *deploymentResolution.ResolvedDeployment,
 	units []serviceunitIntent.ServiceUnitIntent,
 ) *DeploymentIntent {
-
 	var manifestsRepo *ManifestsRepo
 
 	if depl.Spec.ManifestsRepo != nil {
@@ -142,4 +138,3 @@ func newDeploymentIntent(
 		GeneratedAt: time.Now(),
 	}
 }
-

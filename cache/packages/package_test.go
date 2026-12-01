@@ -146,7 +146,8 @@ func TestPackageCache_PublishResolved(t *testing.T) {
 			t.Errorf("GetKappDiff = %v, %v", v, found)
 		}
 		var stateRepo packagesResolution.ResolvedStateRepository
-		if found, _ := c.GetStateRepo(context.Background(), nn, 1, &stateRepo); !found || stateRepo.URL != "https://git.example/state" {
+		if found, _ := c.GetStateRepo(context.Background(), nn, 1, &stateRepo); !found ||
+			stateRepo.URL != "https://git.example/state" {
 			t.Errorf("GetStateRepo = %+v, %v", stateRepo, found)
 		}
 	})

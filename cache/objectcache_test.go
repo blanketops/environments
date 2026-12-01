@@ -135,7 +135,11 @@ func TestObjectCache_GenerationScoping(t *testing.T) {
 	}
 
 	if gen1 != "v1" || gen2 != "v2" {
-		t.Errorf("gen1=%q gen2=%q, want v1/v2 — a spec change must not clobber the prior generation's entry", gen1, gen2)
+		t.Errorf(
+			"gen1=%q gen2=%q, want v1/v2 — a spec change must not clobber the prior generation's entry",
+			gen1,
+			gen2,
+		)
 	}
 }
 

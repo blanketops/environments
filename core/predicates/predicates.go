@@ -58,7 +58,6 @@ import (
 func MeaningfulChangePredicate() predicate.Funcs {
 	return predicate.Funcs{
 		UpdateFunc: func(e event.UpdateEvent) bool {
-
 			// Entering deletion is a metadata-only transition — the spec is
 			// unchanged when deletionTimestamp is set — but teardown is
 			// finalizer-gated and must run. The spec-only diffs below would

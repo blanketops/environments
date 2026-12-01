@@ -178,7 +178,11 @@ func TestDeploymentFluxGitSSHSecretReconciler_Delete_RemovesSecret(t *testing.T)
 		t.Fatalf("Delete: %v", err)
 	}
 
-	err := c.Get(context.Background(), client.ObjectKey{Name: "my-deployment-flux-ssh", Namespace: "default"}, &corev1.Secret{})
+	err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "my-deployment-flux-ssh", Namespace: "default"},
+		&corev1.Secret{},
+	)
 	if !apierrors.IsNotFound(err) {
 		t.Fatalf("expected secret to be deleted, got err: %v", err)
 	}

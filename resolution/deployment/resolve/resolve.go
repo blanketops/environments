@@ -291,7 +291,9 @@ func resolveReconciliationStrategy(raw any) (commoncontractv1.ReconciliationStra
 	}
 }
 
-func normalizeReconciliationStrategy(rt commoncontractv1.ReconciliationStrategy_ReconciliationStrategy) (ReconciliationStrategy, error) {
+func normalizeReconciliationStrategy(
+	rt commoncontractv1.ReconciliationStrategy_ReconciliationStrategy,
+) (ReconciliationStrategy, error) {
 	switch rt {
 	case commoncontractv1.ReconciliationStrategy_RECONCILIATION_STRATEGY_KUSTOMIZE:
 		return ReconciliationKustomize, nil
