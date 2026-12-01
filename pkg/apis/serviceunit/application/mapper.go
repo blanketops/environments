@@ -29,7 +29,6 @@ import (
 	"fmt"
 
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
-
 	"github.com/blanketops/environments/pkg/apis/serviceunit/domain"
 	serviceunitResolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
 )
@@ -48,7 +47,9 @@ func NewMapper() *Mapper {
 // Panics on resolver invariant violations (unrecognised Type) — these
 // indicate a resolver bug, not a user error, and must not be silently
 // swallowed. All other fields are mapped verbatim.
-func (Mapper) MapResolvedToDomain(rsu *serviceunitResolution.ResolvedServiceUnit) domain.ServiceUnit {
+func (Mapper) MapResolvedToDomain(
+	rsu *serviceunitResolution.ResolvedServiceUnit,
+) domain.ServiceUnit {
 	spec := rsu.Spec
 
 	unitType, err := toDomainType(spec.Type)

@@ -21,20 +21,18 @@ import (
 
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
-
 	"github.com/blanketops/environments/pkg/secrets/internal/testutil"
+	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 )
 
 func newResolvedBuild(name, namespace, secretName string) *buildResolution.ResolvedBuild {
 	return &buildResolution.ResolvedBuild{
 		Build: &environmentv1alpha1.Build{
-			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace, UID: "build-uid"},
+			Name: name, Namespace: namespace, UID: "build-uid",
 		},
 		Spec: &buildResolution.ResolvedBuildSpec{
 			Source: buildResolution.ResolvedSource{CloneSecret: secretName},
@@ -43,7 +41,9 @@ func newResolvedBuild(name, namespace, secretName string) *buildResolution.Resol
 }
 
 func TestBuildGitSSHSecretReconciler_Reconcile_Creates(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewBuildGitSSHSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	build := newResolvedBuild("my-build", "default", "my-build-git-ssh")
 
@@ -64,7 +64,9 @@ func TestBuildGitSSHSecretReconciler_Reconcile_Creates(t *testing.T) {
 }
 
 func TestBuildGitSSHSecretReconciler_Reconcile_UpdatesOnDrift(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewBuildGitSSHSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	build := newResolvedBuild("my-build", "default", "my-build-git-ssh")
 
@@ -86,7 +88,9 @@ func TestBuildGitSSHSecretReconciler_Reconcile_UpdatesOnDrift(t *testing.T) {
 }
 
 func TestBuildGitSSHSecretReconciler_Reconcile_NoopWhenUpToDate(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewBuildGitSSHSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	build := newResolvedBuild("my-build", "default", "my-build-git-ssh")
 
@@ -107,14 +111,16 @@ func TestBuildGitSSHSecretReconciler_Reconcile_NoopWhenUpToDate(t *testing.T) {
 }
 
 func TestBuildGitSSHSecretReconciler_Delete_RemovesExternalSecretAndSecret(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewBuildGitSSHSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	build := newResolvedBuild("my-build", "default", "my-build-git-ssh")
 
 	if err := r.Reconcile(context.Background(), build); err != nil {
 		t.Fatalf("Reconcile: %v", err)
 	}
-	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "my-build-git-ssh", Namespace: "default"}}
+	secret := &corev1.Secret{Name: "my-build-git-ssh", Namespace: "default"}
 	if err := c.Create(context.Background(), secret); err != nil {
 		t.Fatalf("seed Secret: %v", err)
 	}
@@ -132,7 +138,9 @@ func TestBuildGitSSHSecretReconciler_Delete_RemovesExternalSecretAndSecret(t *te
 }
 
 func TestBuildGitSSHSecretReconciler_Delete_IdempotentWhenNotFound(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewBuildGitSSHSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	build := newResolvedBuild("my-build", "default", "my-build-git-ssh")
 
@@ -142,7 +150,9 @@ func TestBuildGitSSHSecretReconciler_Delete_IdempotentWhenNotFound(t *testing.T)
 }
 
 func TestBuildGitSSHSecretReconciler_Reconcile_SetsRemoteRefProperty(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewBuildGitSSHSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	build := newResolvedBuild("my-build", "default", "my-build-git-ssh")
 
@@ -162,13 +172,19 @@ func TestBuildGitSSHSecretReconciler_Reconcile_SetsRemoteRefProperty(t *testing.
 		entry := d.(map[string]any)
 		rr := entry["remoteRef"].(map[string]any)
 		if rr["property"] != "value" {
-			t.Fatalf("secretKey %v: remoteRef.property = %v, want \"value\"", entry["secretKey"], rr["property"])
+			t.Fatalf(
+				"secretKey %v: remoteRef.property = %v, want \"value\"",
+				entry["secretKey"],
+				rr["property"],
+			)
 		}
 	}
 }
 
 func TestBuildGitSSHSecretReconciler_EmptyCloneSecret_Skips(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewBuildGitSSHSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	// A public clone declares no CloneSecret. Reconcile and Delete must be
 	// no-ops, not error with "resource name may not be empty".

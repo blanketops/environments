@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package adapter provides the Redis backend implementation of core/cache.ExternalCache.
 */
@@ -29,6 +28,8 @@ import (
 
 	"github.com/blanketops/environments/core/cache"
 )
+
+const scanCount = 100
 
 // RedisConfig holds connection settings for the Redis backend.
 type RedisConfig struct {
@@ -77,7 +78,7 @@ func (c *RedisCache) Del(ctx context.Context, key string) error {
 }
 
 func (c *RedisCache) DelPrefix(ctx context.Context, prefix string) error {
-	iter := c.client.Scan(ctx, 0, prefix+"*", 100).Iterator()
+	iter := c.client.Scan(ctx, 0, prefix+"*", scanCount).Iterator()
 	for iter.Next(ctx) {
 		if err := c.client.Del(ctx, iter.Val()).Err(); err != nil {
 			return err
@@ -90,4 +91,3 @@ func (c *RedisCache) DelPrefix(ctx context.Context, prefix string) error {
 func (c *RedisCache) Ping(ctx context.Context) error {
 	return c.client.Ping(ctx).Err()
 }
-

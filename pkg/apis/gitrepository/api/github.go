@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api provisions GitHub webhook and repository registration via Crossplane upjet-github.
 
@@ -30,7 +29,6 @@ import (
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/events"
@@ -96,24 +94,20 @@ func buildRepository(
 	spec domain.GitRepository,
 ) *Repository {
 	return &Repository{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: SchemeGroupVersion.String(),
-			Kind:       "Repository",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name: repositoryResourceName(cr),
-			Labels: map[string]string{
-				"sources.blanketops.dev/gitrepository": cr.Name,
-				"sources.blanketops.dev/provider":      string(spec.Provider),
-			},
+		APIVersion: SchemeGroupVersion.String(),
+		Kind:       "Repository",
+		Name:       repositoryResourceName(cr),
+		Labels: map[string]string{
+			"sources.blanketops.dev/gitrepository": cr.Name,
+			"sources.blanketops.dev/provider":      string(spec.Provider),
 		},
 		Spec: RepositorySpec{
 			ProviderConfigRef: ProviderConfigRef{
 				Name: "github-upjet",
 			},
 			ForProvider: RepositoryParameters{
-				Name:       ptr(targetRepoName(cr, spec)),
-				Visibility: ptr("private"),
+				Name:       new(targetRepoName(cr, spec)),
+				Visibility: new("private"),
 			},
 		},
 	}
@@ -135,30 +129,26 @@ func buildRepositoryWebhook(
 				continue
 			}
 			seen[ev] = struct{}{}
-			events = append(events, ptr(ev))
+			events = append(events, new(ev))
 		}
 	}
 
 	return &RepositoryWebhook{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: SchemeGroupVersion.String(),
-			Kind:       "RepositoryWebhook",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name: webhookResourceName(cr),
-			Labels: map[string]string{
-				"sources.blanketops.dev/gitrepository": cr.Name,
-				"sources.blanketops.dev/provider":      string(spec.Provider),
-			},
+		APIVersion: SchemeGroupVersion.String(),
+		Kind:       "RepositoryWebhook",
+		Name:       webhookResourceName(cr),
+		Labels: map[string]string{
+			"sources.blanketops.dev/gitrepository": cr.Name,
+			"sources.blanketops.dev/provider":      string(spec.Provider),
 		},
 		Spec: RepositoryWebhookSpec{
 			ProviderConfigRef: ProviderConfigRef{
 				Name: "github-upjet",
 			},
 			ForProvider: RepositoryWebhookParameters{
-				Active:     ptr(true),
+				Active:     new(true),
 				Events:     events,
-				Repository: ptr(targetRepoName(cr, spec)),
+				Repository: new(targetRepoName(cr, spec)),
 				Configuration: []RepositoryWebhookConfigurationParameters{
 					{
 						URLSecretRef: SecretKeyRef{
@@ -168,7 +158,7 @@ func buildRepositoryWebhook(
 						},
 						// json so Argo Events can address body.* fields directly;
 						// GitHub's default "form" encoding wraps the payload.
-						ContentType: ptr("json"),
+						ContentType: new("json"),
 						// HMAC secret so GitHub signs deliveries. Sourced from the
 						// same store key the eventsource validates against, so the
 						// signatures match. See pkg/secrets/github/webhooksecret.
@@ -194,7 +184,11 @@ func (p *GitHubProvider) Ensure(
 	spec domain.GitRepository,
 ) (domain.Result, error) {
 	if cr == nil || cr.Name == "" {
-		return domain.Failure("GitRepository CR or name is empty"), fmt.Errorf("ensure gitrepository: GitRepository CR or name is empty")
+		return domain.Failure(
+				"GitRepository CR or name is empty",
+			), fmt.Errorf(
+				"ensure gitrepository: GitRepository CR or name is empty",
+			)
 	}
 
 	if err := spec.Validate(); err != nil {
@@ -224,13 +218,9 @@ func (p *GitHubProvider) Ensure(
 		}
 	} else {
 		if err := p.deleteIfExists(ctx, &RepositoryWebhook{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: SchemeGroupVersion.String(),
-				Kind:       "RepositoryWebhook",
-			},
-			ObjectMeta: metav1.ObjectMeta{
-				Name: webhookResourceName(cr),
-			},
+			APIVersion: SchemeGroupVersion.String(),
+			Kind:       "RepositoryWebhook",
+			Name:       webhookResourceName(cr),
 		}); err != nil {
 			p.recordEvent(cr, corev1.EventTypeWarning, "CleanupWebhookFailed", err.Error())
 			return domain.Failure(err.Error()), err
@@ -280,7 +270,7 @@ func (p *GitHubProvider) apply(ctx context.Context, obj ctrlclient.Object) error
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-func ptr[T any](v T) *T { return &v }
+//go:fix inline
 
 func (p *GitHubProvider) recordEvent(
 	cr *sourcesv1alpha1.GitRepository,
@@ -323,13 +313,9 @@ func (p *GitHubProvider) Teardown(
 	//    targets, so Crossplane isn't left reconciling a webhook against a
 	//    Repository that's mid-deletion.
 	webhook := &RepositoryWebhook{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: SchemeGroupVersion.String(),
-			Kind:       "RepositoryWebhook",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name: webhookResourceName(cr),
-		},
+		APIVersion: SchemeGroupVersion.String(),
+		Kind:       "RepositoryWebhook",
+		Name:       webhookResourceName(cr),
 	}
 	if err := p.deleteIfExists(ctx, webhook); err != nil {
 		p.recordEvent(cr, corev1.EventTypeWarning, "TeardownWebhookFailed", err.Error())
@@ -338,13 +324,9 @@ func (p *GitHubProvider) Teardown(
 
 	// 2. Repository.
 	repo := &Repository{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: SchemeGroupVersion.String(),
-			Kind:       "Repository",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name: repositoryResourceName(cr),
-		},
+		APIVersion: SchemeGroupVersion.String(),
+		Kind:       "Repository",
+		Name:       repositoryResourceName(cr),
 	}
 	if err := p.deleteIfExists(ctx, repo); err != nil {
 		p.recordEvent(cr, corev1.EventTypeWarning, "TeardownRepositoryFailed", err.Error())
@@ -365,13 +347,26 @@ func (p *GitHubProvider) Teardown(
 		return err
 	}
 	if len(pending) > 0 {
-		p.Log.Info("github.teardown: waiting for crossplane managed resources to delete",
-			"gitrepository", ctrlclient.ObjectKeyFromObject(cr), "pending", strings.Join(pending, ", "))
-		return fmt.Errorf("waiting for crossplane managed resources to finish deleting: %s", strings.Join(pending, ", "))
+		p.Log.Info(
+			"github.teardown: waiting for crossplane managed resources to delete",
+			"gitrepository",
+			ctrlclient.ObjectKeyFromObject(cr),
+			"pending",
+			strings.Join(pending, ", "),
+		)
+		return fmt.Errorf(
+			"waiting for crossplane managed resources to finish deleting: %s",
+			strings.Join(pending, ", "),
+		)
 	}
 
 	p.Log.Info("github.teardown: complete", "repository", repositoryResourceName(cr))
-	p.recordEvent(cr, corev1.EventTypeNormal, "TeardownComplete", "GitHub repository resources deleted")
+	p.recordEvent(
+		cr,
+		corev1.EventTypeNormal,
+		"TeardownComplete",
+		"GitHub repository resources deleted",
+	)
 	return nil
 }
 
@@ -386,7 +381,10 @@ func (p *GitHubProvider) Teardown(
 // (RepositoryList/RepositoryWebhookList) to be registered in the scheme — and
 // the api package registers only the singular kinds. Unstructured Gets carry
 // their own GVK and avoid that requirement.
-func (p *GitHubProvider) pendingManagedResources(ctx context.Context, cr *sourcesv1alpha1.GitRepository) ([]string, error) {
+func (p *GitHubProvider) pendingManagedResources(
+	ctx context.Context,
+	cr *sourcesv1alpha1.GitRepository,
+) ([]string, error) {
 	var pending []string
 
 	check := func(kind, name string) error {
@@ -413,4 +411,3 @@ func (p *GitHubProvider) pendingManagedResources(ctx context.Context, cr *source
 
 	return pending, nil
 }
-

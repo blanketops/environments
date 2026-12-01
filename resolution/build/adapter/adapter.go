@@ -31,7 +31,6 @@ import (
 	"context"
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/build/resolve"
 )
 
@@ -54,6 +53,9 @@ func NewAdapter() *Adapter {
 
 // Resolve delegates to resolve.ResolveBuild, returning the resolved Build
 // contract or an error if the CR spec fails validation.
-func (a *Adapter) Resolve(ctx context.Context, build *environmentv1alpha1.Build) (*resolve.ResolvedBuild, error) {
+func (a *Adapter) Resolve(
+	ctx context.Context,
+	build *environmentv1alpha1.Build,
+) (*resolve.ResolvedBuild, error) {
 	return resolve.ResolveBuild(build)
 }

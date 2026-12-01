@@ -47,7 +47,12 @@ type GitHubWebhookSecretReconciler struct {
 
 // NewGitHubWebhookSecretReconciler constructs a
 // GitHubWebhookSecretReconciler targeting the given ESO store.
-func NewGitHubWebhookSecretReconciler(c client.Client, log logr.Logger, storeName string, storeKind string) *GitHubWebhookSecretReconciler {
+func NewGitHubWebhookSecretReconciler(
+	c client.Client,
+	log logr.Logger,
+	storeName string,
+	storeKind string,
+) *GitHubWebhookSecretReconciler {
 	return &GitHubWebhookSecretReconciler{
 		Client:    c,
 		Log:       log,
@@ -58,7 +63,10 @@ func NewGitHubWebhookSecretReconciler(c client.Client, log logr.Logger, storeNam
 
 // Reconcile creates or updates the webhook-secret ExternalSecret for
 // resolved's GitHubEvent.
-func (r *GitHubWebhookSecretReconciler) Reconcile(ctx context.Context, resolved *githubeventResolution.ResolvedGitHubEvent) error {
+func (r *GitHubWebhookSecretReconciler) Reconcile(
+	ctx context.Context,
+	resolved *githubeventResolution.ResolvedGitHubEvent,
+) error {
 	if resolved == nil || resolved.Event == nil || resolved.Spec == nil {
 		return fmt.Errorf("nil ResolvedGitHubEvent (resolver bug)")
 	}
@@ -135,7 +143,10 @@ func (r *GitHubWebhookSecretReconciler) Reconcile(ctx context.Context, resolved 
 // from it. See git.BuildGitSSHSecretReconciler.Delete for why the Secret
 // must be deleted explicitly rather than left to the ExternalSecret's
 // ownerReference GC cascade.
-func (r *GitHubWebhookSecretReconciler) Delete(ctx context.Context, resolved *githubeventResolution.ResolvedGitHubEvent) error {
+func (r *GitHubWebhookSecretReconciler) Delete(
+	ctx context.Context,
+	resolved *githubeventResolution.ResolvedGitHubEvent,
+) error {
 	if resolved == nil || resolved.Event == nil || resolved.Spec == nil {
 		return nil
 	}

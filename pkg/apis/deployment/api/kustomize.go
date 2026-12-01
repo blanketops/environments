@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api provides Kustomize-specific helpers for manifest rendering.
 
@@ -40,11 +39,15 @@ type KustomizationProvider struct {
 
 // NewKustomizationProvider constructs a KustomizeStrategyProvider from the
 // given clients.
-func NewKustomizationProvider(c client.Client, scheme *runtime.Scheme, log logr.Logger, Recorder record.EventRecorder) *KustomizeStrategyProvider {
+func NewKustomizationProvider(
+	c client.Client,
+	scheme *runtime.Scheme,
+	log logr.Logger,
+	Recorder record.EventRecorder,
+) *KustomizeStrategyProvider {
 	return &KustomizeStrategyProvider{
 		Client: c,
 		Scheme: scheme,
 		Log:    log,
 	}
 }
-

@@ -58,7 +58,12 @@ func (Mapper) MapResolvedToDomain(rd *domainResolution.ResolvedDomain) domain.Do
 		panic(fmt.Sprintf("resolved domain %q has nil TLSStrategy (resolver bug)", rd.Domain.Name))
 	}
 	if spec.RouteRef.Name == "" {
-		panic(fmt.Sprintf("resolved domain %q has empty RouteRef.Name (resolver bug)", rd.Domain.Name))
+		panic(
+			fmt.Sprintf(
+				"resolved domain %q has empty RouteRef.Name (resolver bug)",
+				rd.Domain.Name,
+			),
+		)
 	}
 
 	return domain.Domain{

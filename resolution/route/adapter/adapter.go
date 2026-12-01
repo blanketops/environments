@@ -31,7 +31,6 @@ import (
 	"context"
 
 	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/route/resolve"
 )
 
@@ -54,6 +53,9 @@ func NewAdapter() *Adapter {
 
 // Resolve delegates to resolve.ResolveRoute, returning the resolved Route
 // contract or an error if the CR spec fails validation.
-func (a *Adapter) Resolve(ctx context.Context, route *networksv1alpha1.Route) (*resolve.ResolvedRoute, error) {
+func (a *Adapter) Resolve(
+	ctx context.Context,
+	route *networksv1alpha1.Route,
+) (*resolve.ResolvedRoute, error) {
 	return resolve.ResolveRoute(route)
 }

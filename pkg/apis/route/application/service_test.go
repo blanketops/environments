@@ -17,9 +17,8 @@ package application
 
 import (
 	"context"
+	"errors"
 	"testing"
-
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/route/domain"
@@ -34,7 +33,11 @@ type fakeProvider struct {
 	teardownErr    error
 }
 
-func (f *fakeProvider) Ensure(ctx context.Context, resolved *routeResolution.ResolvedRoute, route domain.Route) (domain.RouteResult, error) {
+func (f *fakeProvider) Ensure(
+	ctx context.Context,
+	resolved *routeResolution.ResolvedRoute,
+	route domain.Route,
+) (domain.RouteResult, error) {
 	return f.ensureResult, f.ensureErr
 }
 
@@ -44,11 +47,14 @@ func (f *fakeProvider) Teardown(ctx context.Context, route domain.Route) error {
 	return f.teardownErr
 }
 
-func testResolvedRoute(t *testing.T, runtime routeResolution.Runtime) *routeResolution.ResolvedRoute {
+func testResolvedRoute(
+	t *testing.T,
+	runtime routeResolution.Runtime,
+) *routeResolution.ResolvedRoute {
 	t.Helper()
 	return &routeResolution.ResolvedRoute{
 		Route: &networksv1alpha1.Route{
-			ObjectMeta: metav1.ObjectMeta{Name: "my-route", Namespace: "default"},
+			Name: "my-route", Namespace: "default",
 		},
 		Spec: &routeResolution.ResolvedRouteSpec{
 			Host:           "app.dev.blanketops.online",
@@ -111,7 +117,7 @@ func TestRouteService_Teardown_PropagatesProviderError(t *testing.T) {
 	resolved := testResolvedRoute(t, routeResolution.RuntimeKnativeService)
 
 	err := svc.Teardown(context.Background(), resolved)
-	if err != wantErr {
+	if !errors.Is(err, wantErr) {
 		t.Fatalf("Teardown error = %v, want %v", err, wantErr)
 	}
 }

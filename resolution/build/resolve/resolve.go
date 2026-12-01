@@ -296,9 +296,9 @@ func optionalUint32(m map[string]any, key string) uint32 {
 	if v, ok := m[key]; ok {
 		switch n := v.(type) {
 		case float64:
-			return uint32(n)
+			return uint32(n) //nolint:gosec // TODO(post-1.0): explicit bounds check
 		case int:
-			return uint32(n)
+			return uint32(n) //nolint:gosec // TODO(post-1.0): explicit bounds check
 		}
 	}
 	return 0

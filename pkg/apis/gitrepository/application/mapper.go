@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package application maps resolved GitRepository contracts into pure domain GitRepository.
 
@@ -48,7 +47,6 @@ func NewMapper() *Mapper {
 // - Optional fields must be preserved verbatim
 // - Mapper must not invent defaults or reinterpret intent
 func (Mapper) MapResolvedToDomain(r *gitrepoResolution.ResolvedGitRepository) domain.GitRepository {
-
 	spec := r.Spec
 
 	// ---------------------------------------------------------------------
@@ -105,4 +103,3 @@ func (Mapper) MapResolvedToDomain(r *gitrepoResolution.ResolvedGitRepository) do
 		Webhooks: webhooks,
 	}
 }
-

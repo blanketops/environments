@@ -48,11 +48,14 @@ func TestToPackageContract_Minimal(t *testing.T) {
 
 func TestToPackageContract_FullyPopulated(t *testing.T) {
 	s := &resolve.ResolvedPackageSpec{
-		Name:              "pkg1",
-		Version:           "1.0.0",
-		Description:       "a package",
-		DiffEnabled:       true,
-		PackageRepository: resolve.ResolvedPackageRepository{URL: "oci://x", CredentialsSecret: "sec"},
+		Name:        "pkg1",
+		Version:     "1.0.0",
+		Description: "a package",
+		DiffEnabled: true,
+		PackageRepository: resolve.ResolvedPackageRepository{
+			URL:               "oci://x",
+			CredentialsSecret: "sec",
+		},
 		StateRepository: &resolve.ResolvedStateRepository{
 			URL: "git@x", CloneSecret: "clone-sec", Strategy: "kapp", Path: "/state",
 		},
@@ -62,10 +65,12 @@ func TestToPackageContract_FullyPopulated(t *testing.T) {
 	if out.Description != "a package" || !out.DiffEnabled {
 		t.Fatalf("unexpected contract: %+v", out)
 	}
-	if out.StateRepository == nil || out.StateRepository.Url != "git@x" || out.StateRepository.Path != "/state" {
+	if out.StateRepository == nil || out.StateRepository.Url != "git@x" ||
+		out.StateRepository.Path != "/state" {
 		t.Fatalf("unexpected StateRepository: %+v", out.StateRepository)
 	}
-	if len(out.Maintainers) != 1 || out.Maintainers[0].Name != "neo" || out.Maintainers[0].Email != "neo@x.com" {
+	if len(out.Maintainers) != 1 || out.Maintainers[0].Name != "neo" ||
+		out.Maintainers[0].Email != "neo@x.com" {
 		t.Fatalf("unexpected Maintainers: %+v", out.Maintainers)
 	}
 }

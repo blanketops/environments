@@ -23,7 +23,6 @@ import (
 	"testing"
 	"time"
 
-	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -31,6 +30,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	serviceunitCache "github.com/blanketops/environments/cache/serviceunit"
 	corecache "github.com/blanketops/environments/core/cache"
 	"github.com/blanketops/environments/pkg/apis/serviceunit/domain"
@@ -112,10 +112,18 @@ func TestDeriveResult(t *testing.T) {
 		unit domain.ServiceUnit
 		want domain.Phase
 	}{
-		{"static with image", domain.ServiceUnit{Type: domain.TypeStatic, Image: "img:v1"}, domain.PhaseReady},
+		{
+			"static with image",
+			domain.ServiceUnit{Type: domain.TypeStatic, Image: "img:v1"},
+			domain.PhaseReady,
+		},
 		{"static missing image", domain.ServiceUnit{Type: domain.TypeStatic}, domain.PhaseFailed},
 		{"build awaiting image", domain.ServiceUnit{Type: domain.TypeBuild}, domain.PhasePending},
-		{"build with image", domain.ServiceUnit{Type: domain.TypeBuild, Image: "img:v1"}, domain.PhaseReady},
+		{
+			"build with image",
+			domain.ServiceUnit{Type: domain.TypeBuild, Image: "img:v1"},
+			domain.PhaseReady,
+		},
 		{"supplychain", domain.ServiceUnit{Type: domain.TypeSupplyChain}, domain.PhasePending},
 		{"unknown type", domain.ServiceUnit{Type: "bogus"}, domain.PhaseFailed},
 	}
@@ -137,10 +145,30 @@ func TestServiceUnitConditions(t *testing.T) {
 		wantType   string
 		wantStatus metav1.ConditionStatus
 	}{
-		{"ready", domain.Result{Phase: domain.PhaseReady}, "ServiceUnitReady", metav1.ConditionTrue},
-		{"failed", domain.Result{Phase: domain.PhaseFailed, Message: "boom"}, "ServiceUnitFailed", metav1.ConditionFalse},
-		{"pending", domain.Result{Phase: domain.PhasePending, Message: "waiting"}, "ServiceUnitPending", metav1.ConditionFalse},
-		{"deploying falls to default", domain.Result{Phase: domain.PhaseDeploying}, "ServiceUnitPending", metav1.ConditionFalse},
+		{
+			"ready",
+			domain.Result{Phase: domain.PhaseReady},
+			"ServiceUnitReady",
+			metav1.ConditionTrue,
+		},
+		{
+			"failed",
+			domain.Result{Phase: domain.PhaseFailed, Message: "boom"},
+			"ServiceUnitFailed",
+			metav1.ConditionFalse,
+		},
+		{
+			"pending",
+			domain.Result{Phase: domain.PhasePending, Message: "waiting"},
+			"ServiceUnitPending",
+			metav1.ConditionFalse,
+		},
+		{
+			"deploying falls to default",
+			domain.Result{Phase: domain.PhaseDeploying},
+			"ServiceUnitPending",
+			metav1.ConditionFalse,
+		},
 	}
 
 	for _, tt := range tests {
@@ -170,10 +198,14 @@ func TestServiceUnitService_Reconcile_NilResolved(t *testing.T) {
 
 func TestServiceUnitService_Reconcile_WritesReadyCondition(t *testing.T) {
 	su := &environmentv1alpha1.ServiceUnit{
-		ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
+		Name: "api", Namespace: "default",
 	}
 	c := newTestClient(t, su)
-	svc := NewServiceUnitService(NewMapper(), NewStatusWriter(c, logr.Discard()), newTestServiceUnitCache())
+	svc := NewServiceUnitService(
+		NewMapper(),
+		NewStatusWriter(c, logr.Discard()),
+		newTestServiceUnitCache(),
+	)
 
 	resolved := &serviceunitResolution.ResolvedServiceUnit{
 		ServiceUnit: su,
@@ -213,7 +245,7 @@ func TestServiceUnitService_Reconcile_WritesReadyCondition(t *testing.T) {
 // instead of the cache staying permanently empty.
 func TestServiceUnitService_Reconcile_PublishesToCache(t *testing.T) {
 	su := &environmentv1alpha1.ServiceUnit{
-		ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default", Generation: 3},
+		Name: "api", Namespace: "default", Generation: 3,
 	}
 	c := newTestClient(t, su)
 	cache := newTestServiceUnitCache()
@@ -237,6 +269,10 @@ func TestServiceUnitService_Reconcile_PublishesToCache(t *testing.T) {
 		t.Fatalf("GetImage: %v", err)
 	}
 	if !found || image != "docker.io/blanketops/api:v1.2.3" {
-		t.Errorf("cached image = %q, found=%v; want docker.io/blanketops/api:v1.2.3, true — Reconcile did not publish to the cache", image, found)
+		t.Errorf(
+			"cached image = %q, found=%v; want docker.io/blanketops/api:v1.2.3, true — Reconcile did not publish to the cache",
+			image,
+			found,
+		)
 	}
 }

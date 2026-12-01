@@ -29,12 +29,40 @@ func TestImageWithDigest(t *testing.T) {
 		digest string
 		want   string
 	}{
-		{name: "tagged image", image: "ghcr.io/acme/app:1111111", digest: digest, want: "ghcr.io/acme/app:1111111@" + digest},
-		{name: "untagged image", image: "ghcr.io/acme/app", digest: digest, want: "ghcr.io/acme/app@" + digest},
-		{name: "registry with port", image: "localhost:5000/app:v1", digest: digest, want: "localhost:5000/app:v1@" + digest},
-		{name: "existing digest is replaced", image: "ghcr.io/acme/app:v1@sha256:old", digest: digest, want: "ghcr.io/acme/app:v1@" + digest},
-		{name: "no digest keeps the image", image: "ghcr.io/acme/app:v1", want: "ghcr.io/acme/app:v1"},
-		{name: "no digest drops nothing but a stale digest", image: "ghcr.io/acme/app:v1@sha256:old", want: "ghcr.io/acme/app:v1"},
+		{
+			name:   "tagged image",
+			image:  "ghcr.io/acme/app:1111111",
+			digest: digest,
+			want:   "ghcr.io/acme/app:1111111@" + digest,
+		},
+		{
+			name:   "untagged image",
+			image:  "ghcr.io/acme/app",
+			digest: digest,
+			want:   "ghcr.io/acme/app@" + digest,
+		},
+		{
+			name:   "registry with port",
+			image:  "localhost:5000/app:v1",
+			digest: digest,
+			want:   "localhost:5000/app:v1@" + digest,
+		},
+		{
+			name:   "existing digest is replaced",
+			image:  "ghcr.io/acme/app:v1@sha256:old",
+			digest: digest,
+			want:   "ghcr.io/acme/app:v1@" + digest,
+		},
+		{
+			name:  "no digest keeps the image",
+			image: "ghcr.io/acme/app:v1",
+			want:  "ghcr.io/acme/app:v1",
+		},
+		{
+			name:  "no digest drops nothing but a stale digest",
+			image: "ghcr.io/acme/app:v1@sha256:old",
+			want:  "ghcr.io/acme/app:v1",
+		},
 		{name: "no image", digest: digest, want: ""},
 		{name: "nothing", want: ""},
 	}
@@ -51,7 +79,12 @@ func TestImageWithDigest(t *testing.T) {
 // TestBuildStatus_ImageRoundTrips locks in the serialised key: status.contract
 // is written and read back as JSON by separate reconcilers.
 func TestBuildStatus_ImageRoundTrips(t *testing.T) {
-	in := BuildStatus{Triggered: true, Success: true, ExecutionRef: "run-1", Image: "ghcr.io/acme/app:v1@sha256:abc"}
+	in := BuildStatus{
+		Triggered:    true,
+		Success:      true,
+		ExecutionRef: "run-1",
+		Image:        "ghcr.io/acme/app:v1@sha256:abc",
+	}
 
 	raw, err := json.Marshal(in)
 	if err != nil {
@@ -75,7 +108,10 @@ func TestBuildStatus_ImageRoundTrips(t *testing.T) {
 
 	// A contract written before the field existed still decodes.
 	var legacy BuildStatus
-	if err := json.Unmarshal([]byte(`{"Triggered":true,"Success":false,"ExecutionRef":"run-0"}`), &legacy); err != nil {
+	if err := json.Unmarshal(
+		[]byte(`{"Triggered":true,"Success":false,"ExecutionRef":"run-0"}`),
+		&legacy,
+	); err != nil {
 		t.Fatalf("Unmarshal legacy: %v", err)
 	}
 	if legacy.Image != "" || legacy.ExecutionRef != "run-0" {

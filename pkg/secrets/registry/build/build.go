@@ -46,7 +46,12 @@ type BuildRegistryExternalSecretReconciler struct {
 
 // NewBuildRegistryExternalSecretReconciler constructs a
 // BuildRegistryExternalSecretReconciler targeting the given ESO store.
-func NewBuildRegistryExternalSecretReconciler(c client.Client, log logr.Logger, storeName string, storeKind string) *BuildRegistryExternalSecretReconciler {
+func NewBuildRegistryExternalSecretReconciler(
+	c client.Client,
+	log logr.Logger,
+	storeName string,
+	storeKind string,
+) *BuildRegistryExternalSecretReconciler {
 	return &BuildRegistryExternalSecretReconciler{
 		Client:    c,
 		Log:       log,
@@ -57,7 +62,10 @@ func NewBuildRegistryExternalSecretReconciler(c client.Client, log logr.Logger, 
 
 // Reconcile creates or updates the registry-credential ExternalSecret for
 // build's image-pull ServiceAccount.
-func (r *BuildRegistryExternalSecretReconciler) Reconcile(ctx context.Context, build *buildResolution.ResolvedBuild) error {
+func (r *BuildRegistryExternalSecretReconciler) Reconcile(
+	ctx context.Context,
+	build *buildResolution.ResolvedBuild,
+) error {
 	if build == nil || build.Build == nil || build.Spec == nil {
 		return nil
 	}
@@ -115,7 +123,11 @@ func (r *BuildRegistryExternalSecretReconciler) Reconcile(ctx context.Context, b
 		},
 	}
 
-	if err := controllerutil.SetControllerReference(build.Build, desired, r.Client.Scheme()); err != nil {
+	if err := controllerutil.SetControllerReference(
+		build.Build,
+		desired,
+		r.Client.Scheme(),
+	); err != nil {
 		return err
 	}
 
@@ -140,7 +152,10 @@ func (r *BuildRegistryExternalSecretReconciler) Reconcile(ctx context.Context, b
 // deleted explicitly rather than left to the ExternalSecret's
 // ownerReference GC cascade — the same delete-then-recreate race applies
 // here to the registry credentials secret.
-func (r *BuildRegistryExternalSecretReconciler) Delete(ctx context.Context, build *buildResolution.ResolvedBuild) error {
+func (r *BuildRegistryExternalSecretReconciler) Delete(
+	ctx context.Context,
+	build *buildResolution.ResolvedBuild,
+) error {
 	if build == nil || build.Build == nil || build.Spec == nil || build.Spec.ServiceAccount == nil {
 		return nil
 	}

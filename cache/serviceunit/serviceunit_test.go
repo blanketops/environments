@@ -19,9 +19,9 @@ import (
 	"context"
 	"testing"
 
-	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	"k8s.io/apimachinery/pkg/types"
 
+	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	"github.com/blanketops/environments/cache/internal/testutil"
 	"github.com/blanketops/environments/core/cache"
 	serviceunitResolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
@@ -56,7 +56,13 @@ func TestServiceUnitCache_FieldRoundTrips(t *testing.T) {
 		t.Fatalf("SetBuildRef: %v", err)
 	}
 	var gotRef map[string]string
-	if found, err := c.GetBuildRef(ctx, nn, 1, &gotRef); err != nil || !found || gotRef["name"] != "b1" {
+	if found, err := c.GetBuildRef(
+		ctx,
+		nn,
+		1,
+		&gotRef,
+	); err != nil || !found ||
+		gotRef["name"] != "b1" {
 		t.Errorf("GetBuildRef = %v, %v, %v", gotRef, found, err)
 	}
 
@@ -148,7 +154,14 @@ func TestServiceUnitCache_PublishResolved(t *testing.T) {
 		}
 
 		var gotRef serviceunitResolution.ResolvedBuildRef
-		if found, err := c.GetBuildRef(context.Background(), nn, 1, &gotRef); err != nil || !found || gotRef.Name != "b1" {
+		if found, err := c.GetBuildRef(
+			context.Background(),
+			nn,
+			1,
+			&gotRef,
+		); err != nil ||
+			!found ||
+			gotRef.Name != "b1" {
 			t.Errorf("GetBuildRef = %+v, %v, %v", gotRef, found, err)
 		}
 		if v, found, _ := c.GetImage(context.Background(), nn, 1); found || v != "" {

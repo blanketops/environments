@@ -46,7 +46,12 @@ func TestDeploymentCache_FieldRoundTrips(t *testing.T) {
 	if err := c.SetRuntime(ctx, nn, 1, "kubernetes.io/container-runtime"); err != nil {
 		t.Fatalf("SetRuntime: %v", err)
 	}
-	if v, found, err := c.GetRuntime(ctx, nn, 1); err != nil || !found || v != "kubernetes.io/container-runtime" {
+	if v, found, err := c.GetRuntime(
+		ctx,
+		nn,
+		1,
+	); err != nil || !found ||
+		v != "kubernetes.io/container-runtime" {
 		t.Errorf("GetRuntime = %q, %v, %v", v, found, err)
 	}
 
@@ -67,7 +72,12 @@ func TestDeploymentCache_FieldRoundTrips(t *testing.T) {
 	if err := c.SetReconciliationStrategy(ctx, nn, 1, "Kustomize"); err != nil {
 		t.Fatalf("SetReconciliationStrategy: %v", err)
 	}
-	if v, found, err := c.GetReconciliationStrategy(ctx, nn, 1); err != nil || !found || v != "Kustomize" {
+	if v, found, err := c.GetReconciliationStrategy(
+		ctx,
+		nn,
+		1,
+	); err != nil || !found ||
+		v != "Kustomize" {
 		t.Errorf("GetReconciliationStrategy = %q, %v, %v", v, found, err)
 	}
 
@@ -83,7 +93,13 @@ func TestDeploymentCache_FieldRoundTrips(t *testing.T) {
 		t.Fatalf("SetManifestsRepo: %v", err)
 	}
 	var gotRepo deploymentResolution.ResolvedManifestsRepo
-	if found, err := c.GetManifestsRepo(ctx, nn, 1, &gotRepo); err != nil || !found || gotRepo != repo {
+	if found, err := c.GetManifestsRepo(
+		ctx,
+		nn,
+		1,
+		&gotRepo,
+	); err != nil || !found ||
+		gotRepo != repo {
 		t.Errorf("GetManifestsRepo = %+v, %v, %v", gotRepo, found, err)
 	}
 }
@@ -139,7 +155,9 @@ func TestDeploymentCache_PublishResolved(t *testing.T) {
 				ReconciliationStrategy: deploymentResolution.ReconciliationKustomize,
 				ServiceUnits:           []string{"api"},
 				GitOwner:               "blanketops",
-				ManifestsRepo:          &deploymentResolution.ResolvedManifestsRepo{URL: "https://github.com/x/y"},
+				ManifestsRepo: &deploymentResolution.ResolvedManifestsRepo{
+					URL: "https://github.com/x/y",
+				},
 			},
 		}
 		if err := c.PublishResolved(context.Background(), nn, 1, r); err != nil {
@@ -152,7 +170,8 @@ func TestDeploymentCache_PublishResolved(t *testing.T) {
 			t.Errorf("GetGitOwner = %q, %v", v, found)
 		}
 		var repo deploymentResolution.ResolvedManifestsRepo
-		if found, _ := c.GetManifestsRepo(context.Background(), nn, 1, &repo); !found || repo.URL != "https://github.com/x/y" {
+		if found, _ := c.GetManifestsRepo(context.Background(), nn, 1, &repo); !found ||
+			repo.URL != "https://github.com/x/y" {
 			t.Errorf("GetManifestsRepo = %+v, %v", repo, found)
 		}
 	})

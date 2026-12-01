@@ -1,0 +1,58 @@
+# .golangci.yml — golangci-lint v2 configuration for BlanketOps Environments
+# Lean gate: correctness and security only. Style linters deferred post-1.0.
+# Run locally: golangci-lint run
+# CI uses golangci/golangci-lint-action@v9 with version: v2.15.0
+
+version: "2"
+
+run:
+  go: "1.27"
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - unused
+    - gosec
+    - bodyclose
+    - copyloopvar
+    - errorlint
+    - misspell
+
+  settings:
+    gosec:
+      excludes:
+        - G101 # secret names/refs, not secret values
+        - G104 # covered by errcheck
+        - G204 # git subprocess with internal args
+        - G304 # file paths built internally
+        - G306 # file perms
+    staticcheck:
+      checks: ["all", "-ST1000", "-ST1003", "-ST1016", "-ST1020", "-ST1021", "-ST1022", "-ST1023"]
+
+  exclusions:
+    generated: lax
+    paths:
+      - vendor/
+      - docs/code/
+      - '\.pb\.go$'
+      - '_mock\.go$'
+    rules:
+      - path: '_test\.go$'
+        linters:
+          - gosec
+          - errcheck
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/blanketops/environments

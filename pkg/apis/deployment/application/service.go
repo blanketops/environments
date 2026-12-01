@@ -59,7 +59,8 @@ func NewDeploymentService(
 	intentBuilder *intent.IntentBuilder,
 	status *StatusWriter,
 	reconciliationExecutor *reconcile.ReconciliationExecutor,
-	log logr.Logger) *DeploymentService {
+	log logr.Logger,
+) *DeploymentService {
 	return &DeploymentService{
 		intentBuilder:          intentBuilder,
 		status:                 status,
@@ -80,7 +81,6 @@ func (s *DeploymentService) Reconcile(
 	serviceUnits []serviceunitResolution.ResolvedServiceUnit,
 	log logr.Logger,
 ) error {
-
 	// 1. Build intent
 	intent, err := s.intentBuilder.Build(ctx, resolved, serviceUnits)
 	if err != nil {
@@ -132,7 +132,6 @@ func (s *DeploymentService) Teardown(
 	_ []serviceunitResolution.ResolvedServiceUnit,
 	log logr.Logger,
 ) error {
-
 	intent, err := s.intentBuilder.BuildTeardown(resolved)
 	if err != nil {
 		return err

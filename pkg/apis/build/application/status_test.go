@@ -41,14 +41,18 @@ func newStatusTestScheme(t *testing.T) *runtime.Scheme {
 
 func newTestBuild(name string) *buildv1.Build {
 	return &buildv1.Build{
-		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"},
+		Name: name, Namespace: "default",
 	}
 }
 
 func TestStatusWriter_Write_PersistsConditions(t *testing.T) {
 	scheme := newStatusTestScheme(t)
 	build := newTestBuild("b1")
-	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(build).WithStatusSubresource(build).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithObjects(build).
+		WithStatusSubresource(build).
+		Build()
 	w := NewStatusWriter(c, logr.Discard())
 
 	err := w.Write(context.Background(), build, metav1.Condition{
@@ -59,7 +63,11 @@ func TestStatusWriter_Write_PersistsConditions(t *testing.T) {
 	}
 
 	got := &buildv1.Build{}
-	if err := c.Get(context.Background(), types.NamespacedName{Name: "b1", Namespace: "default"}, got); err != nil {
+	if err := c.Get(
+		context.Background(),
+		types.NamespacedName{Name: "b1", Namespace: "default"},
+		got,
+	); err != nil {
 		t.Fatalf("Get: %v", err)
 	}
 	if len(got.Status.Conditions) != 1 || got.Status.Conditions[0].Type != "BuildSuccess" {
@@ -75,22 +83,39 @@ func TestStatusWriter_Write_PersistsConditions(t *testing.T) {
 func TestStatusWriter_Write_PersistsContract(t *testing.T) {
 	scheme := newStatusTestScheme(t)
 	build := newTestBuild("b2")
-	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(build).WithStatusSubresource(build).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithObjects(build).
+		WithStatusSubresource(build).
+		Build()
 	w := NewStatusWriter(c, logr.Discard())
 
-	status := domain.BuildStatus{Triggered: true, Success: true, ExecutionRef: "run-1", BuildHash: "abc123"}
+	status := domain.BuildStatus{
+		Triggered:    true,
+		Success:      true,
+		ExecutionRef: "run-1",
+		BuildHash:    "abc123",
+	}
 	raw, err := json.Marshal(status)
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
 	build.Status.Contract = runtime.RawExtension{Raw: raw}
 
-	if err := w.Write(context.Background(), build, metav1.Condition{Type: "BuildSuccess", Status: metav1.ConditionTrue}); err != nil {
+	if err := w.Write(
+		context.Background(),
+		build,
+		metav1.Condition{Type: "BuildSuccess", Status: metav1.ConditionTrue},
+	); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 
 	got := &buildv1.Build{}
-	if err := c.Get(context.Background(), types.NamespacedName{Name: "b2", Namespace: "default"}, got); err != nil {
+	if err := c.Get(
+		context.Background(),
+		types.NamespacedName{Name: "b2", Namespace: "default"},
+		got,
+	); err != nil {
 		t.Fatalf("Get: %v", err)
 	}
 	if len(got.Status.Contract.Raw) == 0 {
@@ -119,18 +144,30 @@ func TestStatusWriter_Write_LeavesContractUntouchedWhenCallerDoesNotSetIt(t *tes
 		t.Fatalf("marshal: %v", err)
 	}
 	build.Status.Contract = runtime.RawExtension{Raw: raw}
-	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(build).WithStatusSubresource(build).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithObjects(build).
+		WithStatusSubresource(build).
+		Build()
 	w := NewStatusWriter(c, logr.Discard())
 
 	// A fresh, empty-Contract Build object — as BuildService.Reconcile
 	// constructs it — used only as the lookup key.
-	caller := &buildv1.Build{ObjectMeta: metav1.ObjectMeta{Name: "b3", Namespace: "default"}}
-	if err := w.Write(context.Background(), caller, metav1.Condition{Type: "BuildPending", Status: metav1.ConditionFalse}); err != nil {
+	caller := &buildv1.Build{Name: "b3", Namespace: "default"}
+	if err := w.Write(
+		context.Background(),
+		caller,
+		metav1.Condition{Type: "BuildPending", Status: metav1.ConditionFalse},
+	); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 
 	got := &buildv1.Build{}
-	if err := c.Get(context.Background(), types.NamespacedName{Name: "b3", Namespace: "default"}, got); err != nil {
+	if err := c.Get(
+		context.Background(),
+		types.NamespacedName{Name: "b3", Namespace: "default"},
+		got,
+	); err != nil {
 		t.Fatalf("Get: %v", err)
 	}
 	var gotStatus domain.BuildStatus
@@ -203,13 +240,20 @@ func TestStatusWriter_WriteReplacing(t *testing.T) {
 			build := newTestBuild("b-replacing")
 			for _, condType := range tt.existing {
 				build.Status.Conditions = append(build.Status.Conditions, metav1.Condition{
-					Type: condType, Status: metav1.ConditionTrue, Reason: "Earlier", Message: "earlier",
+					Type:    condType,
+					Status:  metav1.ConditionTrue,
+					Reason:  "Earlier",
+					Message: "earlier",
 				})
 			}
-			c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(build).WithStatusSubresource(build).Build()
+			c := fake.NewClientBuilder().
+				WithScheme(scheme).
+				WithObjects(build).
+				WithStatusSubresource(build).
+				Build()
 			w := NewStatusWriter(c, logr.Discard())
 
-			caller := &buildv1.Build{ObjectMeta: metav1.ObjectMeta{Name: "b-replacing", Namespace: "default"}}
+			caller := &buildv1.Build{Name: "b-replacing", Namespace: "default"}
 			err := w.WriteReplacing(context.Background(), caller, tt.superseded, metav1.Condition{
 				Type: tt.write, Status: metav1.ConditionTrue, Reason: "Now", Message: "now",
 			})
@@ -218,7 +262,11 @@ func TestStatusWriter_WriteReplacing(t *testing.T) {
 			}
 
 			got := &buildv1.Build{}
-			if err := c.Get(context.Background(), types.NamespacedName{Name: "b-replacing", Namespace: "default"}, got); err != nil {
+			if err := c.Get(
+				context.Background(),
+				types.NamespacedName{Name: "b-replacing", Namespace: "default"},
+				got,
+			); err != nil {
 				t.Fatalf("Get: %v", err)
 			}
 			gotTypes := conditionTypes(got.Status.Conditions)

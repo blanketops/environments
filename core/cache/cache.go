@@ -76,9 +76,16 @@ type ExternalCache interface {
 type NoopExternalCache struct{}
 
 func (NoopExternalCache) Set(context.Context, string, any, time.Duration) error { return nil }
-func (NoopExternalCache) Get(context.Context, string, any) (bool, error)        { return false, nil }
-func (NoopExternalCache) Del(context.Context, string) error                     { return nil }
-func (NoopExternalCache) DelPrefix(context.Context, string) error               { return nil }
+
+func (NoopExternalCache) Get(
+	context.Context,
+	string,
+	any,
+) (bool, error) {
+	return false, nil
+}
+func (NoopExternalCache) Del(context.Context, string) error       { return nil }
+func (NoopExternalCache) DelPrefix(context.Context, string) error { return nil }
 
 // Cache composes the controller-runtime shared informer cache (source of truth)
 // with an optional external cache (opportunistic projection layer).
@@ -126,7 +133,12 @@ func NewCache(mgr ctrl.Manager, external ExternalCache) *Cache {
 // IndexField registers a field extractor on the informer cache, enabling
 // efficient MatchingFields queries via ListByField. Must be called during
 // manager setup before the cache starts.
-func (c *Cache) IndexField(ctx context.Context, obj client.Object, field string, extract func(client.Object) []string) error {
+func (c *Cache) IndexField(
+	ctx context.Context,
+	obj client.Object,
+	field string,
+	extract func(client.Object) []string,
+) error {
 	return c.Indexer.IndexField(ctx, obj, field, extract)
 }
 
@@ -138,7 +150,12 @@ func (c *Cache) IndexField(ctx context.Context, obj client.Object, field string,
 //
 //	var builds buildv1.BuildList
 //	err := core.ListByField(ctx, cache.Reader, &builds, ".spec.repo", "github.com/foo/bar")
-func ListByField[T client.ObjectList](ctx context.Context, rdr client.Reader, list T, field, value string) error {
+func ListByField[T client.ObjectList](
+	ctx context.Context,
+	rdr client.Reader,
+	list T,
+	field, value string,
+) error {
 	return rdr.List(ctx, list, client.MatchingFields{field: value})
 }
 

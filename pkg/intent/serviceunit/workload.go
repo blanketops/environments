@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package serviceunit defines WorkloadIntent pointing to the concrete runtime object created.
 
@@ -30,4 +29,3 @@ type WorkloadIntent struct {
 	Name       string
 	Namespace  string
 }
-

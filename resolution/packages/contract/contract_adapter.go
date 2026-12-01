@@ -29,7 +29,6 @@ package contract
 
 import (
 	contractv1 "github.com/blanketops/environments-contract/blanketops/environments/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/packages/resolve"
 )
 

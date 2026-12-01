@@ -19,15 +19,20 @@ import (
 	"context"
 	"testing"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 )
 
 func TestAdapter_Resolve(t *testing.T) {
 	a := NewAdapter()
 	b := &environmentv1alpha1.Build{
 		Spec: environmentv1alpha1.BuildSpec{
-			Contract: runtime.RawExtension{Raw: []byte(`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"}}`)},
+			Contract: runtime.RawExtension{
+				Raw: []byte(
+					`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"}}`,
+				),
+			},
 		},
 	}
 	resolved, err := a.Resolve(context.Background(), b)

@@ -69,7 +69,6 @@ func (r *ReconciliationExecutor) Execute(
 	sourceCR *environmentv1alpha1.Deployment,
 	rIntent *intent.DeploymentIntent,
 ) (*domain.DeploymentResult, error) {
-
 	if rIntent == nil {
 		return nil, fmt.Errorf("nil deployment intent")
 	}
@@ -86,7 +85,6 @@ func (r *ReconciliationExecutor) Execute(
 	// GitOps Mode
 	// ------------------------------------------------
 	switch rIntent.ReconciliationStrategy {
-
 	case intent.ReconciliationKustomize:
 
 		r.Log.Info("Executing GitOps reconciliation (kustomize)",
@@ -103,7 +101,6 @@ func (r *ReconciliationExecutor) Execute(
 			repo.Ref.Commit,
 			repo.Path,
 		)
-
 		if err != nil {
 			return nil, err
 		}
@@ -137,7 +134,6 @@ func (r *ReconciliationExecutor) Teardown(
 	sourceCR *environmentv1alpha1.Deployment,
 	rIntent *intent.DeploymentIntent,
 ) error {
-
 	if rIntent == nil {
 		return fmt.Errorf("nil deployment intent")
 	}
@@ -154,7 +150,6 @@ func (r *ReconciliationExecutor) Teardown(
 	// GitOps Mode
 	// ------------------------------------------------
 	switch rIntent.ReconciliationStrategy {
-
 	case intent.ReconciliationKustomize:
 
 		r.Log.Info("Tearing down GitOps reconciliation (kustomize)",

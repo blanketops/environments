@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package serviceunit defines sentinel errors for serviceunit intent (ErrBuildNotReady, ErrInvalidServiceUnit).
 
@@ -39,4 +38,3 @@ func ErrInvalidServiceUnit(name, reason string) error {
 		reason,
 	)
 }
-

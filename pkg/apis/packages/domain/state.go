@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package domain defines PackageState, PackagePhase, DiffState, ApplicationPhase, ApplicationState.
 
@@ -123,4 +122,3 @@ type ApplicationState struct {
 	DeployFinished bool
 	DeployExitCode *int
 }
-

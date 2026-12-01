@@ -34,7 +34,6 @@ import (
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
-
 	"github.com/blanketops/environments/pkg/apis/deployment/api"
 	"github.com/blanketops/environments/pkg/apis/deployment/domain"
 	"github.com/blanketops/environments/pkg/apis/deployment/reconcile"
@@ -59,7 +58,11 @@ func newServiceTestScheme(t *testing.T) *runtime.Scheme {
 	return scheme
 }
 
-func newTestDeploymentService(t *testing.T, c client.Client, scheme *runtime.Scheme) *DeploymentService {
+func newTestDeploymentService(
+	t *testing.T,
+	c client.Client,
+	scheme *runtime.Scheme,
+) *DeploymentService {
 	t.Helper()
 	log := logr.Discard()
 	return NewDeploymentService(
@@ -77,7 +80,7 @@ func newTestDeploymentService(t *testing.T, c client.Client, scheme *runtime.Sch
 func TestDeploymentService_Reconcile(t *testing.T) {
 	scheme := newServiceTestScheme(t)
 	depl := &environmentv1alpha1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "default", Generation: 1},
+		Name: "web", Namespace: "default", Generation: 1,
 	}
 	c := fake.NewClientBuilder().
 		WithScheme(scheme).
@@ -98,7 +101,9 @@ func TestDeploymentService_Reconcile(t *testing.T) {
 	}
 	serviceUnits := []serviceunitResolution.ResolvedServiceUnit{
 		{
-			ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
+			ServiceUnit: &environmentv1alpha1.ServiceUnit{
+				Name: "api", Namespace: "default",
+			},
 			Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
 				Type:          commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
 				Image:         "docker.io/blanketops/api:v1",
@@ -108,12 +113,21 @@ func TestDeploymentService_Reconcile(t *testing.T) {
 		},
 	}
 
-	if err := svc.Reconcile(context.Background(), resolved, serviceUnits, logr.Discard()); err != nil {
+	if err := svc.Reconcile(
+		context.Background(),
+		resolved,
+		serviceUnits,
+		logr.Discard(),
+	); err != nil {
 		t.Fatalf("Reconcile: unexpected error: %v", err)
 	}
 
 	var gotDeploy appsv1.Deployment
-	if err := c.Get(context.Background(), client.ObjectKey{Name: "api", Namespace: "default"}, &gotDeploy); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "api", Namespace: "default"},
+		&gotDeploy,
+	); err != nil {
 		t.Fatalf("expected a Deployment to have been applied: %v", err)
 	}
 	if got, want := gotDeploy.Spec.Template.Spec.Containers[0].Image, "docker.io/blanketops/api:v1"; got != want {
@@ -121,7 +135,11 @@ func TestDeploymentService_Reconcile(t *testing.T) {
 	}
 
 	var gotSvc corev1.Service
-	if err := c.Get(context.Background(), client.ObjectKey{Name: "api", Namespace: "default"}, &gotSvc); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "api", Namespace: "default"},
+		&gotSvc,
+	); err != nil {
 		t.Fatalf("expected a Service to have been applied: %v", err)
 	}
 
@@ -143,7 +161,7 @@ func TestDeploymentService_Reconcile(t *testing.T) {
 func TestDeploymentService_Teardown_RemovesWhatReconcileApplied(t *testing.T) {
 	scheme := newServiceTestScheme(t)
 	depl := &environmentv1alpha1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "default", Generation: 1},
+		Name: "web", Namespace: "default", Generation: 1,
 	}
 	c := fake.NewClientBuilder().
 		WithScheme(scheme).
@@ -164,7 +182,9 @@ func TestDeploymentService_Teardown_RemovesWhatReconcileApplied(t *testing.T) {
 	}
 	serviceUnits := []serviceunitResolution.ResolvedServiceUnit{
 		{
-			ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
+			ServiceUnit: &environmentv1alpha1.ServiceUnit{
+				Name: "api", Namespace: "default",
+			},
 			Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
 				Type:          commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
 				Image:         "docker.io/blanketops/api:v1",
@@ -174,24 +194,52 @@ func TestDeploymentService_Teardown_RemovesWhatReconcileApplied(t *testing.T) {
 		},
 	}
 
-	if err := svc.Reconcile(context.Background(), resolved, serviceUnits, logr.Discard()); err != nil {
+	if err := svc.Reconcile(
+		context.Background(),
+		resolved,
+		serviceUnits,
+		logr.Discard(),
+	); err != nil {
 		t.Fatalf("Reconcile (setup): unexpected error: %v", err)
 	}
-	if err := c.Get(context.Background(), client.ObjectKey{Name: "api", Namespace: "default"}, &appsv1.Deployment{}); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "api", Namespace: "default"},
+		&appsv1.Deployment{},
+	); err != nil {
 		t.Fatalf("expected the setup Reconcile to have applied a Deployment: %v", err)
 	}
 
-	if err := svc.Teardown(context.Background(), resolved, serviceUnits, logr.Discard()); err != nil {
+	if err := svc.Teardown(
+		context.Background(),
+		resolved,
+		serviceUnits,
+		logr.Discard(),
+	); err != nil {
 		t.Fatalf("Teardown: unexpected error: %v", err)
 	}
 
-	err := c.Get(context.Background(), client.ObjectKey{Name: "api", Namespace: "default"}, &appsv1.Deployment{})
+	err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "api", Namespace: "default"},
+		&appsv1.Deployment{},
+	)
 	if !apierrors.IsNotFound(err) {
-		t.Fatalf("expected the Deployment applied by Reconcile to be deleted by Teardown, got err = %v", err)
+		t.Fatalf(
+			"expected the Deployment applied by Reconcile to be deleted by Teardown, got err = %v",
+			err,
+		)
 	}
-	err = c.Get(context.Background(), client.ObjectKey{Name: "api", Namespace: "default"}, &corev1.Service{})
+	err = c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "api", Namespace: "default"},
+		&corev1.Service{},
+	)
 	if !apierrors.IsNotFound(err) {
-		t.Fatalf("expected the Service applied by Reconcile to be deleted by Teardown, got err = %v", err)
+		t.Fatalf(
+			"expected the Service applied by Reconcile to be deleted by Teardown, got err = %v",
+			err,
+		)
 	}
 }
 
@@ -201,9 +249,13 @@ func TestDeploymentService_Teardown_RemovesWhatReconcileApplied(t *testing.T) {
 func TestDeploymentService_Reconcile_ReturnsAndRecordsAFailedApply(t *testing.T) {
 	scheme := newServiceTestScheme(t)
 	depl := &environmentv1alpha1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "default", Generation: 1},
+		Name: "web", Namespace: "default", Generation: 1,
 	}
-	denied := apierrors.NewForbidden(appsv1.Resource("deployments"), "api", errors.New("not allowed"))
+	denied := apierrors.NewForbidden(
+		appsv1.Resource("deployments"),
+		"api",
+		errors.New("not allowed"),
+	)
 	c := fake.NewClientBuilder().
 		WithScheme(scheme).
 		WithObjects(depl).
@@ -230,7 +282,9 @@ func TestDeploymentService_Reconcile_ReturnsAndRecordsAFailedApply(t *testing.T)
 	}
 	serviceUnits := []serviceunitResolution.ResolvedServiceUnit{
 		{
-			ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
+			ServiceUnit: &environmentv1alpha1.ServiceUnit{
+				Name: "api", Namespace: "default",
+			},
 			Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
 				Type:          commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
 				Image:         "docker.io/blanketops/api:v1",
@@ -241,7 +295,9 @@ func TestDeploymentService_Reconcile_ReturnsAndRecordsAFailedApply(t *testing.T)
 	}
 
 	err := svc.Reconcile(context.Background(), resolved, serviceUnits, logr.Discard())
-	if !errors.Is(err, domain.ErrDeploymentFailed) || !strings.Contains(err.Error(), "serviceunit api") || !strings.Contains(err.Error(), "forbidden") {
+	if !errors.Is(err, domain.ErrDeploymentFailed) ||
+		!strings.Contains(err.Error(), "serviceunit api") ||
+		!strings.Contains(err.Error(), "forbidden") {
 		t.Fatalf("Reconcile = %v, want ErrDeploymentFailed naming the serviceunit and why", err)
 	}
 
@@ -250,11 +306,19 @@ func TestDeploymentService_Reconcile_ReturnsAndRecordsAFailedApply(t *testing.T)
 		t.Fatalf("Get Deployment CR: %v", err)
 	}
 	ready := apimeta.FindStatusCondition(got.Status.Conditions, "Ready")
-	if ready == nil || ready.Status != metav1.ConditionFalse || ready.Reason != "DeploymentFailed" || !strings.Contains(ready.Message, "forbidden") {
+	if ready == nil || ready.Status != metav1.ConditionFalse ||
+		ready.Reason != "DeploymentFailed" ||
+		!strings.Contains(ready.Message, "forbidden") {
 		t.Errorf("Ready = %+v, want False with reason DeploymentFailed and the cause", ready)
 	}
-	if reconciling := apimeta.FindStatusCondition(got.Status.Conditions, "Reconciling"); reconciling != nil {
-		t.Errorf("Reconciling = %+v, a failed deployment must not be reported as reconciling", reconciling)
+	if reconciling := apimeta.FindStatusCondition(
+		got.Status.Conditions,
+		"Reconciling",
+	); reconciling != nil {
+		t.Errorf(
+			"Reconciling = %+v, a failed deployment must not be reported as reconciling",
+			reconciling,
+		)
 	}
 }
 
@@ -262,9 +326,13 @@ func TestDeploymentService_Reconcile_ReturnsAndRecordsAFailedApply(t *testing.T)
 func TestDeploymentService_Reconcile_FailedApplyAndFailedStatusWrite(t *testing.T) {
 	scheme := newServiceTestScheme(t)
 	depl := &environmentv1alpha1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "default", Generation: 1},
+		Name: "web", Namespace: "default", Generation: 1,
 	}
-	denied := apierrors.NewForbidden(appsv1.Resource("deployments"), "api", errors.New("not allowed"))
+	denied := apierrors.NewForbidden(
+		appsv1.Resource("deployments"),
+		"api",
+		errors.New("not allowed"),
+	)
 	statusDown := errors.New("status write failed")
 	c := fake.NewClientBuilder().
 		WithScheme(scheme).
@@ -292,7 +360,9 @@ func TestDeploymentService_Reconcile_FailedApplyAndFailedStatusWrite(t *testing.
 	}
 	serviceUnits := []serviceunitResolution.ResolvedServiceUnit{
 		{
-			ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
+			ServiceUnit: &environmentv1alpha1.ServiceUnit{
+				Name: "api", Namespace: "default",
+			},
 			Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
 				Type:  commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
 				Image: "docker.io/blanketops/api:v1",
@@ -314,7 +384,7 @@ func TestDeploymentService_Reconcile_FailedApplyAndFailedStatusWrite(t *testing.
 func TestDeploymentService_Teardown_NeedsOnlyTheDeployment(t *testing.T) {
 	scheme := newServiceTestScheme(t)
 	depl := &environmentv1alpha1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "default", Generation: 1},
+		Name: "web", Namespace: "default", Generation: 1,
 	}
 	c := fake.NewClientBuilder().
 		WithScheme(scheme).
@@ -334,12 +404,26 @@ func TestDeploymentService_Teardown_NeedsOnlyTheDeployment(t *testing.T) {
 	}
 	applied := []serviceunitResolution.ResolvedServiceUnit{
 		{
-			ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
-			Spec:        &serviceunitResolution.ResolvedServiceUnitSpec{Type: commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC, Image: "docker.io/blanketops/api:v1", ContainerPort: 8080, Size: 1},
+			ServiceUnit: &environmentv1alpha1.ServiceUnit{
+				Name: "api", Namespace: "default",
+			},
+			Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
+				Type:          commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
+				Image:         "docker.io/blanketops/api:v1",
+				ContainerPort: 8080,
+				Size:          1,
+			},
 		},
 		{
-			ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "worker", Namespace: "default"}},
-			Spec:        &serviceunitResolution.ResolvedServiceUnitSpec{Type: commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC, Image: "docker.io/blanketops/worker:v1", ContainerPort: 9000, Size: 1},
+			ServiceUnit: &environmentv1alpha1.ServiceUnit{
+				Name: "worker", Namespace: "default",
+			},
+			Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
+				Type:          commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_STATIC,
+				Image:         "docker.io/blanketops/worker:v1",
+				ContainerPort: 9000,
+				Size:          1,
+			},
 		},
 	}
 	if err := svc.Reconcile(context.Background(), resolved, applied, logr.Discard()); err != nil {
@@ -350,23 +434,44 @@ func TestDeploymentService_Teardown_NeedsOnlyTheDeployment(t *testing.T) {
 		"serviceunits are gone": nil,
 		"a serviceunit names a build that has no image": {
 			{
-				ServiceUnit: &environmentv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
-				Spec:        &serviceunitResolution.ResolvedServiceUnitSpec{Type: commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_BUILD},
+				ServiceUnit: &environmentv1alpha1.ServiceUnit{
+					Name: "api", Namespace: "default",
+				},
+				Spec: &serviceunitResolution.ResolvedServiceUnitSpec{
+					Type: commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_BUILD,
+				},
 			},
 		},
 	}
 	for name, units := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Idempotent: the second sub-test finds nothing left and still succeeds.
-			if err := svc.Teardown(context.Background(), resolved, units, logr.Discard()); err != nil {
+			if err := svc.Teardown(
+				context.Background(),
+				resolved,
+				units,
+				logr.Discard(),
+			); err != nil {
 				t.Fatalf("Teardown: %v", err)
 			}
 			for _, unit := range []string{"api", "worker"} {
 				key := client.ObjectKey{Name: unit, Namespace: "default"}
-				if err := c.Get(context.Background(), key, &appsv1.Deployment{}); !apierrors.IsNotFound(err) {
+				if err := c.Get(
+					context.Background(),
+					key,
+					&appsv1.Deployment{},
+				); !apierrors.IsNotFound(
+					err,
+				) {
 					t.Errorf("Deployment %s after Teardown: err = %v, want not found", unit, err)
 				}
-				if err := c.Get(context.Background(), key, &corev1.Service{}); !apierrors.IsNotFound(err) {
+				if err := c.Get(
+					context.Background(),
+					key,
+					&corev1.Service{},
+				); !apierrors.IsNotFound(
+					err,
+				) {
 					t.Errorf("Service %s after Teardown: err = %v, want not found", unit, err)
 				}
 			}
@@ -394,7 +499,12 @@ func TestDeploymentService_Reconcile_NilResolvedDeploymentSurfacesIntentBuilderE
 	c := fake.NewClientBuilder().WithScheme(scheme).Build()
 	svc := newTestDeploymentService(t, c, scheme)
 
-	err := svc.Reconcile(context.Background(), &deploymentResolution.ResolvedDeployment{}, nil, logr.Discard())
+	err := svc.Reconcile(
+		context.Background(),
+		&deploymentResolution.ResolvedDeployment{},
+		nil,
+		logr.Discard(),
+	)
 	if err == nil {
 		t.Fatal("expected an error when the ResolvedDeployment has no Spec, got nil")
 	}

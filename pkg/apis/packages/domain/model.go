@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package domain defines PackageSpec, PackageSource, StateRepository, ApplyStrategy, Maintainer, PackageID.
 
@@ -221,4 +220,3 @@ func ParseApplyStrategy(strategy string) (ApplyStrategy, error) {
 		return "", InvalidSpecError{Msg: fmt.Sprintf("unsupported apply strategy %q", strategy)}
 	}
 }
-

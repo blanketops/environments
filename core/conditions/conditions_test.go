@@ -59,7 +59,13 @@ func TestSetCondition_AppendsNewTypeAlongsideExisting(t *testing.T) {
 func TestSetCondition_UpdatesExistingTypeInPlace(t *testing.T) {
 	original := metav1.NewTime(metav1.Now().Add(-time.Hour))
 	conds := []metav1.Condition{
-		{Type: "BuildResolved", Status: ConditionFalse, Reason: "Pending", Message: "waiting", LastTransitionTime: original},
+		{
+			Type:               "BuildResolved",
+			Status:             ConditionFalse,
+			Reason:             "Pending",
+			Message:            "waiting",
+			LastTransitionTime: original,
+		},
 	}
 
 	SetCondition(&conds, "BuildResolved", ConditionTrue, "Resolved", "all good")

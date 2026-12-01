@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api executes Packages via kapp-controller App with corrected phase mapping (PackageProvider).
 
@@ -27,12 +26,13 @@ import (
 	"time"
 
 	kappctrlv1alpha1 "carvel.dev/kapp-controller/pkg/apis/kappctrl/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/packages/domain"
-	"github.com/blanketops/environments/pkg/intent/package"
 	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/blanketops/environments/pkg/apis/packages/domain"
+	intent "github.com/blanketops/environments/pkg/intent/package"
 )
 
 // PackageProvider executes a Package via a kapp-controller App, replacing
@@ -45,7 +45,12 @@ type PackageProvider struct {
 }
 
 // NewPackageProvider constructs a PackageProvider.
-func NewPackageProvider(c client.Client, scheme *runtime.Scheme, log logr.Logger, rec events.EventRecorder) *PackageProvider {
+func NewPackageProvider(
+	c client.Client,
+	scheme *runtime.Scheme,
+	log logr.Logger,
+	rec events.EventRecorder,
+) *PackageProvider {
 	// recorder may be nil in unit tests; keep it optional
 	return &PackageProvider{
 		Client:   c,
@@ -61,7 +66,6 @@ func (p *PackageProvider) Execute(
 	ctx context.Context,
 	intent *intent.PackageIntent,
 ) (*domain.PackageResult, error) {
-
 	start := time.Now()
 
 	log := p.Log.WithValues(
@@ -104,7 +108,6 @@ func (p *PackageProvider) Execute(
 func PackageResultFromApplicationState(
 	state *domain.ApplicationState,
 ) *domain.PackageResult {
-
 	result := &domain.PackageResult{
 		Success: state.Phase == domain.ApplicationPhaseReady,
 		Message: state.Message,
@@ -145,7 +148,6 @@ func (p *PackageProvider) ObserveApplication(
 	namespace,
 	name string,
 ) (*domain.ApplicationState, error) {
-
 	var app kappctrlv1alpha1.App
 	if err := p.Client.Get(
 		ctx,
@@ -166,4 +168,3 @@ func (p *PackageProvider) ObserveApplication(
 func (p *PackageProvider) Teardown(ctx context.Context, id domain.PackageID) error {
 	return DeleteApplication(ctx, p.Client, id)
 }
-

@@ -30,7 +30,11 @@ import (
 	registry "github.com/blanketops/environments/core/registry"
 )
 
-var buildGVK = schema.GroupVersionKind{Group: "environments.blanketops.dev", Version: "v1alpha1", Kind: "Build"}
+var buildGVK = schema.GroupVersionKind{
+	Group:   "environments.blanketops.dev",
+	Version: "v1alpha1",
+	Kind:    "Build",
+}
 
 // fakeDomain records every Command it was asked to Handle. handleFunc, if
 // set, overrides the return value and lets a test observe async dispatch.
@@ -114,7 +118,10 @@ func TestEngine_Queue_SynchronousFallbackWhenNoWorkers(t *testing.T) {
 		t.Fatalf("Queue: %v", err)
 	}
 	if d.handledCount() != 1 {
-		t.Fatalf("expected synchronous fallback to dispatch immediately, got %d handled", d.handledCount())
+		t.Fatalf(
+			"expected synchronous fallback to dispatch immediately, got %d handled",
+			d.handledCount(),
+		)
 	}
 }
 
@@ -124,10 +131,12 @@ func TestEngine_Queue_ContextCancelledWhenQueueFull(t *testing.T) {
 	reg.RegisterDomain(buildGVK, d)
 
 	e := NewEngine(reg, logr.Discard())
-	e.SetWorkers(1) // switch Queue into the async (channel) path — StartWorkers is never called, so nothing drains it.
+	e.SetWorkers(
+		1,
+	) // switch Queue into the async (channel) path — StartWorkers is never called, so nothing drains it.
 
 	// Fill the queue to its capacity (1024) so the next send blocks.
-	for i := 0; i < 1024; i++ {
+	for i := range 1024 {
 		if err := e.Queue(context.Background(), command.Command{GVK: buildGVK}); err != nil {
 			t.Fatalf("filling queue: unexpected error at %d: %v", i, err)
 		}

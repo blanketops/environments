@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api builds the ESO SecretStore spec.provider.gcpsm block from ResolvedEnvironmentContract.
 
@@ -49,7 +48,9 @@ type gcpStoreConfig struct {
 // the primary in-cluster auth mode and auth.secretRef.secretRef (GCP service
 // account JSON key) as the fallback, omitting auth when neither is set so ESO
 // can fall back to ambient node/controller credentials.
-func buildGCPProviderSpec(contract *environmentresolve.ResolvedEnvironmentContract) (map[string]any, error) {
+func buildGCPProviderSpec(
+	contract *environmentresolve.ResolvedEnvironmentContract,
+) (map[string]any, error) {
 	if contract == nil {
 		return nil, fmt.Errorf("resolved environment contract is required")
 	}
@@ -129,7 +130,10 @@ func buildGCPAuthSpec(cfg gcpStoreConfig) (map[string]any, error) {
 // extractGCPStoreConfig bridges ResolvedEnvironmentContract to the GCP Secret
 // Manager fields. Replace this body once contract.SecretStore.GCP is defined
 // in resolution/environment/resolve.
-func extractGCPStoreConfig(_ *environmentresolve.ResolvedEnvironmentContract) (gcpStoreConfig, error) {
-	return gcpStoreConfig{}, fmt.Errorf("gcp secretStore resolution is not yet wired on ResolvedEnvironmentContract")
+func extractGCPStoreConfig(
+	_ *environmentresolve.ResolvedEnvironmentContract,
+) (gcpStoreConfig, error) {
+	return gcpStoreConfig{}, fmt.Errorf(
+		"gcp secretStore resolution is not yet wired on ResolvedEnvironmentContract",
+	)
 }
-

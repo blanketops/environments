@@ -39,7 +39,13 @@ func TestGitHubEventCache_FieldRoundTrips(t *testing.T) {
 	if err := c.SetRepository(ctx, nn, 1, nn.Name, "blanketops/environments"); err != nil {
 		t.Fatalf("SetRepository: %v", err)
 	}
-	if v, found, err := c.GetRepository(ctx, nn, 1, nn.Name); err != nil || !found || v != "blanketops/environments" {
+	if v, found, err := c.GetRepository(
+		ctx,
+		nn,
+		1,
+		nn.Name,
+	); err != nil || !found ||
+		v != "blanketops/environments" {
 		t.Errorf("GetRepository = %q, %v, %v", v, found, err)
 	}
 
@@ -53,16 +59,31 @@ func TestGitHubEventCache_FieldRoundTrips(t *testing.T) {
 	if err := c.SetRef(ctx, nn, 1, nn.Name, "refs/heads/main"); err != nil {
 		t.Fatalf("SetRef: %v", err)
 	}
-	if v, found, err := c.GetRef(ctx, nn, 1, nn.Name); err != nil || !found || v != "refs/heads/main" {
+	if v, found, err := c.GetRef(
+		ctx,
+		nn,
+		1,
+		nn.Name,
+	); err != nil || !found ||
+		v != "refs/heads/main" {
 		t.Errorf("GetRef = %q, %v, %v", v, found, err)
 	}
 
-	webhook := githubeventResolution.ResolvedWebhook{SecretRef: githubeventResolution.ResolvedSecretRef{Name: "s1", Key: "secret"}}
+	webhook := githubeventResolution.ResolvedWebhook{
+		SecretRef: githubeventResolution.ResolvedSecretRef{Name: "s1", Key: "secret"},
+	}
 	if err := c.SetWebhook(ctx, nn, 1, nn.Name, webhook); err != nil {
 		t.Fatalf("SetWebhook: %v", err)
 	}
 	var gotWebhook githubeventResolution.ResolvedWebhook
-	if found, err := c.GetWebhook(ctx, nn, 1, nn.Name, &gotWebhook); err != nil || !found || gotWebhook != webhook {
+	if found, err := c.GetWebhook(
+		ctx,
+		nn,
+		1,
+		nn.Name,
+		&gotWebhook,
+	); err != nil || !found ||
+		gotWebhook != webhook {
 		t.Errorf("GetWebhook = %+v, %v, %v", gotWebhook, found, err)
 	}
 }
@@ -97,7 +118,8 @@ func TestGitHubEventCache_PublishResolved(t *testing.T) {
 		if err := c.PublishResolved(context.Background(), nn, 1, r); err != nil {
 			t.Fatalf("PublishResolved: %v", err)
 		}
-		if v, found, _ := c.GetRepository(context.Background(), nn, 1, nn.Name); !found || v != "blanketops/environments" {
+		if v, found, _ := c.GetRepository(context.Background(), nn, 1, nn.Name); !found ||
+			v != "blanketops/environments" {
 			t.Errorf("GetRepository = %q, %v", v, found)
 		}
 		var webhook githubeventResolution.ResolvedWebhook
@@ -113,14 +135,17 @@ func TestGitHubEventCache_PublishResolved(t *testing.T) {
 				Repository: "blanketops/environments",
 				EventType:  "push",
 				Ref:        "refs/heads/main",
-				Webhook:    githubeventResolution.ResolvedWebhook{SecretRef: githubeventResolution.ResolvedSecretRef{Name: "s1"}},
+				Webhook: githubeventResolution.ResolvedWebhook{
+					SecretRef: githubeventResolution.ResolvedSecretRef{Name: "s1"},
+				},
 			},
 		}
 		if err := c.PublishResolved(context.Background(), nn, 1, r); err != nil {
 			t.Fatalf("PublishResolved: %v", err)
 		}
 		var webhook githubeventResolution.ResolvedWebhook
-		if found, _ := c.GetWebhook(context.Background(), nn, 1, nn.Name, &webhook); !found || webhook.SecretRef.Name != "s1" {
+		if found, _ := c.GetWebhook(context.Background(), nn, 1, nn.Name, &webhook); !found ||
+			webhook.SecretRef.Name != "s1" {
 			t.Errorf("GetWebhook = %+v, %v", webhook, found)
 		}
 	})

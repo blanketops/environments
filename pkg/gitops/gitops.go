@@ -24,6 +24,7 @@ package gitops
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"net"
 	"time"
@@ -93,11 +94,11 @@ func CloneOrOpen(repoPath, url string, auth transport.AuthMethod) (*gogit.Reposi
 	if err == nil {
 		return repo, nil
 	}
-	if err != gogit.ErrRepositoryNotExists {
+	if !errors.Is(err, gogit.ErrRepositoryNotExists) {
 		return nil, fmt.Errorf("open %s: %w", repoPath, err)
 	}
 	repo, err = gogit.PlainClone(repoPath, false, &gogit.CloneOptions{URL: url, Auth: auth})
-	if err != nil && err != transport.ErrEmptyRemoteRepository {
+	if err != nil && !errors.Is(err, transport.ErrEmptyRemoteRepository) {
 		return nil, fmt.Errorf("clone %s: %w", url, err)
 	}
 	if repo == nil {
@@ -107,7 +108,9 @@ func CloneOrOpen(repoPath, url string, auth transport.AuthMethod) (*gogit.Reposi
 		if err != nil {
 			return nil, fmt.Errorf("init %s: %w", repoPath, err)
 		}
-		if _, err := repo.CreateRemote(&config.RemoteConfig{Name: "origin", URLs: []string{url}}); err != nil {
+		if _, err := repo.CreateRemote(
+			&config.RemoteConfig{Name: "origin", URLs: []string{url}},
+		); err != nil {
 			return nil, fmt.Errorf("add origin: %w", err)
 		}
 	}
@@ -124,7 +127,8 @@ func FetchCheckout(repo *gogit.Repository, ref string, auth transport.AuthMethod
 		Tags:     gogit.AllTags,
 		Force:    true,
 	})
-	if err != nil && err != gogit.NoErrAlreadyUpToDate && err != transport.ErrEmptyRemoteRepository {
+	if err != nil && !errors.Is(err, gogit.NoErrAlreadyUpToDate) &&
+		!errors.Is(err, transport.ErrEmptyRemoteRepository) {
 		return fmt.Errorf("fetch: %w", err)
 	}
 
@@ -159,7 +163,12 @@ func resolve(repo *gogit.Repository, ref string) (plumbing.Hash, error) {
 // not push) when the worktree is already clean, matching the old
 // `git diff --cached --quiet` short-circuit. The push uses an explicit
 // HEAD:refs/heads/<branch> refspec so a detached HEAD still lands on the branch.
-func StageCommitPush(repo *gogit.Repository, addPath, message, branch string, auth transport.AuthMethod, name, email string) (bool, error) {
+func StageCommitPush(
+	repo *gogit.Repository,
+	addPath, message, branch string,
+	auth transport.AuthMethod,
+	name, email string,
+) (bool, error) {
 	wt, err := repo.Worktree()
 	if err != nil {
 		return false, fmt.Errorf("worktree: %w", err)
@@ -181,7 +190,7 @@ func StageCommitPush(repo *gogit.Repository, addPath, message, branch string, au
 	if err := repo.Push(&gogit.PushOptions{
 		Auth:     auth,
 		RefSpecs: []config.RefSpec{config.RefSpec("+HEAD:refs/heads/" + branch)},
-	}); err != nil && err != gogit.NoErrAlreadyUpToDate {
+	}); err != nil && !errors.Is(err, gogit.NoErrAlreadyUpToDate) {
 		return false, fmt.Errorf("push HEAD:%s: %w", branch, err)
 	}
 	return true, nil
@@ -190,7 +199,11 @@ func StageCommitPush(repo *gogit.Repository, addPath, message, branch string, au
 // StageCommitPushPath opens the clone at repoPath and delegates to
 // StageCommitPush. Callers that only hold the worktree path (the Deployment
 // deploy phase) use this.
-func StageCommitPushPath(repoPath, addPath, message, branch string, auth transport.AuthMethod, name, email string) (bool, error) {
+func StageCommitPushPath(
+	repoPath, addPath, message, branch string,
+	auth transport.AuthMethod,
+	name, email string,
+) (bool, error) {
 	repo, err := gogit.PlainOpen(repoPath)
 	if err != nil {
 		return false, fmt.Errorf("open %s: %w", repoPath, err)

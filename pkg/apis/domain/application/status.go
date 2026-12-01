@@ -66,7 +66,11 @@ func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 // Scalar fields must be set on the CR by the caller before Write is invoked —
 // they are re-applied from the caller's version on each retry attempt since
 // DomainStatus.Contract is opaque and conditions are the only typed field.
-func (w *StatusWriter) Write(ctx context.Context, cr *networksv1alpha1.Domain, conditions ...metav1.Condition) error {
+func (w *StatusWriter) Write(
+	ctx context.Context,
+	cr *networksv1alpha1.Domain,
+	conditions ...metav1.Condition,
+) error {
 	log := w.Log.WithValues("domain", cr.Name, "namespace", cr.Namespace)
 
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
@@ -78,7 +82,15 @@ func (w *StatusWriter) Write(ctx context.Context, cr *networksv1alpha1.Domain, c
 
 		for _, cond := range conditions {
 			latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
-			log.Info("condition merged", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
+			log.Info(
+				"condition merged",
+				"type",
+				cond.Type,
+				"status",
+				cond.Status,
+				"reason",
+				cond.Reason,
+			)
 		}
 
 		if err := w.Client.Status().Update(ctx, latest); err != nil {

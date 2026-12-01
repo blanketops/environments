@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package resolution dispatches resolution for any supported CR type to its type-specific adapter.
 */
@@ -23,20 +22,19 @@ import (
 	"context"
 	"fmt"
 
-	"sigs.k8s.io/controller-runtime/pkg/client"
-
 	environments1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
-	//networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
+
+	// networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
 	build "github.com/blanketops/environments/resolution/build/adapter"
 	deployment "github.com/blanketops/environments/resolution/deployment/adapter"
 	gitHubEvent "github.com/blanketops/environments/resolution/githubevent/adapter"
 	gitRepository "github.com/blanketops/environments/resolution/gitrepository/adapter"
 	packages "github.com/blanketops/environments/resolution/packages/adapter"
 	serviceunit "github.com/blanketops/environments/resolution/serviceunit/adapter"
-	// route "github.com/blanketops/environments/resolution/route/adapter"
-	// domain "github.com/blanketops/environments/resolution/domain/adapter"
 )
 
 // Adapter dispatches resolution for any supported CR type to that type's
@@ -71,7 +69,6 @@ func NewAdapter() *Adapter {
 // type. Route and Domain are not yet wired up.
 func (a *Adapter) Resolve(ctx context.Context, obj client.Object) error {
 	switch o := obj.(type) {
-
 	case *environments1alpha1.Build:
 		_, err := a.build.Resolve(ctx, o)
 		return err
@@ -103,4 +100,3 @@ func (a *Adapter) Resolve(ctx context.Context, obj client.Object) error {
 		)
 	}
 }
-

@@ -63,7 +63,6 @@ import (
 	"github.com/go-logr/logr"
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
@@ -116,10 +115,8 @@ func (p *IngressProvider) Ensure(
 	servicePort := ingressServicePort
 
 	ing := &networkingv1.Ingress{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      ingressResourceName(route.Host),
-			Namespace: route.Namespace,
-		},
+		Name:      ingressResourceName(route.Host),
+		Namespace: route.Namespace,
 	}
 
 	op, err := controllerutil.CreateOrUpdate(ctx, p.client, ing, func() error {
@@ -127,18 +124,16 @@ func (p *IngressProvider) Ensure(
 		ing.Spec.Rules = []networkingv1.IngressRule{
 			{
 				Host: route.Host,
-				IngressRuleValue: networkingv1.IngressRuleValue{
-					HTTP: &networkingv1.HTTPIngressRuleValue{
-						Paths: []networkingv1.HTTPIngressPath{
-							{
-								Path:     route.Path,
-								PathType: &pathType,
-								Backend: networkingv1.IngressBackend{
-									Service: &networkingv1.IngressServiceBackend{
-										Name: route.ServiceRef,
-										Port: networkingv1.ServiceBackendPort{
-											Number: servicePort,
-										},
+				HTTP: &networkingv1.HTTPIngressRuleValue{
+					Paths: []networkingv1.HTTPIngressPath{
+						{
+							Path:     route.Path,
+							PathType: &pathType,
+							Backend: networkingv1.IngressBackend{
+								Service: &networkingv1.IngressServiceBackend{
+									Name: route.ServiceRef,
+									Port: networkingv1.ServiceBackendPort{
+										Number: servicePort,
 									},
 								},
 							},
@@ -162,7 +157,6 @@ func (p *IngressProvider) Ensure(
 
 		return nil
 	})
-
 	if err != nil {
 		return domain.RouteResult{
 			Phase:   domain.PhaseFailed,
@@ -186,7 +180,10 @@ func (p *IngressProvider) Ensure(
 
 // ensureDisabled removes the Ingress when a Route is disabled.
 // NotFound is not an error — the desired state is already satisfied.
-func (p *IngressProvider) ensureDisabled(ctx context.Context, route domain.Route) (domain.RouteResult, error) {
+func (p *IngressProvider) ensureDisabled(
+	ctx context.Context,
+	route domain.Route,
+) (domain.RouteResult, error) {
 	ing := &networkingv1.Ingress{}
 	err := p.client.Get(ctx, client.ObjectKey{
 		Name:      ingressResourceName(route.Host),

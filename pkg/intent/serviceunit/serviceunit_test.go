@@ -20,15 +20,17 @@ import (
 
 	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
 	serviceunitresolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
 )
 
-func resolvedUnit(spec serviceunitresolution.ResolvedServiceUnitSpec) *serviceunitresolution.ResolvedServiceUnit {
+func resolvedUnit(
+	spec serviceunitresolution.ResolvedServiceUnitSpec,
+) *serviceunitresolution.ResolvedServiceUnit {
 	return &serviceunitresolution.ResolvedServiceUnit{
-		ServiceUnit: &environmentsv1alpha1.ServiceUnit{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}},
-		Spec:        &spec,
+		ServiceUnit: &environmentsv1alpha1.ServiceUnit{
+			Name: "api", Namespace: "default",
+		},
+		Spec: &spec,
 	}
 }
 
@@ -46,7 +48,10 @@ func TestResolveServiceUnitIntent_BuildTypeCarriesImageAndPullSecret(t *testing.
 	if err != nil {
 		t.Fatalf("ResolveServiceUnitIntent: %v", err)
 	}
-	if in.Name != "api" || in.Image != "ghcr.io/example-org/api:main@sha256:1111" || in.ImagePullSecret != "registry-credentials" || in.Port != 8080 || in.Size != 2 {
+	if in.Name != "api" || in.Image != "ghcr.io/example-org/api:main@sha256:1111" ||
+		in.ImagePullSecret != "registry-credentials" ||
+		in.Port != 8080 ||
+		in.Size != 2 {
 		t.Errorf("intent = %+v", in)
 	}
 }

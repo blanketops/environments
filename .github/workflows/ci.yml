@@ -673,14 +673,16 @@ jobs:
     name: Vendor Snapshot Cleanup
     runs-on: self-hosted
     if: (github.event_name == 'schedule' && github.event.schedule == '0 6 * * 1') || github.event_name == 'workflow_dispatch'
+    permissions:
+      packages: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Prune old snapshots
-        run: hack/vendor-snapshot.sh prune "${{ env.VENDOR_IMAGE }}" 10
+        uses: actions/delete-package-versions@v5
+        with:
+          owner: blanketops
+          package-name: environments/tools
+          package-type: container
+          min-versions-to-keep: 10
 
       - name: Summary
         if: always()

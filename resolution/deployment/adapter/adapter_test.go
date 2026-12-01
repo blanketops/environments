@@ -19,9 +19,9 @@ import (
 	"context"
 	"testing"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
 
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/blanketops/environments/resolution/deployment/resolve"
 )
 
@@ -29,7 +29,9 @@ func TestAdapter_Resolve(t *testing.T) {
 	a := NewAdapter()
 	d := &environmentv1alpha1.Deployment{
 		Spec: environmentv1alpha1.DeploymentSpec{
-			Contract: runtime.RawExtension{Raw: []byte(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling"}`)},
+			Contract: runtime.RawExtension{
+				Raw: []byte(`{"serviceUnits":["su1"],"runtime":"kubernetes","strategy":"Rolling"}`),
+			},
 		},
 	}
 	resolved, err := a.Resolve(context.Background(), d)

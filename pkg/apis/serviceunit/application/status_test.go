@@ -28,10 +28,14 @@ import (
 
 func TestStatusWriter_Write_MergesAndUpdates(t *testing.T) {
 	su := &environmentv1alpha1.ServiceUnit{
-		ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
+		Name: "api", Namespace: "default",
 		Status: environmentv1alpha1.ServiceUnitStatus{
 			Conditions: []metav1.Condition{
-				{Type: "ServiceUnitPending", Status: metav1.ConditionFalse, Reason: "ServiceUnitPending"},
+				{
+					Type:   "ServiceUnitPending",
+					Status: metav1.ConditionFalse,
+					Reason: "ServiceUnitPending",
+				},
 			},
 		},
 	}
@@ -40,8 +44,14 @@ func TestStatusWriter_Write_MergesAndUpdates(t *testing.T) {
 
 	// First write: upgrades the existing Pending condition to Ready in place,
 	// and adds a brand new condition type alongside it.
-	err := w.Write(context.Background(), su,
-		metav1.Condition{Type: "ServiceUnitPending", Status: metav1.ConditionTrue, Reason: "Upgraded"},
+	err := w.Write(
+		context.Background(),
+		su,
+		metav1.Condition{
+			Type:   "ServiceUnitPending",
+			Status: metav1.ConditionTrue,
+			Reason: "Upgraded",
+		},
 		metav1.Condition{Type: "SomethingElse", Status: metav1.ConditionTrue, Reason: "New"},
 	)
 	if err != nil {
@@ -54,7 +64,11 @@ func TestStatusWriter_Write_MergesAndUpdates(t *testing.T) {
 	}
 
 	if len(got.Status.Conditions) != 2 {
-		t.Fatalf("len(conditions) = %d, want 2: %+v", len(got.Status.Conditions), got.Status.Conditions)
+		t.Fatalf(
+			"len(conditions) = %d, want 2: %+v",
+			len(got.Status.Conditions),
+			got.Status.Conditions,
+		)
 	}
 
 	byType := map[string]metav1.Condition{}
@@ -62,7 +76,8 @@ func TestStatusWriter_Write_MergesAndUpdates(t *testing.T) {
 		byType[cond.Type] = cond
 	}
 
-	if byType["ServiceUnitPending"].Status != metav1.ConditionTrue || byType["ServiceUnitPending"].Reason != "Upgraded" {
+	if byType["ServiceUnitPending"].Status != metav1.ConditionTrue ||
+		byType["ServiceUnitPending"].Reason != "Upgraded" {
 		t.Errorf("ServiceUnitPending not upgraded in place: %+v", byType["ServiceUnitPending"])
 	}
 	if byType["SomethingElse"].Status != metav1.ConditionTrue {
@@ -75,10 +90,14 @@ func TestStatusWriter_Write_ObjectNotFound(t *testing.T) {
 	w := NewStatusWriter(c, logr.Discard())
 
 	su := &environmentv1alpha1.ServiceUnit{
-		ObjectMeta: metav1.ObjectMeta{Name: "missing", Namespace: "default"},
+		Name: "missing", Namespace: "default",
 	}
 
-	err := w.Write(context.Background(), su, metav1.Condition{Type: "X", Status: metav1.ConditionTrue, Reason: "X"})
+	err := w.Write(
+		context.Background(),
+		su,
+		metav1.Condition{Type: "X", Status: metav1.ConditionTrue, Reason: "X"},
+	)
 	if err == nil {
 		t.Fatal("expected an error when the ServiceUnit doesn't exist, got nil")
 	}
@@ -91,7 +110,10 @@ func TestMergeCondition(t *testing.T) {
 	}
 
 	t.Run("replaces existing type", func(t *testing.T) {
-		got := mergeCondition(append([]metav1.Condition(nil), existing...), metav1.Condition{Type: "A", Status: metav1.ConditionFalse, Reason: "updated"})
+		got := mergeCondition(
+			append([]metav1.Condition(nil), existing...),
+			metav1.Condition{Type: "A", Status: metav1.ConditionFalse, Reason: "updated"},
+		)
 		if len(got) != 2 {
 			t.Fatalf("len = %d, want 2", len(got))
 		}
@@ -101,7 +123,10 @@ func TestMergeCondition(t *testing.T) {
 	})
 
 	t.Run("appends new type", func(t *testing.T) {
-		got := mergeCondition(append([]metav1.Condition(nil), existing...), metav1.Condition{Type: "C", Status: metav1.ConditionTrue, Reason: "new"})
+		got := mergeCondition(
+			append([]metav1.Condition(nil), existing...),
+			metav1.Condition{Type: "C", Status: metav1.ConditionTrue, Reason: "new"},
+		)
 		if len(got) != 3 {
 			t.Fatalf("len = %d, want 3", len(got))
 		}

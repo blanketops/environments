@@ -59,7 +59,7 @@ type EventRecorder struct {
 // Accepts recordv1.EventRecorder or eventsv1.EventRecorder — the concrete
 // type is detected at construction time and stored in the appropriate field.
 // An unrecognised input returns a no-op recorder so callers are always safe.
-func NewEventRecorder(rec interface{}) *EventRecorder {
+func NewEventRecorder(rec any) *EventRecorder {
 	switch r := rec.(type) {
 	case recordv1.EventRecorder:
 		return &EventRecorder{recordRecorder: r}
@@ -80,7 +80,7 @@ func (er *EventRecorder) Event(
 	eventType string,
 	reason string,
 	msg string,
-	args ...interface{},
+	args ...any,
 ) {
 	if er == nil || obj == nil {
 		return
@@ -140,7 +140,7 @@ func (er *EventRecorder) Normal(
 	obj client.Object,
 	reason string,
 	msg string,
-	args ...interface{},
+	args ...any,
 ) {
 	er.Event(obj, corev1.EventTypeNormal, reason, msg, args...)
 }
@@ -151,7 +151,7 @@ func (er *EventRecorder) Info(
 	obj client.Object,
 	reason string,
 	msg string,
-	args ...interface{},
+	args ...any,
 ) {
 	er.Normal(obj, reason, msg, args...)
 }
@@ -162,7 +162,7 @@ func (er *EventRecorder) Warn(
 	obj client.Object,
 	reason string,
 	msg string,
-	args ...interface{},
+	args ...any,
 ) {
 	er.Event(obj, corev1.EventTypeWarning, reason, msg, args...)
 }
@@ -192,7 +192,7 @@ func (er *EventRecorder) FromErrorf(
 	reason string,
 	err error,
 	msg string,
-	args ...interface{},
+	args ...any,
 ) {
 	if err == nil {
 		return

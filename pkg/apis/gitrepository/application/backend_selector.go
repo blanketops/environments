@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package application selects the GitHub provider for GitRepository realization (extensible for GitLab/Bitbucket).
 
@@ -49,7 +48,6 @@ func NewBackendSelector(github api.Provider) *BackendSelector {
 func (b *BackendSelector) ForRepository(
 	spec domain.GitRepository,
 ) api.Provider {
-
 	switch strings.ToLower(string(spec.Provider)) {
 	case "github":
 		return b.GitHub
@@ -59,4 +57,3 @@ func (b *BackendSelector) ForRepository(
 		return b.GitHub
 	}
 }
-

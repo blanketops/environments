@@ -55,13 +55,22 @@ func NewExternal(opts Options) (corecache.ExternalCache, error) {
 		// TODO: wire up a real Redis external cache implementation using adapter when available.
 		return corecache.NoopExternalCache{}, nil
 	case BackendMemcached:
-		log.Info("external cache enabled", "backend", "memcached", "servers", opts.Memcached.Servers)
+		log.Info(
+			"external cache enabled",
+			"backend",
+			"memcached",
+			"servers",
+			opts.Memcached.Servers,
+		)
 		// TODO: wire up a real Memcached external cache implementation using adapter when available.
 		return corecache.NoopExternalCache{}, nil
 	case BackendNone, "":
 		log.Info("external cache disabled", "backend", "noop")
 		return corecache.NoopExternalCache{}, nil
 	default:
-		return nil, fmt.Errorf("unknown external cache backend %q (valid: redis|memcached|none)", opts.Backend)
+		return nil, fmt.Errorf(
+			"unknown external cache backend %q (valid: redis|memcached|none)",
+			opts.Backend,
+		)
 	}
 }
