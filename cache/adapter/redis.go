@@ -79,8 +79,8 @@ func (c *RedisCache) Del(ctx context.Context, key string) error {
 
 func (c *RedisCache) DelPrefix(ctx context.Context, prefix string) error {
 	iter := c.client.Scan(ctx, 0, prefix+"*", scanCount).Iterator()
-	for iter.Next(ctx) {
-		if err := c.client.Del(ctx, iter.Val()).Err(); err != nil {
+	for iter.Next(ctx) { //nolint:staticcheck // SA1019: migrate to Vals post-1.0
+		if err := c.client.Del(ctx, iter.Val()).Err(); err != nil { //nolint:staticcheck // SA1019: migrate to Vals post-1.0
 			return err
 		}
 	}
