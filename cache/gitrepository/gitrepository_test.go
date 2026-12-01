@@ -46,7 +46,13 @@ func TestGitRepositoryCache_FieldRoundTrips(t *testing.T) {
 	if err := c.SetHookURL(ctx, nn, 1, "", "https://hooks.example/x"); err != nil {
 		t.Fatalf("SetHookURL: %v", err)
 	}
-	if v, found, err := c.GetHookURL(ctx, nn, 1, ""); err != nil || !found || v != "https://hooks.example/x" {
+	if v, found, err := c.GetHookURL(
+		ctx,
+		nn,
+		1,
+		"",
+	); err != nil || !found ||
+		v != "https://hooks.example/x" {
 		t.Errorf("GetHookURL = %q, %v, %v", v, found, err)
 	}
 
@@ -55,7 +61,14 @@ func TestGitRepositoryCache_FieldRoundTrips(t *testing.T) {
 		t.Fatalf("SetRepository: %v", err)
 	}
 	var gotRepo gitrepositoryResolution.GitRepositoryRef
-	if found, err := c.GetRepository(ctx, nn, 1, "", &gotRepo); err != nil || !found || gotRepo != repo {
+	if found, err := c.GetRepository(
+		ctx,
+		nn,
+		1,
+		"",
+		&gotRepo,
+	); err != nil || !found ||
+		gotRepo != repo {
 		t.Errorf("GetRepository = %+v, %v, %v", gotRepo, found, err)
 	}
 
@@ -64,7 +77,14 @@ func TestGitRepositoryCache_FieldRoundTrips(t *testing.T) {
 		t.Fatalf("SetWebhooks: %v", err)
 	}
 	var gotWebhooks []gitrepositoryResolution.GitRepositoryWebhook
-	if found, err := c.GetWebhooks(ctx, nn, 1, "", &gotWebhooks); err != nil || !found || len(gotWebhooks) != 1 {
+	if found, err := c.GetWebhooks(
+		ctx,
+		nn,
+		1,
+		"",
+		&gotWebhooks,
+	); err != nil || !found ||
+		len(gotWebhooks) != 1 {
 		t.Errorf("GetWebhooks = %+v, %v, %v", gotWebhooks, found, err)
 	}
 }
@@ -91,8 +111,11 @@ func TestGitRepositoryCache_PublishResolved(t *testing.T) {
 		c := newTestGitRepositoryCache(t)
 		r := &gitrepositoryResolution.ResolvedGitRepository{
 			Spec: &gitrepositoryResolution.ResolvedGitRepositorySpec{
-				Provider:   "github",
-				Repository: gitrepositoryResolution.GitRepositoryRef{Owner: "blanketops", Name: "environments"},
+				Provider: "github",
+				Repository: gitrepositoryResolution.GitRepositoryRef{
+					Owner: "blanketops",
+					Name:  "environments",
+				},
 			},
 		}
 		if err := c.PublishResolved(context.Background(), nn, 1, r); err != nil {
@@ -114,20 +137,36 @@ func TestGitRepositoryCache_PublishResolved(t *testing.T) {
 		c := newTestGitRepositoryCache(t)
 		r := &gitrepositoryResolution.ResolvedGitRepository{
 			Spec: &gitrepositoryResolution.ResolvedGitRepositorySpec{
-				Provider:   "github",
-				HookURL:    "https://hooks.example/x",
-				Repository: gitrepositoryResolution.GitRepositoryRef{Owner: "blanketops", Name: "environments"},
-				Webhooks:   []gitrepositoryResolution.GitRepositoryWebhook{{}},
+				Provider: "github",
+				HookURL:  "https://hooks.example/x",
+				Repository: gitrepositoryResolution.GitRepositoryRef{
+					Owner: "blanketops",
+					Name:  "environments",
+				},
+				Webhooks: []gitrepositoryResolution.GitRepositoryWebhook{{}},
 			},
 		}
 		if err := c.PublishResolved(context.Background(), nn, 1, r); err != nil {
 			t.Fatalf("PublishResolved: %v", err)
 		}
-		if v, found, _ := c.GetHookURL(context.Background(), nn, 1, ""); !found || v != "https://hooks.example/x" {
+		if v, found, _ := c.GetHookURL(
+			context.Background(),
+			nn,
+			1,
+			"",
+		); !found ||
+			v != "https://hooks.example/x" {
 			t.Errorf("GetHookURL = %q, %v", v, found)
 		}
 		var webhooks []gitrepositoryResolution.GitRepositoryWebhook
-		if found, _ := c.GetWebhooks(context.Background(), nn, 1, "", &webhooks); !found || len(webhooks) != 1 {
+		if found, _ := c.GetWebhooks(
+			context.Background(),
+			nn,
+			1,
+			"",
+			&webhooks,
+		); !found ||
+			len(webhooks) != 1 {
 			t.Errorf("GetWebhooks = %+v, %v", webhooks, found)
 		}
 	})

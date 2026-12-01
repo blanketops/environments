@@ -43,7 +43,8 @@ func secretRef(name string) *corev1.LocalObjectReference {
 // runServiceAccount returns the ServiceAccount a BuildRun executes as, or
 // nil when the contract declares none and the namespace default applies.
 func runServiceAccount(build *buildResolution.ResolvedBuild) *shipwrightv1alpha1.ServiceAccount {
-	if build == nil || build.Spec == nil || build.Spec.ServiceAccount == nil || build.Spec.ServiceAccount.Name == "" {
+	if build == nil || build.Spec == nil || build.Spec.ServiceAccount == nil ||
+		build.Spec.ServiceAccount.Name == "" {
 		return nil
 	}
 	name := build.Spec.ServiceAccount.Name

@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package application merges and persists ServiceUnit conditions to the CR status subresource.
 
@@ -54,7 +53,11 @@ func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 // persists. Uses RetryOnConflict + re-fetch on each attempt — concurrent
 // writers may bump resourceVersion between the reconciler's initial fetch
 // and this write. Re-fetching guarantees we always write to the latest version.
-func (w *StatusWriter) Write(ctx context.Context, su *environmentv1alpha1.ServiceUnit, conditions ...metav1.Condition) error {
+func (w *StatusWriter) Write(
+	ctx context.Context,
+	su *environmentv1alpha1.ServiceUnit,
+	conditions ...metav1.Condition,
+) error {
 	log := w.Log.WithValues("serviceunit", su.Name, "namespace", su.Namespace)
 
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
@@ -66,7 +69,15 @@ func (w *StatusWriter) Write(ctx context.Context, su *environmentv1alpha1.Servic
 
 		for _, cond := range conditions {
 			latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
-			log.Info("condition merged", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
+			log.Info(
+				"condition merged",
+				"type",
+				cond.Type,
+				"status",
+				cond.Status,
+				"reason",
+				cond.Reason,
+			)
 		}
 
 		if err := w.Client.Status().Update(ctx, latest); err != nil {
@@ -89,4 +100,3 @@ func mergeCondition(conds []metav1.Condition, newCond metav1.Condition) []metav1
 	}
 	return append(conds, newCond)
 }
-

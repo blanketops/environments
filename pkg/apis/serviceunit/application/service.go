@@ -59,7 +59,11 @@ type ServiceUnitService struct {
 }
 
 // NewServiceUnitService constructs a ServiceUnitService with the required collaborators.
-func NewServiceUnitService(mapper *Mapper, status *StatusWriter, cache *serviceunitCache.ServiceUnitCache) *ServiceUnitService {
+func NewServiceUnitService(
+	mapper *Mapper,
+	status *StatusWriter,
+	cache *serviceunitCache.ServiceUnitCache,
+) *ServiceUnitService {
 	return &ServiceUnitService{
 		mapper: mapper,
 		status: status,
@@ -70,7 +74,10 @@ func NewServiceUnitService(mapper *Mapper, status *StatusWriter, cache *serviceu
 // Reconcile executes the full ServiceUnit pipeline for a resolved
 // ServiceUnit CR. It maps, derives, writes status, and publishes to the
 // field-level cache in sequence.
-func (s *ServiceUnitService) Reconcile(ctx context.Context, resolved *serviceunitResolution.ResolvedServiceUnit) error {
+func (s *ServiceUnitService) Reconcile(
+	ctx context.Context,
+	resolved *serviceunitResolution.ResolvedServiceUnit,
+) error {
 	if resolved == nil {
 		return domain.ErrServiceUnitNil
 	}
@@ -85,7 +92,10 @@ func (s *ServiceUnitService) Reconcile(ctx context.Context, resolved *serviceuni
 
 	// Best-effort: see the package doc for why a cache failure must not
 	// fail reconciliation.
-	nn := types.NamespacedName{Namespace: resolved.ServiceUnit.Namespace, Name: resolved.ServiceUnit.Name}
+	nn := types.NamespacedName{
+		Namespace: resolved.ServiceUnit.Namespace,
+		Name:      resolved.ServiceUnit.Name,
+	}
 	_ = s.cache.PublishResolved(ctx, nn, resolved.ServiceUnit.Generation, resolved)
 
 	return nil
@@ -97,21 +107,33 @@ func deriveResult(unit domain.ServiceUnit) domain.Result {
 	switch unit.Type {
 	case domain.TypeStatic:
 		if unit.Image == "" {
-			return domain.Result{Phase: domain.PhaseFailed, Message: "static unit has no resolved image (resolver bug)"}
+			return domain.Result{
+				Phase:   domain.PhaseFailed,
+				Message: "static unit has no resolved image (resolver bug)",
+			}
 		}
 		return domain.Result{Phase: domain.PhaseReady}
 
 	case domain.TypeBuild:
 		if unit.Image == "" {
-			return domain.Result{Phase: domain.PhasePending, Message: "awaiting image from source Build"}
+			return domain.Result{
+				Phase:   domain.PhasePending,
+				Message: "awaiting image from source Build",
+			}
 		}
 		return domain.Result{Phase: domain.PhaseReady}
 
 	case domain.TypeSupplyChain:
-		return domain.Result{Phase: domain.PhasePending, Message: "supplychain resolution not yet implemented"}
+		return domain.Result{
+			Phase:   domain.PhasePending,
+			Message: "supplychain resolution not yet implemented",
+		}
 
 	default:
-		return domain.Result{Phase: domain.PhaseFailed, Message: fmt.Sprintf("unknown type %q", unit.Type)}
+		return domain.Result{
+			Phase:   domain.PhaseFailed,
+			Message: fmt.Sprintf("unknown type %q", unit.Type),
+		}
 	}
 }
 

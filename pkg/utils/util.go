@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package utils provides shared helpers: ComputeExecutionHash, CreateOrPatch, RunGit, ParseImage, PrintRepoTree.
 */
@@ -37,13 +36,14 @@ import (
 	"github.com/blanketops/environments/pkg/apis/build/domain"
 )
 
+const shortHashLen = 12
+
 // ComputeExecutionHash hashes a build's semantic intent so equivalent builds
 // hash identically regardless of Kubernetes storage format or metadata.
 func ComputeExecutionHash(
 	spec *contractv1.BuildSpec,
 	trigger domain.TriggerContext,
 ) (string, error) {
-
 	if spec == nil {
 		return "", fmt.Errorf("build spec is nil")
 	}
@@ -124,8 +124,10 @@ func ParseImage(image string) (string, string) {
 }
 
 // PointerBool returns a pointer to b.
+//
+//go:fix inline
 func PointerBool(b bool) *bool {
-	return &b
+	return new(b)
 }
 
 //
@@ -149,15 +151,15 @@ func PrintRepoTree(basePath string) error {
 			return nil
 		}
 
-		prefix := ""
+		var prefix strings.Builder
 		depth := len(filepath.SplitList(relPath))
 		for i := 0; i < depth-1; i++ {
-			prefix += "│   "
+			prefix.WriteString("│   ")
 		}
 		if info.IsDir() {
-			fmt.Printf("%s├── %s/\n", prefix, info.Name())
+			fmt.Printf("%s├── %s/\n", prefix.String(), info.Name())
 		} else {
-			fmt.Printf("%s├── %s\n", prefix, info.Name())
+			fmt.Printf("%s├── %s\n", prefix.String(), info.Name())
 		}
 		return nil
 	})
@@ -166,7 +168,7 @@ func PrintRepoTree(basePath string) error {
 // ShortHash truncates hash to its first 12 characters, or returns it
 // unchanged if it's already shorter.
 func ShortHash(hash string) string {
-	if len(hash) > 12 {
+	if len(hash) > shortHashLen {
 		return hash[:12]
 	}
 	return hash
@@ -182,4 +184,3 @@ func RunGitWithEnv(dir string, env []string, args ...string) (string, error) {
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
-

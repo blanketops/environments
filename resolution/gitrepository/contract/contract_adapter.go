@@ -44,7 +44,6 @@ import (
 
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	sourcescontractv1alpha1 "github.com/blanketops/environments-contract/blanketops/sources/v1alpha1"
-
 	"github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 
@@ -58,7 +57,9 @@ import (
 //
 // ⚠️ ONE-WAY adapter. The returned value MUST NOT be fed back into any
 // controller or domain logic path.
-func ToGitRepositoryContract(s *resolve.ResolvedGitRepositorySpec) (*sourcescontractv1alpha1.GitRepositorySpec, error) {
+func ToGitRepositoryContract(
+	s *resolve.ResolvedGitRepositorySpec,
+) (*sourcescontractv1alpha1.GitRepositorySpec, error) {
 	if s == nil {
 		return nil, nil
 	}

@@ -59,7 +59,10 @@ func TestToBuildContract_FullyPopulated(t *testing.T) {
 			ContextDir:  "/app",
 			CloneSecret: "clone-secret",
 		},
-		Strategy: resolve.ResolvedStrategy{Name: "buildpacks", StrategyKind: "ClusterBuildStrategy"},
+		Strategy: resolve.ResolvedStrategy{
+			Name:         "buildpacks",
+			StrategyKind: "ClusterBuildStrategy",
+		},
 		ServiceAccount: &resolve.ResolvedServiceAccount{
 			Name:   "sa",
 			Secret: "sa-secret",
@@ -74,7 +77,8 @@ func TestToBuildContract_FullyPopulated(t *testing.T) {
 	if out.GithubEvent != "ev-1" {
 		t.Fatalf("unexpected GithubEvent: %q", out.GithubEvent)
 	}
-	if out.Source == nil || out.Source.Url != "git@github.com:x/y" || out.Source.Revision != "main" {
+	if out.Source == nil || out.Source.Url != "git@github.com:x/y" ||
+		out.Source.Revision != "main" {
 		t.Fatalf("unexpected Source: %+v", out.Source)
 	}
 	if out.Strategy == nil || out.Strategy.Name != "buildpacks" {
@@ -83,7 +87,8 @@ func TestToBuildContract_FullyPopulated(t *testing.T) {
 	if out.ServiceAccount == nil || out.ServiceAccount.Name != "sa" {
 		t.Fatalf("unexpected ServiceAccount: %+v", out.ServiceAccount)
 	}
-	if out.Policy == nil || out.Policy.Retry == nil || !out.Policy.Retry.OnFailure || out.Policy.Retry.MaxAttempts != 3 {
+	if out.Policy == nil || out.Policy.Retry == nil || !out.Policy.Retry.OnFailure ||
+		out.Policy.Retry.MaxAttempts != 3 {
 		t.Fatalf("unexpected Policy: %+v", out.Policy)
 	}
 }

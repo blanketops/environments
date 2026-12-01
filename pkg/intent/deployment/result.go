@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package deployment defines ServiceUnitResult and ServiceUnitPhase for deployment intent outcomes.
 
@@ -50,4 +49,3 @@ const (
 	ServiceUnitReady     ServiceUnitPhase = "Ready"
 	ServiceUnitFailed    ServiceUnitPhase = "Failed"
 )
-

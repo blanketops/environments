@@ -56,7 +56,6 @@ import (
 
 	"github.com/go-logr/logr"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	duckv1 "knative.dev/pkg/apis/duck/v1"
 	knservingv1beta1 "knative.dev/serving/pkg/apis/serving/v1beta1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -97,10 +96,8 @@ func (p *KnativeProvider) Ensure(
 	}
 
 	dm := &knservingv1beta1.DomainMapping{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      route.Host,
-			Namespace: route.Namespace,
-		},
+		Name:      route.Host,
+		Namespace: route.Namespace,
 	}
 
 	op, err := controllerutil.CreateOrUpdate(ctx, p.client, dm, func() error {
@@ -143,7 +140,10 @@ func (p *KnativeProvider) Ensure(
 
 // ensureDisabled removes the DomainMapping when a Route is disabled.
 // NotFound is not an error — the desired state is already satisfied.
-func (p *KnativeProvider) ensureDisabled(ctx context.Context, route domain.Route) (domain.RouteResult, error) {
+func (p *KnativeProvider) ensureDisabled(
+	ctx context.Context,
+	route domain.Route,
+) (domain.RouteResult, error) {
 	dm := &knservingv1beta1.DomainMapping{}
 	err := p.client.Get(ctx, client.ObjectKey{Name: route.Host, Namespace: route.Namespace}, dm)
 	if err != nil {

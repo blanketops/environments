@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api builds the ESO SecretStore spec.provider.vault block from ResolvedVaultConfig.
 
@@ -33,7 +32,9 @@ import (
 // connection. Vault authenticates via Kubernetes auth only, for now.
 func buildVaultProviderSpec(vault *environmentresolve.ResolvedVaultConfig) (map[string]any, error) {
 	if vault == nil {
-		return nil, fmt.Errorf("contract declares provider \"vault\" but no vault config was resolved (resolver bug)")
+		return nil, fmt.Errorf(
+			"contract declares provider \"vault\" but no vault config was resolved (resolver bug)",
+		)
 	}
 
 	auth := map[string]any{
@@ -57,4 +58,3 @@ func buildVaultProviderSpec(vault *environmentresolve.ResolvedVaultConfig) (map[
 		},
 	}, nil
 }
-

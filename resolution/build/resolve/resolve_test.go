@@ -19,8 +19,9 @@ import (
 	"strings"
 	"testing"
 
-	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 )
 
 func buildWithContract(t *testing.T, raw string) *environmentv1alpha1.Build {
@@ -86,7 +87,10 @@ func TestResolveBuild_MissingImage(t *testing.T) {
 }
 
 func TestResolveBuild_MinimalValid(t *testing.T) {
-	b := buildWithContract(t, `{"image":"foo:latest","source":{"url":"git@github.com:x/y"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"}}`)
+	b := buildWithContract(
+		t,
+		`{"image":"foo:latest","source":{"url":"git@github.com:x/y"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"}}`,
+	)
 	resolved, err := ResolveBuild(b)
 	if err != nil {
 		t.Fatalf("ResolveBuild: %v", err)
@@ -112,18 +116,25 @@ func TestResolveBuild_MinimalValid(t *testing.T) {
 }
 
 func TestResolveBuild_StrategyKindClusterBuildStrategy(t *testing.T) {
-	b := buildWithContract(t, `{"image":"foo","source":{"url":"x"},"strategy":{"name":"buildpacks","kind":"ClusterBuildStrategy"}}`)
+	b := buildWithContract(
+		t,
+		`{"image":"foo","source":{"url":"x"},"strategy":{"name":"buildpacks","kind":"ClusterBuildStrategy"}}`,
+	)
 	resolved, err := ResolveBuild(b)
 	if err != nil {
 		t.Fatalf("ResolveBuild: %v", err)
 	}
-	if resolved.Spec.Strategy.Name != "buildpacks" || resolved.Spec.Strategy.StrategyKind != "ClusterBuildStrategy" {
+	if resolved.Spec.Strategy.Name != "buildpacks" ||
+		resolved.Spec.Strategy.StrategyKind != "ClusterBuildStrategy" {
 		t.Fatalf("unexpected strategy: %+v", resolved.Spec.Strategy)
 	}
 }
 
 func TestResolveBuild_StrategyKindNamespacedBuildStrategy(t *testing.T) {
-	b := buildWithContract(t, `{"image":"foo","source":{"url":"x"},"strategy":{"name":"custom","kind":"NamespacedBuildStrategy"}}`)
+	b := buildWithContract(
+		t,
+		`{"image":"foo","source":{"url":"x"},"strategy":{"name":"custom","kind":"NamespacedBuildStrategy"}}`,
+	)
 	resolved, err := ResolveBuild(b)
 	if err != nil {
 		t.Fatalf("ResolveBuild: %v", err)
@@ -134,7 +145,10 @@ func TestResolveBuild_StrategyKindNamespacedBuildStrategy(t *testing.T) {
 }
 
 func TestResolveBuild_StrategyKindUnsupported(t *testing.T) {
-	b := buildWithContract(t, `{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"BogusStrategy"}}`)
+	b := buildWithContract(
+		t,
+		`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"BogusStrategy"}}`,
+	)
 	_, err := ResolveBuild(b)
 	if err == nil || !strings.Contains(err.Error(), "unsupported strategy.kind") {
 		t.Fatalf("expected unsupported strategy.kind error, got %v", err)
@@ -152,13 +166,37 @@ func TestResolveBuild_StrategyIsRequired(t *testing.T) {
 	}{
 		{name: "no strategy key", strategy: "", wantErr: "strategy is required"},
 		{name: "null strategy", strategy: `,"strategy":null`, wantErr: "strategy is required"},
-		{name: "strategy of the wrong type", strategy: `,"strategy":"kaniko"`, wantErr: "strategy is required"},
-		{name: "no name", strategy: `,"strategy":{"kind":"ClusterBuildStrategy"}`, wantErr: "strategy.name"},
-		{name: "empty name", strategy: `,"strategy":{"name":"","kind":"ClusterBuildStrategy"}`, wantErr: "strategy.name"},
-		{name: "name of the wrong type", strategy: `,"strategy":{"name":7,"kind":"ClusterBuildStrategy"}`, wantErr: "strategy.name"},
+		{
+			name:     "strategy of the wrong type",
+			strategy: `,"strategy":"kaniko"`,
+			wantErr:  "strategy is required",
+		},
+		{
+			name:     "no name",
+			strategy: `,"strategy":{"kind":"ClusterBuildStrategy"}`,
+			wantErr:  "strategy.name",
+		},
+		{
+			name:     "empty name",
+			strategy: `,"strategy":{"name":"","kind":"ClusterBuildStrategy"}`,
+			wantErr:  "strategy.name",
+		},
+		{
+			name:     "name of the wrong type",
+			strategy: `,"strategy":{"name":7,"kind":"ClusterBuildStrategy"}`,
+			wantErr:  "strategy.name",
+		},
 		{name: "no kind", strategy: `,"strategy":{"name":"kaniko"}`, wantErr: "strategy.kind"},
-		{name: "empty kind", strategy: `,"strategy":{"name":"kaniko","kind":""}`, wantErr: "strategy.kind"},
-		{name: "unknown kind", strategy: `,"strategy":{"name":"kaniko","kind":"BuildStrategy"}`, wantErr: "unsupported strategy.kind"},
+		{
+			name:     "empty kind",
+			strategy: `,"strategy":{"name":"kaniko","kind":""}`,
+			wantErr:  "strategy.kind",
+		},
+		{
+			name:     "unknown kind",
+			strategy: `,"strategy":{"name":"kaniko","kind":"BuildStrategy"}`,
+			wantErr:  "unsupported strategy.kind",
+		},
 	}
 
 	for _, tt := range tests {
@@ -173,12 +211,16 @@ func TestResolveBuild_StrategyIsRequired(t *testing.T) {
 }
 
 func TestResolveBuild_ServiceAccount(t *testing.T) {
-	b := buildWithContract(t, `{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"},"serviceAccount":{"name":"sa","secret":"sa-secret"}}`)
+	b := buildWithContract(
+		t,
+		`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"},"serviceAccount":{"name":"sa","secret":"sa-secret"}}`,
+	)
 	resolved, err := ResolveBuild(b)
 	if err != nil {
 		t.Fatalf("ResolveBuild: %v", err)
 	}
-	if resolved.Spec.ServiceAccount == nil || resolved.Spec.ServiceAccount.Name != "sa" || resolved.Spec.ServiceAccount.Secret != "sa-secret" {
+	if resolved.Spec.ServiceAccount == nil || resolved.Spec.ServiceAccount.Name != "sa" ||
+		resolved.Spec.ServiceAccount.Secret != "sa-secret" {
 		t.Fatalf("unexpected service account: %+v", resolved.Spec.ServiceAccount)
 	}
 }
@@ -199,7 +241,8 @@ func TestResolveBuild_PolicyTriggersAndRetry(t *testing.T) {
 		t.Fatalf("expected 2 valid triggers (non-object entries skipped), got %d: %+v",
 			len(resolved.Spec.Policy.Triggers), resolved.Spec.Policy.Triggers)
 	}
-	if resolved.Spec.Policy.Retry == nil || !resolved.Spec.Policy.Retry.OnFailure || resolved.Spec.Policy.Retry.MaxAttempts != 3 {
+	if resolved.Spec.Policy.Retry == nil || !resolved.Spec.Policy.Retry.OnFailure ||
+		resolved.Spec.Policy.Retry.MaxAttempts != 3 {
 		t.Fatalf("unexpected retry policy: %+v", resolved.Spec.Policy.Retry)
 	}
 }
@@ -218,15 +261,26 @@ func TestResolveBuild_PolicyIsOptional(t *testing.T) {
 		{name: "null policy", policy: `,"policy":null`},
 		{name: "policy of the wrong type", policy: `,"policy":"push"`},
 		{name: "empty policy", policy: `,"policy":{}`},
-		{name: "retry without allowedTriggers", policy: `,"policy":{"retry":{"onFailure":true,"maxAttempts":2}}`, wantRetry: true},
+		{
+			name:      "retry without allowedTriggers",
+			policy:    `,"policy":{"retry":{"onFailure":true,"maxAttempts":2}}`,
+			wantRetry: true,
+		},
 		{name: "null allowedTriggers", policy: `,"policy":{"allowedTriggers":null}`},
 		{name: "empty allowedTriggers", policy: `,"policy":{"allowedTriggers":[]}`},
-		{name: "allowedTriggers without retry", policy: `,"policy":{"allowedTriggers":[{"type":"push"}]}`, wantTriggers: 1},
+		{
+			name:         "allowedTriggers without retry",
+			policy:       `,"policy":{"allowedTriggers":[{"type":"push"}]}`,
+			wantTriggers: 1,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			b := buildWithContract(t, `{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"}`+tt.policy+`}`)
+			b := buildWithContract(
+				t,
+				`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"}`+tt.policy+`}`,
+			)
 			resolved, err := ResolveBuild(b)
 			if err != nil {
 				t.Fatalf("ResolveBuild: %v", err)
@@ -245,7 +299,10 @@ func TestResolveBuild_PolicyIsOptional(t *testing.T) {
 }
 
 func TestResolveBuild_PolicyRetryOnFailureRequiresMaxAttempts(t *testing.T) {
-	b := buildWithContract(t, `{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"},"policy":{"retry":{"onFailure":true,"maxAttempts":0}}}`)
+	b := buildWithContract(
+		t,
+		`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"},"policy":{"retry":{"onFailure":true,"maxAttempts":0}}}`,
+	)
 	_, err := ResolveBuild(b)
 	if err == nil || !strings.Contains(err.Error(), "maxAttempts must be > 0") {
 		t.Fatalf("expected maxAttempts error, got %v", err)
@@ -253,7 +310,10 @@ func TestResolveBuild_PolicyRetryOnFailureRequiresMaxAttempts(t *testing.T) {
 }
 
 func TestResolveBuild_PolicyRetryOnFailureFalseAllowsZeroMaxAttempts(t *testing.T) {
-	b := buildWithContract(t, `{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"},"policy":{"retry":{"onFailure":false,"maxAttempts":0}}}`)
+	b := buildWithContract(
+		t,
+		`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"},"policy":{"retry":{"onFailure":false,"maxAttempts":0}}}`,
+	)
 	resolved, err := ResolveBuild(b)
 	if err != nil {
 		t.Fatalf("ResolveBuild: %v", err)
@@ -297,10 +357,16 @@ func FuzzResolveBuild(f *testing.F) {
 	f.Add(`{not json`)
 	f.Add(`{"image":"foo","source":{}}`)
 	f.Add(`{"image":"foo","source":{"url":"git@x","cloneSecret":""}}`)
-	f.Add(`{"image":"foo","source":{"url":"x"},"policy":{"retry":{"onFailure":true,"maxAttempts":0}}}`)
-	f.Add(`{"image":"foo","source":{"url":"x"},"serviceAccount":{"name":"sa","secret":"sa-secret"}}`)
+	f.Add(
+		`{"image":"foo","source":{"url":"x"},"policy":{"retry":{"onFailure":true,"maxAttempts":0}}}`,
+	)
+	f.Add(
+		`{"image":"foo","source":{"url":"x"},"serviceAccount":{"name":"sa","secret":"sa-secret"}}`,
+	)
 	f.Add(`{"image":"foo","source":{"url":"x"},"strategy":{"kind":"BogusStrategy"}}`)
-	f.Add(`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"}}`)
+	f.Add(
+		`{"image":"foo","source":{"url":"x"},"strategy":{"name":"kaniko","kind":"ClusterBuildStrategy"}}`,
+	)
 	f.Add(`{"image":"foo","source":{"url":"x"},"strategy":"kaniko"}`)
 
 	f.Fuzz(func(t *testing.T, raw string) {

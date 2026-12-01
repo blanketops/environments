@@ -20,7 +20,6 @@ import (
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
@@ -32,7 +31,7 @@ func TestCommand_Name_NilObj(t *testing.T) {
 }
 
 func TestCommand_Name_PopulatedObj(t *testing.T) {
-	c := Command{Obj: &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "my-pod"}}}
+	c := Command{Obj: &corev1.Pod{Name: "my-pod"}}
 	if got := c.Name(); got != "my-pod" {
 		t.Fatalf("expected %q, got %q", "my-pod", got)
 	}
@@ -46,7 +45,7 @@ func TestCommand_Namespace_NilObj(t *testing.T) {
 }
 
 func TestCommand_Namespace_PopulatedObj(t *testing.T) {
-	c := Command{Obj: &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "my-ns"}}}
+	c := Command{Obj: &corev1.Pod{Namespace: "my-ns"}}
 	if got := c.Namespace(); got != "my-ns" {
 		t.Fatalf("expected %q, got %q", "my-ns", got)
 	}
@@ -55,8 +54,12 @@ func TestCommand_Namespace_PopulatedObj(t *testing.T) {
 func TestCommand_String(t *testing.T) {
 	c := Command{
 		Type: CmdUpdate,
-		GVK:  schema.GroupVersionKind{Group: "environments.blanketops.dev", Version: "v1alpha1", Kind: "Build"},
-		Obj:  &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "my-build", Namespace: "default"}},
+		GVK: schema.GroupVersionKind{
+			Group:   "environments.blanketops.dev",
+			Version: "v1alpha1",
+			Kind:    "Build",
+		},
+		Obj: &corev1.Pod{Name: "my-build", Namespace: "default"},
 	}
 	got := c.String()
 	for _, want := range []string{string(CmdUpdate), "default", "my-build", "Build"} {
@@ -67,7 +70,7 @@ func TestCommand_String(t *testing.T) {
 }
 
 func TestCommand_Clone_DeepCopiesObj(t *testing.T) {
-	original := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "my-pod"}}
+	original := &corev1.Pod{Name: "my-pod"}
 	c := Command{Type: CmdCreate, Obj: original}
 
 	clone := c.Clone()
@@ -82,13 +85,16 @@ func TestCommand_Clone_DeepCopiesObj(t *testing.T) {
 	// Mutating the original must not affect the clone.
 	original.SetName("mutated")
 	if clone.Obj.GetName() != "my-pod" {
-		t.Fatalf("expected clone to be unaffected by mutation of the original, got %q", clone.Obj.GetName())
+		t.Fatalf(
+			"expected clone to be unaffected by mutation of the original, got %q",
+			clone.Obj.GetName(),
+		)
 	}
 }
 
 func TestCommand_Clone_PreservesOldAndNewByReference(t *testing.T) {
-	oldObj := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "old"}}
-	newObj := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "new"}}
+	oldObj := &corev1.Pod{Name: "old"}
+	newObj := &corev1.Pod{Name: "new"}
 	c := Command{Type: CmdUpdate, Obj: newObj, Old: oldObj, New: newObj}
 
 	clone := c.Clone()

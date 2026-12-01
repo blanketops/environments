@@ -23,20 +23,18 @@ import (
 	"golang.org/x/crypto/ssh"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
-
 	"github.com/blanketops/environments/pkg/secrets/internal/testutil"
+	deploymentResolution "github.com/blanketops/environments/resolution/deployment/resolve"
 )
 
 func newResolvedDeploymentForFlux(name, namespace string) *deploymentResolution.ResolvedDeployment {
 	return &deploymentResolution.ResolvedDeployment{
 		Deployment: &environmentv1alpha1.Deployment{
-			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace, UID: "deployment-uid"},
+			Name: name, Namespace: namespace, UID: "deployment-uid",
 		},
 	}
 }
@@ -59,7 +57,9 @@ func TestGenerateSSHKeypair_RoundTrips(t *testing.T) {
 }
 
 func TestDeploymentFluxGitSSHSecretReconciler_Reconcile_GeneratesNewKeypair(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewDeploymentFluxGitSSHSecretReconciler(c, logr.Discard())
 	depl := newResolvedDeploymentForFlux("my-deployment", "default")
 
@@ -68,7 +68,11 @@ func TestDeploymentFluxGitSSHSecretReconciler_Reconcile_GeneratesNewKeypair(t *t
 	}
 
 	secret := &corev1.Secret{}
-	if err := c.Get(context.Background(), client.ObjectKey{Name: "my-deployment-flux-ssh", Namespace: "default"}, secret); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "my-deployment-flux-ssh", Namespace: "default"},
+		secret,
+	); err != nil {
 		t.Fatalf("get flux ssh secret: %v", err)
 	}
 	if len(secret.Data["identity"]) == 0 || len(secret.Data["identity.pub"]) == 0 {
@@ -84,7 +88,9 @@ func TestDeploymentFluxGitSSHSecretReconciler_Reconcile_GeneratesNewKeypair(t *t
 }
 
 func TestDeploymentFluxGitSSHSecretReconciler_Reconcile_SkipsWhenKeyExists(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewDeploymentFluxGitSSHSecretReconciler(c, logr.Discard())
 	depl := newResolvedDeploymentForFlux("my-deployment", "default")
 
@@ -92,7 +98,11 @@ func TestDeploymentFluxGitSSHSecretReconciler_Reconcile_SkipsWhenKeyExists(t *te
 		t.Fatalf("initial Reconcile: %v", err)
 	}
 	before := &corev1.Secret{}
-	if err := c.Get(context.Background(), client.ObjectKey{Name: "my-deployment-flux-ssh", Namespace: "default"}, before); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "my-deployment-flux-ssh", Namespace: "default"},
+		before,
+	); err != nil {
 		t.Fatalf("get flux ssh secret: %v", err)
 	}
 
@@ -100,7 +110,11 @@ func TestDeploymentFluxGitSSHSecretReconciler_Reconcile_SkipsWhenKeyExists(t *te
 		t.Fatalf("second Reconcile: %v", err)
 	}
 	after := &corev1.Secret{}
-	if err := c.Get(context.Background(), client.ObjectKey{Name: "my-deployment-flux-ssh", Namespace: "default"}, after); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "my-deployment-flux-ssh", Namespace: "default"},
+		after,
+	); err != nil {
 		t.Fatalf("get flux ssh secret: %v", err)
 	}
 
@@ -110,7 +124,9 @@ func TestDeploymentFluxGitSSHSecretReconciler_Reconcile_SkipsWhenKeyExists(t *te
 }
 
 func TestDeploymentFluxGitSSHSecretReconciler_PublicKey_ReturnsStoredPublicKey(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewDeploymentFluxGitSSHSecretReconciler(c, logr.Discard())
 	depl := newResolvedDeploymentForFlux("my-deployment", "default")
 
@@ -127,8 +143,12 @@ func TestDeploymentFluxGitSSHSecretReconciler_PublicKey_ReturnsStoredPublicKey(t
 	}
 }
 
-func TestDeploymentFluxGitSSHSecretReconciler_PublicKey_DerivesFromPrivateKeyWhenMissing(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+func TestDeploymentFluxGitSSHSecretReconciler_PublicKey_DerivesFromPrivateKeyWhenMissing(
+	t *testing.T,
+) {
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewDeploymentFluxGitSSHSecretReconciler(c, logr.Discard())
 	depl := newResolvedDeploymentForFlux("my-deployment", "default")
 
@@ -137,7 +157,7 @@ func TestDeploymentFluxGitSSHSecretReconciler_PublicKey_DerivesFromPrivateKeyWhe
 		t.Fatalf("generateSSHKeypair: %v", err)
 	}
 	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: "my-deployment-flux-ssh", Namespace: "default"},
+		Name: "my-deployment-flux-ssh", Namespace: "default",
 		Data: map[string][]byte{
 			"identity": privPEM,
 			// identity.pub intentionally omitted to exercise the fallback path.
@@ -152,12 +172,18 @@ func TestDeploymentFluxGitSSHSecretReconciler_PublicKey_DerivesFromPrivateKeyWhe
 		t.Fatalf("PublicKey: %v", err)
 	}
 	if pub != string(pubAuthorized) {
-		t.Fatalf("expected derived public key to match generated one: got %q want %q", pub, pubAuthorized)
+		t.Fatalf(
+			"expected derived public key to match generated one: got %q want %q",
+			pub,
+			pubAuthorized,
+		)
 	}
 }
 
 func TestDeploymentFluxGitSSHSecretReconciler_PublicKey_ErrorsWhenSecretMissing(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewDeploymentFluxGitSSHSecretReconciler(c, logr.Discard())
 	depl := newResolvedDeploymentForFlux("my-deployment", "default")
 
@@ -167,7 +193,9 @@ func TestDeploymentFluxGitSSHSecretReconciler_PublicKey_ErrorsWhenSecretMissing(
 }
 
 func TestDeploymentFluxGitSSHSecretReconciler_Delete_RemovesSecret(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewDeploymentFluxGitSSHSecretReconciler(c, logr.Discard())
 	depl := newResolvedDeploymentForFlux("my-deployment", "default")
 
@@ -178,14 +206,20 @@ func TestDeploymentFluxGitSSHSecretReconciler_Delete_RemovesSecret(t *testing.T)
 		t.Fatalf("Delete: %v", err)
 	}
 
-	err := c.Get(context.Background(), client.ObjectKey{Name: "my-deployment-flux-ssh", Namespace: "default"}, &corev1.Secret{})
+	err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "my-deployment-flux-ssh", Namespace: "default"},
+		&corev1.Secret{},
+	)
 	if !apierrors.IsNotFound(err) {
 		t.Fatalf("expected secret to be deleted, got err: %v", err)
 	}
 }
 
 func TestDeploymentFluxGitSSHSecretReconciler_Delete_IdempotentWhenNotFound(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, environmentv1alpha1.AddToScheme)).
+		Build()
 	r := NewDeploymentFluxGitSSHSecretReconciler(c, logr.Discard())
 	depl := newResolvedDeploymentForFlux("my-deployment", "default")
 

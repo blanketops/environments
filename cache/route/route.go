@@ -46,51 +46,96 @@ func NewRouteCache(c *cache.Cache) *RouteCache {
 // Typed Helpers
 // -----------------------------------------------------------------------------
 
-func (r *RouteCache) SetHost(ctx context.Context, nn types.NamespacedName, gen int64, host string) error {
+func (r *RouteCache) SetHost(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	host string,
+) error {
 	return r.SetField(ctx, nn, gen, "host", host)
 }
 
-func (r *RouteCache) GetHost(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (r *RouteCache) GetHost(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var h string
 	found, err := r.GetField(ctx, nn, gen, "host", &h)
 	return h, found, err
 }
 
-func (r *RouteCache) SetEnabled(ctx context.Context, nn types.NamespacedName, gen int64, enabled bool) error {
+func (r *RouteCache) SetEnabled(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	enabled bool,
+) error {
 	return r.SetField(ctx, nn, gen, "enabled", enabled)
 }
 
-func (r *RouteCache) GetEnabled(ctx context.Context, nn types.NamespacedName, gen int64) (bool, bool, error) {
+func (r *RouteCache) GetEnabled(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (bool, bool, error) {
 	var e bool
 	found, err := r.GetField(ctx, nn, gen, "enabled", &e)
 	return e, found, err
 }
 
-func (r *RouteCache) SetPath(ctx context.Context, nn types.NamespacedName, gen int64, path string) error {
+func (r *RouteCache) SetPath(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	path string,
+) error {
 	return r.SetField(ctx, nn, gen, "path", path)
 }
 
-func (r *RouteCache) GetPath(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (r *RouteCache) GetPath(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var p string
 	found, err := r.GetField(ctx, nn, gen, "path", &p)
 	return p, found, err
 }
 
-func (r *RouteCache) SetTLSEnabled(ctx context.Context, nn types.NamespacedName, gen int64, tlsEnabled bool) error {
+func (r *RouteCache) SetTLSEnabled(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	tlsEnabled bool,
+) error {
 	return r.SetField(ctx, nn, gen, "tlsEnabled", tlsEnabled)
 }
 
-func (r *RouteCache) GetTLSEnabled(ctx context.Context, nn types.NamespacedName, gen int64) (bool, bool, error) {
+func (r *RouteCache) GetTLSEnabled(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (bool, bool, error) {
 	var t bool
 	found, err := r.GetField(ctx, nn, gen, "tlsEnabled", &t)
 	return t, found, err
 }
 
-func (r *RouteCache) SetRuntime(ctx context.Context, nn types.NamespacedName, gen int64, runtime string) error {
+func (r *RouteCache) SetRuntime(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	runtime string,
+) error {
 	return r.SetField(ctx, nn, gen, "runtime", runtime)
 }
 
-func (r *RouteCache) GetRuntime(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (r *RouteCache) GetRuntime(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var rt string
 	found, err := r.GetField(ctx, nn, gen, "runtime", &rt)
 	return rt, found, err
@@ -99,12 +144,21 @@ func (r *RouteCache) GetRuntime(ctx context.Context, nn types.NamespacedName, ge
 // SetServiceUnitRefName caches the ServiceUnit name bound to this Route.
 // Stored as a string field — the controller derives the ksvc name by
 // convention (ksvc name == ServiceUnit name) without a status lookup.
-func (r *RouteCache) SetServiceUnitRefName(ctx context.Context, nn types.NamespacedName, gen int64, name string) error {
+func (r *RouteCache) SetServiceUnitRefName(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	name string,
+) error {
 	return r.SetField(ctx, nn, gen, "serviceUnitRefName", name)
 }
 
 // GetServiceUnitRefName retrieves the cached ServiceUnit name for this Route.
-func (r *RouteCache) GetServiceUnitRefName(ctx context.Context, nn types.NamespacedName, gen int64) (string, bool, error) {
+func (r *RouteCache) GetServiceUnitRefName(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+) (string, bool, error) {
 	var n string
 	found, err := r.GetField(ctx, nn, gen, "serviceUnitRefName", &n)
 	return n, found, err
@@ -114,7 +168,12 @@ func (r *RouteCache) GetServiceUnitRefName(ctx context.Context, nn types.Namespa
 // field-level projection. All writes are best-effort: failures cost
 // queryability, never correctness. Returns the first error encountered
 // for optional logging; callers should not fail reconciliation on it.
-func (r *RouteCache) PublishResolved(ctx context.Context, nn types.NamespacedName, gen int64, res *routeResolution.ResolvedRoute) error {
+func (r *RouteCache) PublishResolved(
+	ctx context.Context,
+	nn types.NamespacedName,
+	gen int64,
+	res *routeResolution.ResolvedRoute,
+) error {
 	if res == nil || res.Spec == nil {
 		return nil
 	}

@@ -22,7 +22,6 @@ import (
 
 	"github.com/go-logr/logr"
 	shipwrightv1alpha1 "github.com/shipwright-io/build/pkg/apis/build/v1alpha1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -49,7 +48,7 @@ func buildSpecProviders() map[string]createBuildSpecFunc {
 func newResolvedBuild(annotations map[string]string) *buildResolution.ResolvedBuild {
 	return &buildResolution.ResolvedBuild{
 		Build: &buildv1.Build{
-			ObjectMeta: metav1.ObjectMeta{Name: "app", Namespace: "default", Annotations: annotations},
+			Name: "app", Namespace: "default", Annotations: annotations,
 		},
 	}
 }
@@ -182,12 +181,18 @@ func runProviders(c client.Client, scheme *runtime.Scheme) map[string]Provider {
 func newRetryBuild() *buildResolution.ResolvedBuild {
 	return &buildResolution.ResolvedBuild{
 		Build: &buildv1.Build{
-			ObjectMeta: metav1.ObjectMeta{Name: "app", Namespace: "default", UID: "uid-app"},
+			Name: "app", Namespace: "default", UID: "uid-app",
 		},
 		Spec: &buildResolution.ResolvedBuildSpec{
-			Image:    "ghcr.io/acme/app:main",
-			Source:   buildResolution.ResolvedSource{URL: "https://github.com/acme/app.git", Revision: "main"},
-			Strategy: buildResolution.ResolvedStrategy{Name: "strategy", StrategyKind: "ClusterBuildStrategy"},
+			Image: "ghcr.io/acme/app:main",
+			Source: buildResolution.ResolvedSource{
+				URL:      "https://github.com/acme/app.git",
+				Revision: "main",
+			},
+			Strategy: buildResolution.ResolvedStrategy{
+				Name:         "strategy",
+				StrategyKind: "ClusterBuildStrategy",
+			},
 			Policy: &buildResolution.ResolvedBuildPolicy{
 				Retry: &buildResolution.ResolvedRetryPolicy{OnFailure: true, MaxAttempts: 3},
 			},
@@ -204,7 +209,11 @@ func setAnnotation(rb *buildResolution.ResolvedBuild, key, value string) {
 
 // listRuns returns the BuildRuns carrying the Build's name label, which is
 // the selector the retry accounting counts attempts with.
-func listRuns(t *testing.T, c client.Client, rb *buildResolution.ResolvedBuild) []shipwrightv1alpha1.BuildRun {
+func listRuns(
+	t *testing.T,
+	c client.Client,
+	rb *buildResolution.ResolvedBuild,
+) []shipwrightv1alpha1.BuildRun {
 	t.Helper()
 	var runs shipwrightv1alpha1.BuildRunList
 	if err := c.List(context.Background(), &runs,
@@ -256,7 +265,12 @@ func TestExtractTriggerContext_RetryAttempt(t *testing.T) {
 				triggerSHAAnnotation:   "1111111aaaaaaa",
 				retryAttemptAnnotation: "3",
 			},
-			want: domain.TriggerContext{Type: "push", Ref: "refs/heads/main", SHA: "1111111aaaaaaa", RetryAttempt: "3"},
+			want: domain.TriggerContext{
+				Type:         "push",
+				Ref:          "refs/heads/main",
+				SHA:          "1111111aaaaaaa",
+				RetryAttempt: "3",
+			},
 		},
 	}
 
@@ -313,7 +327,11 @@ func TestRun_SameRetryAttemptIsIdempotent(t *testing.T) {
 			second := mustRun(t, p, rb)
 
 			if first.ExecutionRef != second.ExecutionRef {
-				t.Errorf("ExecutionRef changed across identical runs: %q then %q", first.ExecutionRef, second.ExecutionRef)
+				t.Errorf(
+					"ExecutionRef changed across identical runs: %q then %q",
+					first.ExecutionRef,
+					second.ExecutionRef,
+				)
 			}
 			if got := len(listRuns(t, c, rb)); got != 1 {
 				t.Errorf("%d BuildRuns, want 1", got)
@@ -353,7 +371,11 @@ func TestRun_RetryBuildRunIdentity(t *testing.T) {
 				t.Errorf("BuildRun name = %q, want %q", run.Name, want)
 			}
 			if run.Labels["shipwright-build"] != rb.Build.Name {
-				t.Errorf("shipwright-build label = %q, want %q", run.Labels["shipwright-build"], rb.Build.Name)
+				t.Errorf(
+					"shipwright-build label = %q, want %q",
+					run.Labels["shipwright-build"],
+					rb.Build.Name,
+				)
 			}
 			if run.Spec.BuildRef == nil || run.Spec.BuildRef.Name != rb.Build.Name {
 				t.Errorf("BuildRef = %+v, want name %q", run.Spec.BuildRef, rb.Build.Name)
@@ -386,7 +408,11 @@ func TestRun_RetryKeepsTriggeredCommit(t *testing.T) {
 			}
 
 			var ship shipwrightv1alpha1.Build
-			if err := c.Get(context.Background(), client.ObjectKeyFromObject(rb.Build), &ship); err != nil {
+			if err := c.Get(
+				context.Background(),
+				client.ObjectKeyFromObject(rb.Build),
+				&ship,
+			); err != nil {
 				t.Fatalf("get shipwright build: %v", err)
 			}
 			if ship.Spec.Source.Revision == nil || *ship.Spec.Source.Revision != sha {
@@ -450,7 +476,11 @@ func TestRun_RetryCreateFailureIsNotTriggered(t *testing.T) {
 				t.Fatalf("Run error = %v, want %v", err, errCreate)
 			}
 			if res.Triggered || res.ExecutionRef != "" {
-				t.Errorf("failed retry reported Triggered=%v ExecutionRef=%q", res.Triggered, res.ExecutionRef)
+				t.Errorf(
+					"failed retry reported Triggered=%v ExecutionRef=%q",
+					res.Triggered,
+					res.ExecutionRef,
+				)
 			}
 			if got := len(listRuns(t, c, rb)); got != 1 {
 				t.Fatalf("%d BuildRuns after failed retry, want 1", got)
@@ -483,7 +513,7 @@ func TestTeardown_RemovesEveryRetryBuildRun(t *testing.T) {
 			}
 
 			// Teardown is idempotent: the second call finds nothing to delete.
-			for i := 0; i < 2; i++ {
+			for i := range 2 {
 				if err := p.Teardown(context.Background(), rb); err != nil {
 					t.Fatalf("Teardown #%d: %v", i+1, err)
 				}
@@ -518,9 +548,25 @@ func TestCreateBuildSpec_CredentialsOnlyWhenDeclared(t *testing.T) {
 		wantNilClone bool
 		wantNilPush  bool
 	}{
-		{name: "both declared", cloneSecret: "git-creds", pushSecret: "registry-creds", wantClone: "git-creds", wantPush: "registry-creds"},
-		{name: "public source, private registry", pushSecret: "registry-creds", wantNilClone: true, wantPush: "registry-creds"},
-		{name: "private source, no push secret", cloneSecret: "git-creds", wantClone: "git-creds", wantNilPush: true},
+		{
+			name:        "both declared",
+			cloneSecret: "git-creds",
+			pushSecret:  "registry-creds",
+			wantClone:   "git-creds",
+			wantPush:    "registry-creds",
+		},
+		{
+			name:         "public source, private registry",
+			pushSecret:   "registry-creds",
+			wantNilClone: true,
+			wantPush:     "registry-creds",
+		},
+		{
+			name:        "private source, no push secret",
+			cloneSecret: "git-creds",
+			wantClone:   "git-creds",
+			wantNilPush: true,
+		},
 		{name: "neither declared", wantNilClone: true, wantNilPush: true},
 	}
 
@@ -537,12 +583,23 @@ func TestCreateBuildSpec_CredentialsOnlyWhenDeclared(t *testing.T) {
 				}
 
 				clone := got.Spec.Source.Credentials
-				if tt.wantNilClone != (clone == nil) || (clone != nil && clone.Name != tt.wantClone) {
-					t.Errorf("source credentials = %+v, want nil=%v name=%q", clone, tt.wantNilClone, tt.wantClone)
+				if tt.wantNilClone != (clone == nil) ||
+					(clone != nil && clone.Name != tt.wantClone) {
+					t.Errorf(
+						"source credentials = %+v, want nil=%v name=%q",
+						clone,
+						tt.wantNilClone,
+						tt.wantClone,
+					)
 				}
 				push := got.Spec.Output.Credentials
 				if tt.wantNilPush != (push == nil) || (push != nil && push.Name != tt.wantPush) {
-					t.Errorf("output credentials = %+v, want nil=%v name=%q", push, tt.wantNilPush, tt.wantPush)
+					t.Errorf(
+						"output credentials = %+v, want nil=%v name=%q",
+						push,
+						tt.wantNilPush,
+						tt.wantPush,
+					)
 				}
 			})
 		}
@@ -555,8 +612,18 @@ func TestRun_BuildRunUsesTheDeclaredServiceAccount(t *testing.T) {
 		serviceAccount *buildResolution.ResolvedServiceAccount
 		want           string
 	}{
-		{name: "declared", serviceAccount: &buildResolution.ResolvedServiceAccount{Name: "build-bot", Secret: "registry-creds"}, want: "build-bot"},
-		{name: "declared without a name", serviceAccount: &buildResolution.ResolvedServiceAccount{Secret: "registry-creds"}},
+		{
+			name: "declared",
+			serviceAccount: &buildResolution.ResolvedServiceAccount{
+				Name:   "build-bot",
+				Secret: "registry-creds",
+			},
+			want: "build-bot",
+		},
+		{
+			name:           "declared without a name",
+			serviceAccount: &buildResolution.ResolvedServiceAccount{Secret: "registry-creds"},
+		},
 		{name: "not declared"},
 	}
 

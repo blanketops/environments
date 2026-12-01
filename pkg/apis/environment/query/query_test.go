@@ -17,11 +17,10 @@ import (
 	"context"
 	"testing"
 
-	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
+	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	environmentapi "github.com/blanketops/environments/pkg/apis/environment/api"
 )
 
@@ -38,8 +37,11 @@ func scheme(t *testing.T) *runtime.Scheme {
 
 func newEnv(name, namespace, contract string) *environmentsv1alpha1.Environment {
 	return &environmentsv1alpha1.Environment{
-		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace},
-		Spec:       environmentsv1alpha1.EnvironmentSpec{Contract: runtime.RawExtension{Raw: []byte(contract)}},
+		Name:      name,
+		Namespace: namespace,
+		Spec: environmentsv1alpha1.EnvironmentSpec{
+			Contract: runtime.RawExtension{Raw: []byte(contract)},
+		},
 	}
 }
 
@@ -56,14 +58,24 @@ func composedLabels(name, envType string) map[string]string {
 
 func TestLookup_MissingNameLabel_Errors(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(scheme(t)).Build()
-	if _, err := Lookup(context.Background(), c, "readiness", composedLabels("", "dev")); err == nil {
+	if _, err := Lookup(
+		context.Background(),
+		c,
+		"readiness",
+		composedLabels("", "dev"),
+	); err == nil {
 		t.Fatal("expected error when the environment name label is absent")
 	}
 }
 
 func TestLookup_EnvironmentNotFound_Errors(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(scheme(t)).Build()
-	if _, err := Lookup(context.Background(), c, "readiness", composedLabels("ghost-env", "dev")); err == nil {
+	if _, err := Lookup(
+		context.Background(),
+		c,
+		"readiness",
+		composedLabels("ghost-env", "dev"),
+	); err == nil {
 		t.Fatal("expected error when the named Environment does not exist (must pre-exist)")
 	}
 }
@@ -83,10 +95,18 @@ func TestLookup_Vault_DefaultsStoreNameAndKind(t *testing.T) {
 		t.Fatalf("EnvironmentType = %q (from label), want dev", ctx.EnvironmentType)
 	}
 	if ctx.StoreName != environmentapi.StoreVault {
-		t.Fatalf("StoreName = %q, want %q (provider default)", ctx.StoreName, environmentapi.StoreVault)
+		t.Fatalf(
+			"StoreName = %q, want %q (provider default)",
+			ctx.StoreName,
+			environmentapi.StoreVault,
+		)
 	}
 	if ctx.StoreKind != StoreKindClusterSecretStore {
-		t.Fatalf("StoreKind = %q, want %q (platform default)", ctx.StoreKind, StoreKindClusterSecretStore)
+		t.Fatalf(
+			"StoreKind = %q, want %q (platform default)",
+			ctx.StoreKind,
+			StoreKindClusterSecretStore,
+		)
 	}
 }
 

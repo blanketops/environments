@@ -23,9 +23,7 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -59,7 +57,12 @@ func TestK8SProvider_ApplyServiceUnit(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(scheme).Build()
 	p := NewK8SProvider(c, scheme, logr.Discard(), nil)
 
-	su := &serviceunitIntent.ServiceUnitIntent{Name: "api", Image: "docker.io/blanketops/api:v1", Port: 8080, Size: 2}
+	su := &serviceunitIntent.ServiceUnitIntent{
+		Name:  "api",
+		Image: "docker.io/blanketops/api:v1",
+		Port:  8080,
+		Size:  2,
+	}
 
 	result, err := p.ApplyServiceUnit(context.Background(), testDeploymentIntent(), su)
 	if err != nil {
@@ -75,18 +78,28 @@ func TestK8SProvider_ApplyServiceUnit(t *testing.T) {
 	}
 
 	var gotDeploy appsv1.Deployment
-	if err := c.Get(context.Background(), client.ObjectKey{Name: "api", Namespace: "default"}, &gotDeploy); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "api", Namespace: "default"},
+		&gotDeploy,
+	); err != nil {
 		t.Fatalf("expected a Deployment to have been applied: %v", err)
 	}
 	if got, want := *gotDeploy.Spec.Replicas, int32(2); got != want {
 		t.Errorf("Replicas = %d, want %d", got, want)
 	}
-	if got, want := gotDeploy.Spec.Template.Spec.Containers[0].Ports[0].ContainerPort, int32(8080); got != want {
+	if got, want := gotDeploy.Spec.Template.Spec.Containers[0].Ports[0].ContainerPort, int32(
+		8080,
+	); got != want {
 		t.Errorf("ContainerPort = %d, want %d", got, want)
 	}
 
 	var gotSvc corev1.Service
-	if err := c.Get(context.Background(), client.ObjectKey{Name: "api", Namespace: "default"}, &gotSvc); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "api", Namespace: "default"},
+		&gotSvc,
+	); err != nil {
 		t.Fatalf("expected a Service to have been applied: %v", err)
 	}
 	if got, want := gotSvc.Spec.Ports[0].Port, int32(8080); got != want {
@@ -112,7 +125,12 @@ func TestK8SProvider_ApplyServiceUnit_ImagePullSecret(t *testing.T) {
 		return d.Spec.Template.Spec.ImagePullSecrets
 	}
 
-	su := &serviceunitIntent.ServiceUnitIntent{Name: "api", Image: "ghcr.io/example-org/api:v1", Port: 8080, Size: 1}
+	su := &serviceunitIntent.ServiceUnitIntent{
+		Name:  "api",
+		Image: "ghcr.io/example-org/api:v1",
+		Port:  8080,
+		Size:  1,
+	}
 	if _, err := p.ApplyServiceUnit(context.Background(), testDeploymentIntent(), su); err != nil {
 		t.Fatalf("ApplyServiceUnit: %v", err)
 	}
@@ -147,25 +165,25 @@ func TestK8SProvider_IsDeploymentReady(t *testing.T) {
 		{
 			name: "ready replicas match spec replicas",
 			deploy: &appsv1.Deployment{
-				ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
-				Spec:       appsv1.DeploymentSpec{Replicas: ptr.To(int32(3))},
-				Status:     appsv1.DeploymentStatus{ReadyReplicas: 3},
+				Name: "api", Namespace: "default",
+				Spec:   appsv1.DeploymentSpec{Replicas: new(int32(3))},
+				Status: appsv1.DeploymentStatus{ReadyReplicas: 3},
 			},
 			want: true,
 		},
 		{
 			name: "ready replicas below spec replicas",
 			deploy: &appsv1.Deployment{
-				ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
-				Spec:       appsv1.DeploymentSpec{Replicas: ptr.To(int32(3))},
-				Status:     appsv1.DeploymentStatus{ReadyReplicas: 1},
+				Name: "api", Namespace: "default",
+				Spec:   appsv1.DeploymentSpec{Replicas: new(int32(3))},
+				Status: appsv1.DeploymentStatus{ReadyReplicas: 1},
 			},
 			want: false,
 		},
 		{
 			name: "nil spec replicas is never ready",
 			deploy: &appsv1.Deployment{
-				ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"},
+				Name: "api", Namespace: "default",
 			},
 			want: false,
 		},
@@ -181,7 +199,11 @@ func TestK8SProvider_IsDeploymentReady(t *testing.T) {
 				Build()
 			p := NewK8SProvider(c, scheme, logr.Discard(), nil)
 
-			ready, err := p.isDeploymentReady(context.Background(), testDeploymentIntent(), &serviceunitIntent.ServiceUnitIntent{Name: "api"})
+			ready, err := p.isDeploymentReady(
+				context.Background(),
+				testDeploymentIntent(),
+				&serviceunitIntent.ServiceUnitIntent{Name: "api"},
+			)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("isDeploymentReady: err = %v, wantErr = %v", err, tt.wantErr)
 			}
@@ -196,7 +218,11 @@ func TestK8SProvider_IsDeploymentReady(t *testing.T) {
 		c := fake.NewClientBuilder().WithScheme(scheme).Build()
 		p := NewK8SProvider(c, scheme, logr.Discard(), nil)
 
-		if _, err := p.isDeploymentReady(context.Background(), testDeploymentIntent(), &serviceunitIntent.ServiceUnitIntent{Name: "missing"}); err == nil {
+		if _, err := p.isDeploymentReady(
+			context.Background(),
+			testDeploymentIntent(),
+			&serviceunitIntent.ServiceUnitIntent{Name: "missing"},
+		); err == nil {
 			t.Fatal("expected an error for a missing Deployment, got nil")
 		}
 	})
@@ -204,8 +230,8 @@ func TestK8SProvider_IsDeploymentReady(t *testing.T) {
 
 func TestK8SProvider_Teardown(t *testing.T) {
 	scheme := newK8STestScheme(t)
-	existingDeploy := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}}
-	existingSvc := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "default"}}
+	existingDeploy := &appsv1.Deployment{Name: "api", Namespace: "default"}
+	existingSvc := &corev1.Service{Name: "api", Namespace: "default"}
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(existingDeploy, existingSvc).Build()
 	p := NewK8SProvider(c, scheme, logr.Discard(), nil)
 
@@ -222,7 +248,11 @@ func TestK8SProvider_Teardown(t *testing.T) {
 	}
 
 	var gotDeploy appsv1.Deployment
-	err := c.Get(context.Background(), client.ObjectKey{Name: "api", Namespace: "default"}, &gotDeploy)
+	err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: "api", Namespace: "default"},
+		&gotDeploy,
+	)
 	if !apierrors.IsNotFound(err) {
 		t.Errorf("expected Deployment to be deleted, Get err = %v", err)
 	}

@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package domain defines the PackageError hierarchy: InvalidSpecError, RepositoryError, KappExecutionError, DiffRequiredError, DriftDetectedError.
 
@@ -158,4 +157,3 @@ func (e DriftDetectedError) Reason() string {
 func (e DriftDetectedError) Retryable() bool {
 	return true
 }
-

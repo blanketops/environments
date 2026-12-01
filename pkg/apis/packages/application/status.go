@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package application writes PackageResult back onto Package CR status.contract and merges Conditions.
 
@@ -28,14 +27,14 @@ import (
 	"encoding/json"
 	"time"
 
-	env1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/packages/domain"
-
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	env1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/pkg/apis/packages/domain"
 )
 
 // StatusWriter writes a PackageResult back onto a Package CR's status as
@@ -67,7 +66,6 @@ func (w *StatusWriter) Write(
 	result *domain.PackageResult,
 	runErr error,
 ) error {
-
 	// A provider that fails may return no result.
 	if result == nil {
 		result = &domain.PackageResult{Phase: domain.PackagePhaseUnknown}
@@ -222,7 +220,6 @@ func mergeCondition(
 	conds []metav1.Condition,
 	newCond metav1.Condition,
 ) []metav1.Condition {
-
 	for i, c := range conds {
 		if c.Type == newCond.Type {
 			conds[i] = newCond
@@ -231,4 +228,3 @@ func mergeCondition(
 	}
 	return append(conds, newCond)
 }
-

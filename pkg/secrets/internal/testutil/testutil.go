@@ -51,12 +51,20 @@ func NewScheme(t *testing.T, adders ...func(*runtime.Scheme) error) *runtime.Sch
 
 // GetExternalSecret fetches the named ExternalSecret, failing the test if
 // it does not exist.
-func GetExternalSecret(t *testing.T, c client.Client, name, namespace string) *unstructured.Unstructured {
+func GetExternalSecret(
+	t *testing.T,
+	c client.Client,
+	name, namespace string,
+) *unstructured.Unstructured {
 	t.Helper()
 	u := &unstructured.Unstructured{}
 	u.SetAPIVersion("external-secrets.io/v1")
 	u.SetKind("ExternalSecret")
-	if err := c.Get(context.Background(), client.ObjectKey{Name: name, Namespace: namespace}, u); err != nil {
+	if err := c.Get(
+		context.Background(),
+		client.ObjectKey{Name: name, Namespace: namespace},
+		u,
+	); err != nil {
 		t.Fatalf("get ExternalSecret %s/%s: %v", namespace, name, err)
 	}
 	return u

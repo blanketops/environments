@@ -47,7 +47,12 @@ type BuildGitSSHSecretReconciler struct {
 
 // NewBuildGitSSHSecretReconciler constructs a BuildGitSSHSecretReconciler
 // targeting the given ESO store.
-func NewBuildGitSSHSecretReconciler(c client.Client, log logr.Logger, storeName string, storeKind string) *BuildGitSSHSecretReconciler {
+func NewBuildGitSSHSecretReconciler(
+	c client.Client,
+	log logr.Logger,
+	storeName string,
+	storeKind string,
+) *BuildGitSSHSecretReconciler {
 	return &BuildGitSSHSecretReconciler{
 		Client:    c,
 		Log:       log,
@@ -58,8 +63,10 @@ func NewBuildGitSSHSecretReconciler(c client.Client, log logr.Logger, storeName 
 
 // Reconcile creates or updates the git-ssh clone ExternalSecret for build's
 // source repository.
-func (r *BuildGitSSHSecretReconciler) Reconcile(ctx context.Context, build *buildResolution.ResolvedBuild) error {
-
+func (r *BuildGitSSHSecretReconciler) Reconcile(
+	ctx context.Context,
+	build *buildResolution.ResolvedBuild,
+) error {
 	source := build.Spec.Source
 	secretName := source.CloneSecret
 	namespace := build.Build.Namespace
@@ -68,7 +75,8 @@ func (r *BuildGitSSHSecretReconciler) Reconcile(ctx context.Context, build *buil
 	// SSH material to sync, and an ExternalSecret with an empty name is
 	// invalid ("resource name may not be empty"), so skip provisioning.
 	if secretName == "" {
-		r.Log.V(1).Info("no cloneSecret on build source; skipping git-ssh ExternalSecret", "build", build.Build.Name)
+		r.Log.V(1).
+			Info("no cloneSecret on build source; skipping git-ssh ExternalSecret", "build", build.Build.Name)
 		return nil
 	}
 
@@ -214,7 +222,10 @@ func (r *BuildGitSSHSecretReconciler) Reconcile(ctx context.Context, build *buil
 // and ESO retries. Deleting the Secret directly here closes that window —
 // plain Secrets carry no finalizers, so this delete is synchronous from the
 // API server's perspective.
-func (r *BuildGitSSHSecretReconciler) Delete(ctx context.Context, build *buildResolution.ResolvedBuild) error {
+func (r *BuildGitSSHSecretReconciler) Delete(
+	ctx context.Context,
+	build *buildResolution.ResolvedBuild,
+) error {
 	secretName := build.Spec.Source.CloneSecret
 	namespace := build.Build.Namespace
 

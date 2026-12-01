@@ -68,13 +68,20 @@ type WebhookSecretReconciler struct {
 
 // NewWebhookSecretReconciler constructs a WebhookSecretReconciler targeting the
 // given ESO store.
-func NewWebhookSecretReconciler(c client.Client, log logr.Logger, storeName, storeKind string) *WebhookSecretReconciler {
+func NewWebhookSecretReconciler(
+	c client.Client,
+	log logr.Logger,
+	storeName, storeKind string,
+) *WebhookSecretReconciler {
 	return &WebhookSecretReconciler{Client: c, Log: log, StoreName: storeName, StoreKind: storeKind}
 }
 
 // Reconcile creates the webhook-HMAC ExternalSecret for resolved's repository
 // if it does not already exist.
-func (r *WebhookSecretReconciler) Reconcile(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error {
+func (r *WebhookSecretReconciler) Reconcile(
+	ctx context.Context,
+	resolved *gitrepoResolution.ResolvedGitRepository,
+) error {
 	if resolved == nil || resolved.Repository == nil || resolved.Spec == nil {
 		return fmt.Errorf("resolved gitrepository is incomplete")
 	}
@@ -141,7 +148,10 @@ func (r *WebhookSecretReconciler) Reconcile(ctx context.Context, resolved *gitre
 // Delete removes both the ExternalSecret and the Secret ESO materialized from
 // it. The Secret is deleted explicitly rather than left to ownerReference GC,
 // matching the other webhook-secret reconcilers.
-func (r *WebhookSecretReconciler) Delete(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error {
+func (r *WebhookSecretReconciler) Delete(
+	ctx context.Context,
+	resolved *gitrepoResolution.ResolvedGitRepository,
+) error {
 	if resolved == nil || resolved.Repository == nil {
 		return nil
 	}

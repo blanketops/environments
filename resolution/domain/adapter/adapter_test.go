@@ -19,15 +19,20 @@ import (
 	"context"
 	"testing"
 
-	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 )
 
 func TestAdapter_Resolve(t *testing.T) {
 	a := NewAdapter()
 	d := &networksv1alpha1.Domain{
 		Spec: networksv1alpha1.DomainSpec{
-			Contract: runtime.RawExtension{Raw: []byte(`{"host":"app.dev.blanketops.online","routeRef":{"name":"route1"},"tlsStrategy":"platform"}`)},
+			Contract: runtime.RawExtension{
+				Raw: []byte(
+					`{"host":"app.dev.blanketops.online","routeRef":{"name":"route1"},"tlsStrategy":"platform"}`,
+				),
+			},
 		},
 	}
 	resolved, err := a.Resolve(context.Background(), d)

@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api implements the Kubernetes Deployment and Service apply/teardown for ServiceUnits via server-side apply.
 
@@ -54,7 +53,12 @@ type K8SProvider struct {
 }
 
 // NewK8SProvider constructs a K8SProvider.
-func NewK8SProvider(c client.Client, scheme *runtime.Scheme, log logr.Logger, rec events.EventRecorder) *K8SProvider {
+func NewK8SProvider(
+	c client.Client,
+	scheme *runtime.Scheme,
+	log logr.Logger,
+	rec events.EventRecorder,
+) *K8SProvider {
 	return &K8SProvider{
 		Client:   c,
 		Scheme:   scheme,
@@ -73,8 +77,11 @@ func NewK8SProvider(c client.Client, scheme *runtime.Scheme, log logr.Logger, re
 
 // ApplyServiceUnit applies the Deployment and Service objects for a single
 // ServiceUnit and reports the resulting observed state.
-func (p *K8SProvider) ApplyServiceUnit(ctx context.Context, intent *intent.DeploymentIntent, su *serviceunitIntent.ServiceUnitIntent) (*domain.ServiceUnitResult, error) {
-
+func (p *K8SProvider) ApplyServiceUnit(
+	ctx context.Context,
+	intent *intent.DeploymentIntent,
+	su *serviceunitIntent.ServiceUnitIntent,
+) (*domain.ServiceUnitResult, error) {
 	if err := p.applyDeployment(ctx, intent, su); err != nil {
 		return nil, err
 	}
@@ -102,19 +109,18 @@ func (p *K8SProvider) ApplyServiceUnit(ctx context.Context, intent *intent.Deplo
 	}, nil
 }
 
-func (p *K8SProvider) applyDeployment(ctx context.Context, intent *intent.DeploymentIntent, su *serviceunitIntent.ServiceUnitIntent) error {
-
+func (p *K8SProvider) applyDeployment(
+	ctx context.Context,
+	intent *intent.DeploymentIntent,
+	su *serviceunitIntent.ServiceUnitIntent,
+) error {
 	deploy := &appsv1.Deployment{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: "apps/v1",
-			Kind:       "Deployment",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      su.Name,
-			Namespace: intent.Namespace,
-			Labels: map[string]string{
-				"serviceUnit": su.Name,
-			},
+		APIVersion: "apps/v1",
+		Kind:       "Deployment",
+		Name:       su.Name,
+		Namespace:  intent.Namespace,
+		Labels: map[string]string{
+			"serviceUnit": su.Name,
 		},
 		Spec: appsv1.DeploymentSpec{
 			Replicas: &su.Size,
@@ -151,21 +157,20 @@ func (p *K8SProvider) applyDeployment(ctx context.Context, intent *intent.Deploy
 		ctx,
 		deploy,
 		client.Apply, //nolint:staticcheck
-		&client.PatchOptions{FieldManager: "blanketops-k8s-provider", Force: ptr.To(true)},
+		&client.PatchOptions{FieldManager: "blanketops-k8s-provider", Force: new(true)},
 	)
 }
 
-func (p *K8SProvider) applyService(ctx context.Context, intent *intent.DeploymentIntent, su *serviceunitIntent.ServiceUnitIntent) error {
-
+func (p *K8SProvider) applyService(
+	ctx context.Context,
+	intent *intent.DeploymentIntent,
+	su *serviceunitIntent.ServiceUnitIntent,
+) error {
 	svc := &corev1.Service{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: "v1",
-			Kind:       "Service",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      su.Name,
-			Namespace: intent.Namespace,
-		},
+		APIVersion: "v1",
+		Kind:       "Service",
+		Name:       su.Name,
+		Namespace:  intent.Namespace,
 		Spec: corev1.ServiceSpec{
 			Selector: map[string]string{
 				"serviceUnit": su.Name,
@@ -185,12 +190,15 @@ func (p *K8SProvider) applyService(ctx context.Context, intent *intent.Deploymen
 		ctx,
 		svc,
 		client.Apply, //nolint:staticcheck
-		&client.PatchOptions{FieldManager: "blanketops-k8s-provider", Force: ptr.To(true)},
+		&client.PatchOptions{FieldManager: "blanketops-k8s-provider", Force: new(true)},
 	)
 }
 
-func (p *K8SProvider) isDeploymentReady(ctx context.Context, intent *intent.DeploymentIntent, su *serviceunitIntent.ServiceUnitIntent) (bool, error) {
-
+func (p *K8SProvider) isDeploymentReady(
+	ctx context.Context,
+	intent *intent.DeploymentIntent,
+	su *serviceunitIntent.ServiceUnitIntent,
+) (bool, error) {
 	var deploy appsv1.Deployment
 	if err := p.Client.Get(
 		ctx,
@@ -220,7 +228,10 @@ func (p *K8SProvider) isDeploymentReady(ctx context.Context, intent *intent.Depl
 // Idempotent — a missing Deployment or Service is not an error. Attempts
 // both objects for every ServiceUnit regardless of individual failures and
 // aggregates errors, so one stuck object doesn't block cleanup of the rest.
-func (p *K8SProvider) Teardown(ctx context.Context, deploymentIntent *intent.DeploymentIntent) error {
+func (p *K8SProvider) Teardown(
+	ctx context.Context,
+	deploymentIntent *intent.DeploymentIntent,
+) error {
 	if deploymentIntent == nil {
 		return nil
 	}
@@ -234,25 +245,44 @@ func (p *K8SProvider) Teardown(ctx context.Context, deploymentIntent *intent.Dep
 		su := &deploymentIntent.ServiceUnits[i]
 
 		deploy := &appsv1.Deployment{
-			ObjectMeta: metav1.ObjectMeta{
-				Name:      su.Name,
-				Namespace: deploymentIntent.Namespace,
-			},
+			Name:      su.Name,
+			Namespace: deploymentIntent.Namespace,
 		}
-		p.Log.Info("provider.teardown: deleting deployment", "namespace", deploymentIntent.Namespace, "name", su.Name)
-		if err := p.Client.Delete(ctx, deploy, deleteOpts); err != nil && !apierrors.IsNotFound(err) {
-			errs = append(errs, fmt.Errorf("delete deployment %s/%s: %w", deploymentIntent.Namespace, su.Name, err))
+		p.Log.Info(
+			"provider.teardown: deleting deployment",
+			"namespace",
+			deploymentIntent.Namespace,
+			"name",
+			su.Name,
+		)
+		if err := p.Client.Delete(
+			ctx,
+			deploy,
+			deleteOpts,
+		); err != nil &&
+			!apierrors.IsNotFound(err) {
+			errs = append(
+				errs,
+				fmt.Errorf("delete deployment %s/%s: %w", deploymentIntent.Namespace, su.Name, err),
+			)
 		}
 
 		svc := &corev1.Service{
-			ObjectMeta: metav1.ObjectMeta{
-				Name:      su.Name,
-				Namespace: deploymentIntent.Namespace,
-			},
+			Name:      su.Name,
+			Namespace: deploymentIntent.Namespace,
 		}
-		p.Log.Info("provider.teardown: deleting service", "namespace", deploymentIntent.Namespace, "name", su.Name)
+		p.Log.Info(
+			"provider.teardown: deleting service",
+			"namespace",
+			deploymentIntent.Namespace,
+			"name",
+			su.Name,
+		)
 		if err := p.Client.Delete(ctx, svc, deleteOpts); err != nil && !apierrors.IsNotFound(err) {
-			errs = append(errs, fmt.Errorf("delete service %s/%s: %w", deploymentIntent.Namespace, su.Name, err))
+			errs = append(
+				errs,
+				fmt.Errorf("delete service %s/%s: %w", deploymentIntent.Namespace, su.Name, err),
+			)
 		}
 	}
 
@@ -271,4 +301,3 @@ func imagePullSecrets(name string) []corev1.LocalObjectReference {
 	}
 	return []corev1.LocalObjectReference{{Name: name}}
 }
-

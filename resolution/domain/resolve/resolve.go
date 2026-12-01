@@ -153,7 +153,8 @@ func ResolveDomain(domain *networksv1alpha1.Domain) (*ResolvedDomain, error) {
 	if err != nil {
 		return nil, err
 	}
-	if tlsStrategyStr != string(TLSStrategyPlatform) && tlsStrategyStr != string(TLSStrategyCustom) {
+	if tlsStrategyStr != string(TLSStrategyPlatform) &&
+		tlsStrategyStr != string(TLSStrategyCustom) {
 		return nil, fmt.Errorf("field \"tlsStrategy\" must be %q or %q, got %q",
 			TLSStrategyPlatform, TLSStrategyCustom, tlsStrategyStr)
 	}

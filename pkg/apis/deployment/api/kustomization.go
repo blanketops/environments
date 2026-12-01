@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package api builds and applies kapp-controller App resources for Kustomize-based deployments.
 
@@ -41,7 +40,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/serializer/json"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
@@ -100,11 +98,9 @@ func NewKustomizeStrategyProvider(
 func (m *KustomizeStrategyProvider) BuildKustomize(
 	intent *intent.DeploymentIntent,
 ) ([]runtime.Object, error) {
-
 	var objects []runtime.Object
 
 	for _, su := range intent.ServiceUnits {
-
 		deploy := builders.BuildDeployment(intent, &su)
 		svc := builders.BuildService(intent, &su)
 
@@ -121,8 +117,14 @@ func (m *KustomizeStrategyProvider) BuildKustomize(
 // ReconcileKustomization is the GitOps path's public entrypoint: it renders
 // and commits manifests to repoURL, then ensures the Flux GitRepository and
 // Kustomization CRs that make the cluster apply them from ref/path.
-func (m *KustomizeStrategyProvider) ReconcileKustomization(ctx context.Context, cr *environmentv1alpha1.Deployment, intent *intent.DeploymentIntent, repoURL string, ref string, path string) error {
-
+func (m *KustomizeStrategyProvider) ReconcileKustomization(
+	ctx context.Context,
+	cr *environmentv1alpha1.Deployment,
+	intent *intent.DeploymentIntent,
+	repoURL string,
+	ref string,
+	path string,
+) error {
 	if cr == nil {
 		return fmt.Errorf("nil Deployment CR")
 	}
@@ -192,15 +194,19 @@ func (m *KustomizeStrategyProvider) ReconcileKustomization(ctx context.Context, 
 // workload files first, then commits and pushes the result. repoPath must
 // already be a local clone (see ensureLocalClone); sshEnv authenticates
 // the push.
-func (m *KustomizeStrategyProvider) CommitAndPush(repoPath string, intent *intent.DeploymentIntent, env string, auth transport.AuthMethod) error {
-
+func (m *KustomizeStrategyProvider) CommitAndPush(
+	repoPath string,
+	intent *intent.DeploymentIntent,
+	env string,
+	auth transport.AuthMethod,
+) error {
 	if env == "" {
 		return fmt.Errorf("environment must not be empty")
 	}
 
 	overlayPath := filepath.Join(repoPath, "overlays", env)
 
-	if err := os.MkdirAll(overlayPath, 0755); err != nil {
+	if err := os.MkdirAll(overlayPath, 0o750); err != nil {
 		return err
 	}
 
@@ -218,7 +224,6 @@ func (m *KustomizeStrategyProvider) CommitAndPush(repoPath string, intent *inten
 
 		if strings.HasSuffix(name, "-deployment.yaml") ||
 			strings.HasSuffix(name, "-service.yaml") {
-
 			if err := os.Remove(filepath.Join(overlayPath, name)); err != nil {
 				return err
 			}
@@ -232,7 +237,6 @@ func (m *KustomizeStrategyProvider) CommitAndPush(repoPath string, intent *inten
 	var resourceEntries []string
 
 	for _, su := range intent.ServiceUnits {
-
 		deploy := builders.BuildDeployment(intent, &su)
 		service := builders.BuildService(intent, &su)
 
@@ -245,7 +249,7 @@ func (m *KustomizeStrategyProvider) CommitAndPush(repoPath string, intent *inten
 		deployFileName := fmt.Sprintf("%s-deployment.yaml", su.Name)
 		deployFile := filepath.Join(overlayPath, deployFileName)
 
-		if err := os.WriteFile(deployFile, deployYAML, 0644); err != nil {
+		if err := os.WriteFile(deployFile, deployYAML, 0o600); err != nil {
 			return err
 		}
 
@@ -258,7 +262,7 @@ func (m *KustomizeStrategyProvider) CommitAndPush(repoPath string, intent *inten
 		serviceFileName := fmt.Sprintf("%s-service.yaml", su.Name)
 		serviceFile := filepath.Join(overlayPath, serviceFileName)
 
-		if err := os.WriteFile(serviceFile, serviceYAML, 0644); err != nil {
+		if err := os.WriteFile(serviceFile, serviceYAML, 0o600); err != nil {
 			return err
 		}
 
@@ -295,7 +299,7 @@ resources:
 		fmt.Fprintf(&kustContent, "  - %s\n", r)
 	}
 
-	if err := os.WriteFile(kustFile, kustContent.Bytes(), 0644); err != nil {
+	if err := os.WriteFile(kustFile, kustContent.Bytes(), 0o600); err != nil {
 		return err
 	}
 
@@ -322,7 +326,6 @@ resources:
 func (m *KustomizeStrategyProvider) renderObject(
 	obj runtime.Object,
 ) ([]byte, error) {
-
 	serializer := json.NewYAMLSerializer(
 		json.DefaultMetaFactory,
 		m.Scheme,
@@ -342,8 +345,10 @@ func (m *KustomizeStrategyProvider) renderObject(
 // ensureGitRepository validates and points Flux at) and builds an in-memory
 // go-git SSH AuthMethod from its identity + known_hosts. Nothing is written to
 // disk, so this works under readOnlyRootFilesystem and needs no git/ssh binary.
-func (m *KustomizeStrategyProvider) resolveGitAuth(ctx context.Context, cr *environmentv1alpha1.Deployment) (transport.AuthMethod, error) {
-
+func (m *KustomizeStrategyProvider) resolveGitAuth(
+	ctx context.Context,
+	cr *environmentv1alpha1.Deployment,
+) (transport.AuthMethod, error) {
 	fluxSecret := fmt.Sprintf("%s-flux-ssh", cr.Name)
 
 	var secret corev1.Secret
@@ -371,7 +376,7 @@ func (m *KustomizeStrategyProvider) resolveGitAuth(ctx context.Context, cr *envi
 // fetches origin and checks out ref (branch, tag or commit SHA) as a detached
 // HEAD. All network operations authenticate via auth (see resolveGitAuth).
 func ensureLocalClone(repoPath, repoURL, ref string, auth transport.AuthMethod) error {
-	if err := os.MkdirAll(filepath.Dir(repoPath), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(repoPath), 0o750); err != nil {
 		return fmt.Errorf("create parent dir: %w", err)
 	}
 	repo, err := gitops.CloneOrOpen(repoPath, repoURL, auth)
@@ -388,19 +393,19 @@ func ensureLocalClone(repoPath, repoURL, ref string, auth transport.AuthMethod) 
 	return nil
 }
 
-func (m *KustomizeStrategyProvider) ensureGitRepository(ctx context.Context, cr *environmentv1alpha1.Deployment, repoURL string, ref string) error {
-
+func (m *KustomizeStrategyProvider) ensureGitRepository(
+	ctx context.Context,
+	cr *environmentv1alpha1.Deployment,
+	repoURL string,
+	ref string,
+) error {
 	fluxSecret := fmt.Sprintf("%s-flux-ssh", cr.Name)
 
 	repo := &sourcev1.GitRepository{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: sourcev1.GroupVersion.String(),
-			Kind:       "GitRepository",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      fmt.Sprintf("%s-source", cr.Name),
-			Namespace: cr.Namespace,
-		},
+		APIVersion: sourcev1.GroupVersion.String(),
+		Kind:       "GitRepository",
+		Name:       fmt.Sprintf("%s-source", cr.Name),
+		Namespace:  cr.Namespace,
 		Spec: sourcev1.GitRepositorySpec{
 			Interval: metav1.Duration{Duration: 1 * time.Minute},
 			URL:      repoURL,
@@ -447,21 +452,20 @@ func (m *KustomizeStrategyProvider) ensureGitRepository(ctx context.Context, cr 
 		ctx,
 		repo,
 		client.Apply, //nolint:staticcheck
-		&client.PatchOptions{FieldManager: fieldManager, Force: ptr.To(true)},
+		&client.PatchOptions{FieldManager: fieldManager, Force: new(true)},
 	)
 }
 
-func (m *KustomizeStrategyProvider) ensureKustomization(ctx context.Context, cr *environmentv1alpha1.Deployment, path string) error {
-
+func (m *KustomizeStrategyProvider) ensureKustomization(
+	ctx context.Context,
+	cr *environmentv1alpha1.Deployment,
+	path string,
+) error {
 	kust := &kustomizev1.Kustomization{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: kustomizev1.GroupVersion.String(),
-			Kind:       "Kustomization",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      fmt.Sprintf("%s-kustomize", cr.Name),
-			Namespace: cr.Namespace,
-		},
+		APIVersion: kustomizev1.GroupVersion.String(),
+		Kind:       "Kustomization",
+		Name:       fmt.Sprintf("%s-kustomize", cr.Name),
+		Namespace:  cr.Namespace,
 		Spec: kustomizev1.KustomizationSpec{
 			Interval:        metav1.Duration{Duration: 1 * time.Minute},
 			Path:            path,
@@ -484,7 +488,7 @@ func (m *KustomizeStrategyProvider) ensureKustomization(ctx context.Context, cr 
 		ctx,
 		kust,
 		client.Apply, //nolint:staticcheck
-		&client.PatchOptions{FieldManager: fieldManager, Force: ptr.To(true)},
+		&client.PatchOptions{FieldManager: fieldManager, Force: new(true)},
 	)
 }
 
@@ -503,26 +507,25 @@ func (m *KustomizeStrategyProvider) ensureKustomization(ctx context.Context, cr 
 // GitRepository and Kustomization are ownerRef'd (SetControllerReference),
 // so GC would eventually reclaim them — deleted explicitly here anyway for
 // determinism.
-func (m *KustomizeStrategyProvider) TeardownFluxResources(ctx context.Context, cr *environmentv1alpha1.Deployment) error {
+func (m *KustomizeStrategyProvider) TeardownFluxResources(
+	ctx context.Context,
+	cr *environmentv1alpha1.Deployment,
+) error {
 	if cr == nil {
 		return fmt.Errorf("nil Deployment CR")
 	}
 
 	kust := &kustomizev1.Kustomization{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      fmt.Sprintf("%s-kustomize", cr.Name),
-			Namespace: cr.Namespace,
-		},
+		Name:      fmt.Sprintf("%s-kustomize", cr.Name),
+		Namespace: cr.Namespace,
 	}
 	if err := m.Client.Delete(ctx, kust); err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("delete kustomization: %w", err)
 	}
 
 	repo := &sourcev1.GitRepository{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      fmt.Sprintf("%s-source", cr.Name),
-			Namespace: cr.Namespace,
-		},
+		Name:      fmt.Sprintf("%s-source", cr.Name),
+		Namespace: cr.Namespace,
 	}
 	if err := m.Client.Delete(ctx, repo); err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("delete gitrepository: %w", err)
@@ -550,7 +553,14 @@ func (m *KustomizeStrategyProvider) TeardownFluxResources(ctx context.Context, c
 // Deleting first, removing files second, is the safer order here since a
 // missing Kustomization simply stops reconciling rather than reconciling
 // a broken state.
-func (m *KustomizeStrategyProvider) Teardown(ctx context.Context, cr *environmentv1alpha1.Deployment, intent *intent.DeploymentIntent, repoURL string, ref string, env string) error {
+func (m *KustomizeStrategyProvider) Teardown(
+	ctx context.Context,
+	cr *environmentv1alpha1.Deployment,
+	intent *intent.DeploymentIntent,
+	repoURL string,
+	ref string,
+	env string,
+) error {
 	if cr == nil {
 		return fmt.Errorf("nil Deployment CR")
 	}
@@ -595,7 +605,13 @@ func (m *KustomizeStrategyProvider) Teardown(ctx context.Context, cr *environmen
 // removeAndPush removes cr's workload manifests from repoPath (already a
 // local clone — see Teardown), updates kustomization.yaml to retain any
 // remaining workload manifests in the overlay, and pushes the result.
-func (m *KustomizeStrategyProvider) removeAndPush(repoPath string, cr *environmentv1alpha1.Deployment, intent *intent.DeploymentIntent, env string, auth transport.AuthMethod) error {
+func (m *KustomizeStrategyProvider) removeAndPush(
+	repoPath string,
+	cr *environmentv1alpha1.Deployment,
+	intent *intent.DeploymentIntent,
+	env string,
+	auth transport.AuthMethod,
+) error {
 	overlayPath := filepath.Join(repoPath, "overlays", env)
 	if _, err := os.Stat(overlayPath); os.IsNotExist(err) {
 		m.Log.Info("overlay directory absent, nothing to remove", "env", env)
@@ -632,7 +648,9 @@ func (m *KustomizeStrategyProvider) removeAndPush(repoPath string, cr *environme
 	// Regenerate kustomization.yaml retaining any surviving workload files.
 	kustFile := filepath.Join(overlayPath, "kustomization.yaml")
 	var kustContent bytes.Buffer
-	kustContent.WriteString("apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - ../../base/manifests\n")
+	kustContent.WriteString(
+		"apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - ../../base/manifests\n",
+	)
 	envFile := filepath.Join(overlayPath, "environment.yaml")
 	if _, err := os.Stat(envFile); err == nil {
 		kustContent.WriteString("  - environment.yaml\n")
@@ -640,7 +658,7 @@ func (m *KustomizeStrategyProvider) removeAndPush(repoPath string, cr *environme
 	for _, name := range remainingWorkloads {
 		fmt.Fprintf(&kustContent, "  - %s\n", name)
 	}
-	if err := os.WriteFile(kustFile, kustContent.Bytes(), 0644); err != nil {
+	if err := os.WriteFile(kustFile, kustContent.Bytes(), 0o600); err != nil {
 		return fmt.Errorf("write kustomization.yaml: %w", err)
 	}
 
@@ -657,4 +675,3 @@ func (m *KustomizeStrategyProvider) removeAndPush(repoPath string, cr *environme
 	}
 	return nil
 }
-

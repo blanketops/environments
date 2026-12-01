@@ -45,7 +45,12 @@ type GitHubProviderSecretReconciler struct {
 
 // NewGitHubProviderSecretReconciler constructs a
 // GitHubProviderSecretReconciler targeting the given ESO store.
-func NewGitHubProviderSecretReconciler(c client.Client, log logr.Logger, storeName string, storeKind string) *GitHubProviderSecretReconciler {
+func NewGitHubProviderSecretReconciler(
+	c client.Client,
+	log logr.Logger,
+	storeName string,
+	storeKind string,
+) *GitHubProviderSecretReconciler {
 	return &GitHubProviderSecretReconciler{
 		Client:    c,
 		Log:       log,
@@ -107,7 +112,11 @@ func (r *GitHubProviderSecretReconciler) Reconcile(ctx context.Context) error {
 	var existing unstructured.Unstructured
 	existing.SetGroupVersionKind(desired.GroupVersionKind())
 
-	err := r.Client.Get(ctx, client.ObjectKey{Name: externalSecretName, Namespace: namespace}, &existing)
+	err := r.Client.Get(
+		ctx,
+		client.ObjectKey{Name: externalSecretName, Namespace: namespace},
+		&existing,
+	)
 
 	if apierrors.IsNotFound(err) {
 		r.Log.Info("creating ExternalSecret for GitHub Upjet provider",

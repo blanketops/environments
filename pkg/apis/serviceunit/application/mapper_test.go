@@ -18,18 +18,19 @@ package application
 import (
 	"testing"
 
-	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
 	"github.com/blanketops/environments/pkg/apis/serviceunit/domain"
 	serviceunitResolution "github.com/blanketops/environments/resolution/serviceunit/resolve"
 )
 
-func newResolvedServiceUnit(name, namespace string, spec *serviceunitResolution.ResolvedServiceUnitSpec) *serviceunitResolution.ResolvedServiceUnit {
+func newResolvedServiceUnit(
+	name, namespace string,
+	spec *serviceunitResolution.ResolvedServiceUnitSpec,
+) *serviceunitResolution.ResolvedServiceUnit {
 	return &serviceunitResolution.ResolvedServiceUnit{
 		ServiceUnit: &environmentv1alpha1.ServiceUnit{
-			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace},
+			Name: name, Namespace: namespace,
 		},
 		Spec: spec,
 	}
@@ -91,9 +92,13 @@ func TestMapper_MapResolvedToDomain_Build(t *testing.T) {
 }
 
 func TestMapper_MapResolvedToDomain_SupplyChain(t *testing.T) {
-	rsu := newResolvedServiceUnit("chain", "default", &serviceunitResolution.ResolvedServiceUnitSpec{
-		Type: commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_SUPPLYCHAIN,
-	})
+	rsu := newResolvedServiceUnit(
+		"chain",
+		"default",
+		&serviceunitResolution.ResolvedServiceUnitSpec{
+			Type: commoncontractv1.ServiceUnitType_SERVICE_UNIT_TYPE_SUPPLYCHAIN,
+		},
+	)
 
 	su := Mapper{}.MapResolvedToDomain(rsu)
 

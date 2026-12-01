@@ -29,7 +29,11 @@ type fakeProvider struct {
 
 func (f *fakeProvider) Runtime() intent.Runtime       { return f.runtime }
 func (f *fakeProvider) Supports(intent.Strategy) bool { return true }
-func (f *fakeProvider) Execute(context.Context, *intent.DeploymentIntent) (*domain.DeploymentResult, error) {
+
+func (f *fakeProvider) Execute(
+	context.Context,
+	*intent.DeploymentIntent,
+) (*domain.DeploymentResult, error) {
 	return nil, nil
 }
 

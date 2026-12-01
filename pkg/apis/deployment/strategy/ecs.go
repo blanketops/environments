@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package strategy provides the ECS runtime backend placeholder (not yet implemented).
 */
@@ -50,7 +49,6 @@ func (r *ECSReconciler) Reconcile(
 	ctx context.Context,
 	su serviceunitIntent.ServiceUnitIntent,
 ) (intent.ServiceUnitResult, error) {
-
 	r.Log.Info("Reconciling ECS ServiceUnit",
 		"name", su.Name,
 		"image", su.Image,
@@ -97,4 +95,3 @@ func (r *ECSReconciler) ensureService(
 	r.Log.Info("Ensuring ECS Service (stub)", "serviceUnit", su.Name)
 	return nil
 }
-

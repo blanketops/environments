@@ -48,7 +48,9 @@ func TestToEnvironmentContract_AllRefsPopulated(t *testing.T) {
 		Deployment:      "d1",
 		Route:           "r1",
 		Package:         "p1",
-		Contract:        &resolve.ResolvedEnvironmentContract{SecretStore: resolve.ResolvedSecretStore{Provider: "vault"}},
+		Contract: &resolve.ResolvedEnvironmentContract{
+			SecretStore: resolve.ResolvedSecretStore{Provider: "vault"},
+		},
 	}
 	out := ToEnvironmentContract(s)
 	if out.Build.Name != "b1" || out.GitRepository.Name != "gr1" || out.GitHubEvent.Name != "ev1" {
@@ -60,7 +62,8 @@ func TestToEnvironmentContract_AllRefsPopulated(t *testing.T) {
 	if out.Deployment.Name != "d1" || out.Route.Name != "r1" || out.Package.Name != "p1" {
 		t.Fatalf("unexpected refs: %+v", out)
 	}
-	if out.Contract == nil || out.Contract.SecretStore.Provider.SecretStoreProvider != commoncontractv1.SecretStoreProvider_SECRET_STORE_PROVIDER_VAULT {
+	if out.Contract == nil ||
+		out.Contract.SecretStore.Provider.SecretStoreProvider != commoncontractv1.SecretStoreProvider_SECRET_STORE_PROVIDER_VAULT {
 		t.Fatalf("unexpected Contract: %+v", out.Contract)
 	}
 }

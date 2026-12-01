@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package domain defines sentinel errors for the deployment domain (e.g., ErrServiceUnitNotFound, ErrInvalidDeployment).
 
@@ -69,4 +68,3 @@ func (r *DeploymentResult) Failure() error {
 		return ErrDeploymentFailed
 	}
 }
-

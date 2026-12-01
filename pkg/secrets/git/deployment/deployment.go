@@ -44,7 +44,10 @@ type DeploymentGitSSHSecretReconciler struct {
 }
 
 // NewDeploymentGitSSHSecretReconciler constructs a DeploymentGitSSHSecretReconciler.
-func NewDeploymentGitSSHSecretReconciler(c client.Client, log logr.Logger) *DeploymentGitSSHSecretReconciler {
+func NewDeploymentGitSSHSecretReconciler(
+	c client.Client,
+	log logr.Logger,
+) *DeploymentGitSSHSecretReconciler {
 	return &DeploymentGitSSHSecretReconciler{
 		Client: c,
 		Log:    log,
@@ -53,7 +56,11 @@ func NewDeploymentGitSSHSecretReconciler(c client.Client, log logr.Logger) *Depl
 
 // Reconcile creates or updates the git-ssh clone ExternalSecret for
 // deployment's manifests repository.
-func (r *DeploymentGitSSHSecretReconciler) Reconcile(ctx context.Context, deployment *deploymentResolution.ResolvedDeployment, ss environmentResolution.ResolvedSecretStore) error {
+func (r *DeploymentGitSSHSecretReconciler) Reconcile(
+	ctx context.Context,
+	deployment *deploymentResolution.ResolvedDeployment,
+	ss environmentResolution.ResolvedSecretStore,
+) error {
 	source := deployment.Spec.ManifestsRepo
 	secretName := source.CloneSecret
 	namespace := deployment.Deployment.Namespace
@@ -158,7 +165,10 @@ func (r *DeploymentGitSSHSecretReconciler) Reconcile(ctx context.Context, deploy
 // from it. See BuildGitSSHSecretReconciler.Delete for why the Secret must be
 // deleted explicitly rather than left to the ExternalSecret's ownerReference
 // GC cascade.
-func (r *DeploymentGitSSHSecretReconciler) Delete(ctx context.Context, deployment *deploymentResolution.ResolvedDeployment) error {
+func (r *DeploymentGitSSHSecretReconciler) Delete(
+	ctx context.Context,
+	deployment *deploymentResolution.ResolvedDeployment,
+) error {
 	secretName := deployment.Spec.ManifestsRepo.CloneSecret
 	namespace := deployment.Deployment.Namespace
 

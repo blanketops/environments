@@ -21,30 +21,35 @@ import (
 
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
-	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
-
 	"github.com/blanketops/environments/pkg/secrets/internal/testutil"
+	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
 )
 
-func newResolvedGitHubEvent(name, namespace, secretName, secretKey string) *githubeventResolution.ResolvedGitHubEvent {
+func newResolvedGitHubEvent(
+	name, namespace, secretName, secretKey string,
+) *githubeventResolution.ResolvedGitHubEvent {
 	return &githubeventResolution.ResolvedGitHubEvent{
 		Event: &eventsv1alpha1.GitHubEvent{
-			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace, UID: "event-uid"},
+			Name: name, Namespace: namespace, UID: "event-uid",
 		},
 		Spec: &githubeventResolution.ResolvedGitHubEventSpec{
 			Webhook: githubeventResolution.ResolvedWebhook{
-				SecretRef: githubeventResolution.ResolvedSecretRef{Name: secretName, Key: secretKey},
+				SecretRef: githubeventResolution.ResolvedSecretRef{
+					Name: secretName,
+					Key:  secretKey,
+				},
 			},
 		},
 	}
 }
 
 func TestGitHubWebhookSecretReconciler_Reconcile_ErrorsOnIncompleteInput(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).
+		Build()
 	r := NewGitHubWebhookSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 
 	cases := []*githubeventResolution.ResolvedGitHubEvent{
@@ -60,7 +65,9 @@ func TestGitHubWebhookSecretReconciler_Reconcile_ErrorsOnIncompleteInput(t *test
 }
 
 func TestGitHubWebhookSecretReconciler_Reconcile_NoopWhenSecretRefEmpty(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).
+		Build()
 	r := NewGitHubWebhookSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	ev := newResolvedGitHubEvent("my-event", "default", "", "")
 
@@ -70,7 +77,9 @@ func TestGitHubWebhookSecretReconciler_Reconcile_NoopWhenSecretRefEmpty(t *testi
 }
 
 func TestGitHubWebhookSecretReconciler_Reconcile_Creates(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).
+		Build()
 	r := NewGitHubWebhookSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	ev := newResolvedGitHubEvent("my-event", "default", "my-event-webhook", "secret")
 
@@ -86,7 +95,9 @@ func TestGitHubWebhookSecretReconciler_Reconcile_Creates(t *testing.T) {
 }
 
 func TestGitHubWebhookSecretReconciler_Reconcile_NoopWhenAlreadyExists(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).
+		Build()
 	r := NewGitHubWebhookSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	ev := newResolvedGitHubEvent("my-event", "default", "my-event-webhook", "secret")
 
@@ -112,7 +123,9 @@ func TestGitHubWebhookSecretReconciler_Reconcile_NoopWhenAlreadyExists(t *testin
 }
 
 func TestGitHubWebhookSecretReconciler_Delete_NilGuards(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).
+		Build()
 	r := NewGitHubWebhookSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 
 	if err := r.Delete(context.Background(), nil); err != nil {
@@ -125,14 +138,16 @@ func TestGitHubWebhookSecretReconciler_Delete_NilGuards(t *testing.T) {
 }
 
 func TestGitHubWebhookSecretReconciler_Delete_RemovesExternalSecretAndSecret(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).
+		Build()
 	r := NewGitHubWebhookSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	ev := newResolvedGitHubEvent("my-event", "default", "my-event-webhook", "secret")
 
 	if err := r.Reconcile(context.Background(), ev); err != nil {
 		t.Fatalf("Reconcile: %v", err)
 	}
-	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "my-event-webhook", Namespace: "default"}}
+	secret := &corev1.Secret{Name: "my-event-webhook", Namespace: "default"}
 	if err := c.Create(context.Background(), secret); err != nil {
 		t.Fatalf("seed Secret: %v", err)
 	}
@@ -150,7 +165,9 @@ func TestGitHubWebhookSecretReconciler_Delete_RemovesExternalSecretAndSecret(t *
 }
 
 func TestGitHubWebhookSecretReconciler_Delete_IdempotentWhenNotFound(t *testing.T) {
-	c := fake.NewClientBuilder().WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).Build()
+	c := fake.NewClientBuilder().
+		WithScheme(testutil.NewScheme(t, eventsv1alpha1.AddToScheme)).
+		Build()
 	r := NewGitHubWebhookSecretReconciler(c, logr.Discard(), "vault-store", "ClusterSecretStore")
 	ev := newResolvedGitHubEvent("my-event", "default", "my-event-webhook", "secret")
 

@@ -13,7 +13,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 /*
 Package deployment defines ReconciliationStrategy enum (Imperative, Kustomize, Helm).
 
@@ -31,4 +30,3 @@ const (
 	ReconciliationKustomize  ReconciliationStrategy = "Kustomize"
 	ReconciliationHelm       ReconciliationStrategy = "Helm"
 )
-

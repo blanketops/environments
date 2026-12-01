@@ -29,7 +29,11 @@ import (
 	registry "github.com/blanketops/environments/core/registry"
 )
 
-var benchGVK = schema.GroupVersionKind{Group: "environments.blanketops.dev", Version: "v1alpha1", Kind: "Build"}
+var benchGVK = schema.GroupVersionKind{
+	Group:   "environments.blanketops.dev",
+	Version: "v1alpha1",
+	Kind:    "Build",
+}
 
 // fakeDomain for benchmarks - minimal overhead
 type benchDomain struct {

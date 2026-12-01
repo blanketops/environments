@@ -96,7 +96,11 @@ func TestK8SStrategy_Execute_StrategyDispatch(t *testing.T) {
 
 			if tt.wantErr {
 				if err == nil {
-					t.Fatalf("expected an error for strategy %q, got nil (result=%+v)", tt.strategy, result)
+					t.Fatalf(
+						"expected an error for strategy %q, got nil (result=%+v)",
+						tt.strategy,
+						result,
+					)
 				}
 				return
 			}
@@ -108,7 +112,11 @@ func TestK8SStrategy_Execute_StrategyDispatch(t *testing.T) {
 			}
 
 			if got := sink.contains(blueGreenLog); got != tt.wantBlueGreenLog {
-				t.Errorf("blueGreen log present = %v, want %v — strategy switch did not dispatch as expected", got, tt.wantBlueGreenLog)
+				t.Errorf(
+					"blueGreen log present = %v, want %v — strategy switch did not dispatch as expected",
+					got,
+					tt.wantBlueGreenLog,
+				)
 			}
 		})
 	}
