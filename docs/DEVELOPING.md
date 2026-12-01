@@ -17,8 +17,9 @@ on it. The controller runs that logic.
 | [environments-api](https://github.com/blanketops/environments-api) | CRD Go types and generated CRD manifests | Imported here. Every Kind is an envelope: `Spec.Contract runtime.RawExtension` plus `Status.Conditions`. |
 | environments | Resolution, per-Kind domain logic, providers, the `core/` engine framework, the cache | This module. A library: no `cmd/`, no manager. |
 | [environments-controller](https://github.com/blanketops/environments-controller) | The running manager: reconcilers, `core/domain.Domain` implementations, mediators | Imports this module and calls into it. |
-| [environments-install](https://github.com/blanketops/environments-install) | Installable manifests: CRDs, RBAC, samples | Carries copies of the CRDs generated in environments-api. Not a Go dependency. |
-| [environments-cli](https://github.com/blanketops/environments-cli) | The `bops` command-line client | Not a Go dependency. Shipped alongside in releases. |
+| [environments-server](https://github.com/blanketops/environments-server) | An HTTP API over the cluster's CRs: list, get, create, health | Not a dependency of this module. Pre-0.0.1. Ships signed binaries and a container image. |
+| [environments-install](https://github.com/blanketops/environments-install) | Installable manifests: CRDs, RBAC, samples; releases a signed `install.yaml` | Carries copies of the CRDs generated in environments-api. Not a Go dependency. |
+| [environments-cli](https://github.com/blanketops/environments-cli) | The `bops` command-line client and Kubernetes bootstrapper | Not a Go dependency. Shipped alongside in releases. |
 | [environments-tests](https://github.com/blanketops/environments-tests) | Conformance test suite for the API surface | Not a Go dependency. |
 | [environments-docs](https://github.com/blanketops/environments-docs) | The documentation website | Describes the Kinds and their state transitions. |
 | [environments-bots](https://github.com/blanketops/environments-bots) | GitHub Apps and CLI bots: releaser, developer, test-helper, cleaner, pr-reviewer | Runs the project's automation: release workflows, PR hygiene, test bookkeeping, PR review. Imports this module for Go types; ships its own binaries. |
@@ -35,8 +36,24 @@ A change that crosses repositories lands in that order, and each step is a
 tagged release that the next one picks up through `go.mod`. Dependabot opens
 the bump pull requests here for environments-api and environments-contract.
 
-Pinned versions are in [go.mod](../go.mod). Check them before assuming a
-contract field or a CRD Kind is available.
+### Latest releases
+
+A snapshot of the Go modules' newest tags on pkg.go.dev, as of 2026-12-01.
+It goes stale; the truth is each repository's tags and, for what this module
+builds against, [go.mod](../go.mod). Check go.mod before assuming a contract
+field or a CRD Kind is available.
+
+| Repository | Latest tag | Published |
+|---|---|---|
+| environments-contract | v0.7.2 | 2026-11-29 |
+| environments-api | v0.4.6 | 2026-11-29 |
+| environments | v0.9.6 | 2026-12-01 |
+| environments-controller | v0.6.9 | 2026-11-25 |
+| environments-bots | v0.1.1 | 2026-11-12 |
+
+environments-server has no tag yet. environments-install, environments-cli,
+environments-tests and environments-docs are not Go libraries and are not
+listed there; see their GitHub releases.
 
 ## Bots
 
@@ -50,7 +67,7 @@ repository workflows through composite actions.
 |-----|-------------|----------|
 | `releaser` | Drives every release through its Release issue: plans the next release when develop has unreleased changes, cuts the release branch and its pull request, and attaches the tag and GitHub release after a person finalizes | `plan`, `cut`, `prepare`, `verify`, `complete` |
 | `developer` | PR and `develop` hygiene: syncs `develop` with `main`, opens a pull request and tracking issue on a branch's first push, closes that issue when the pull request merges, commits gofmt/go mod tidy fixes | `sync`, `open`, `resolve`, `tidy` |
-| `test-helper` | Keeps one GitHub issue per test file under `tests/` and posts every test run's results to it | `sync`, `report` |
+| `test-helper` | Keeps one GitHub issue per test file and posts every test run's results to it. CI runs it best-effort: a failure never fails the build | `sync`, `report` |
 | `cleaner` | Keeps a repository's Actions footprint small: prunes old workflow runs | `runs` |
 | `pr-reviewer` | Reviews pull requests against the repository's pull request template and issue templates, posts review comments and labels | `review` |
 
@@ -67,6 +84,10 @@ a bot token for the calling repository, downloads the bot binary of that same
 environments-bots release, verifies its Sigstore bundle against
 `release.yml@refs/tags/vX.Y.Z` of this repository with cosign (a binary that
 does not verify is never run), and runs one command.
+
+Pin the action to a release tag, and bump it deliberately: the releaser step
+at the end of each repository's `release.yml` and the other bot steps should
+use the same environments-bots version.
 
 ## Path of a reconcile
 
@@ -167,20 +188,51 @@ best-effort and must not fail a reconcile.
 **Labels.** Objects created on behalf of a CR carry the
 `environments.blanketops.dev/*` labels.
 
+**Requeue with a delay.** `ctrl.Result{Requeue: true}` is deprecated in
+controller-runtime. Return `RequeueAfter` with an explicit delay, or return
+an empty result when the write you just made already triggers another
+reconcile (adding a finalizer, for example).
+
 ## Running and testing
 
 ```bash
 go build ./... && go vet ./...
-gofmt -l .
-golangci-lint run
+golangci-lint fmt
+golangci-lint run ./...
 go test ./...
 ```
+
+The linter must be the version CI pins, built with the Go release that
+`go.mod` declares. A binary built with an older Go cannot read newer export
+data and fails with `could not import sync` and `export data version`
+errors on the standard library; this is a toolchain mismatch, not a code
+problem. Check with `golangci-lint version` against the version in
+`.github/workflows/ci.yml`, and reinstall with
+`go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@<version>`
+when they differ.
+
+The lint gate is deliberately lean: correctness and security linters only
+(govet, staticcheck, errcheck, ineffassign, unused, gosec, bodyclose,
+copyloopvar, errorlint, misspell), with gofmt and goimports as formatters.
+Style linters (revive, wrapcheck, mnd, gocritic, gocognit, gocyclo, unparam,
+prealloc, modernize) are added back one at a time, never as a batch. The
+config uses golangci-lint v2 keys (`linters.settings`, `linters.exclusions`,
+`formatters.settings`); v1 keys such as `linters-settings` and
+`issues.exclude-rules` are ignored silently by v2, so thresholds and
+exclusions written that way never apply.
+
+Suppress a finding with `//nolint:<linter> // reason` only with a reason and
+a tracking issue. A bare `nolint` fails `nolintlint`.
 
 Tests sit next to the code as `_test.go` files and use controller-runtime's
 fake client. Register every type that has a status subresource with
 `WithStatusSubresource`, or status updates fail with a misleading "not
 found". The fake client runs no controllers, so readiness fields such as
 `status.readyReplicas` are never populated.
+
+`go test -race` needs cgo and a C compiler. On a runner with
+`CGO_ENABLED=0` or no `gcc` it fails with `-race requires cgo`. CI enables
+cgo when `gcc` is present and otherwise runs without the race detector.
 
 New or changed code in `resolution/*` and `core/*` ships with tests that
 cover every statement of it.
@@ -254,14 +306,58 @@ the exact commands.
 5. **environments-install.** Add the generated CRD, its RBAC roles and a
    sample manifest.
 
-6. **environments-docs.** Add the concept page and the API reference.
+6. **environments-server.** If the Kind should be listable over HTTP, add
+   it to the server's kind handling and check that create, get and list
+   behave for it.
+
+7. **environments-docs.** Add the concept page and the API reference.
 
 A Kind whose code exists here but is not wired into
 `resolution/contract_resolution.go` and not registered in the controller
-is not reconciled. Route and Domain are in that state today.
+is not reconciled. Route and Domain were in that state at the last review;
+check `resolution/contract_resolution.go` and the controller's
+`internal/bootstrap/register.go` for the current state before relying on
+either.
 
 A change to what a contract means, as opposed to adding to it, may need an
 amendment to ESP-0001. Open an issue first.
+
+## Releasing
+
+Every repository releases the same way. A person finalizes the release
+through its Release issue; `finalize-release.yml` generates and commits
+`CHANGELOG.md`, tags `vX.Y.Z` on `main` and syncs `develop`. The tag push
+fires `release.yml`, which builds from the tagged commit, signs and attests
+the artifacts, publishes the GitHub Release and reports back to the Release
+issue through the releaser bot.
+
+`release.yml` only reads `CHANGELOG.md`. Generating it there raced with the
+`develop` sync and left `develop` missing the commit.
+
+What a release signs depends on what the repository ships. Signing is
+keyless: Sigstore through the workflow's GitHub OIDC identity, with no
+long-lived keys to rotate.
+
+| Repository | Signed and attested |
+|---|---|
+| environments-install | `install.yaml` and `checksums.txt`: SLSA build provenance, Sigstore bundle attached to the release as `install-<tag>.sigstore.json` |
+| environments-server | Binaries and `checksums.txt` (SLSA provenance, Sigstore bundle attached), and the container image (cosign signature plus SLSA provenance in GHCR) |
+| environments-bots | Bot binaries, each with a Sigstore bundle that the composite actions verify before running anything |
+| this module | The docs bundle, attested on demand by `slsa-provenance.yml` |
+
+Verify any of them with the GitHub CLI:
+
+```bash
+gh attestation verify <file> -R blanketops/<repository>
+gh attestation verify oci://ghcr.io/blanketops/<image>:<tag> -R blanketops/<repository>
+```
+
+Before tagging, run the repository's local pipeline. Where a magefile
+exists, `mage ci` runs the same checks as CI and `mage prerelease` also
+cross-builds and previews the release notes without signing or publishing.
+Put every breaking change into a major release before the tag: after `v1.0.0`
+a Go module's breaking change needs a `/v2` module path and an import change
+in every dependent repository.
 
 ## Workflow comment standard
 
@@ -285,3 +381,29 @@ Files that merge several former workflows (`ci.yml`, `security.yml`)
 additionally use `─────────────` separators with per-job scope notes
 (`# Job N: Name (from original.yml)`). Jobs that keep their original
 trigger scope use an `if:` gate rather than broadening the top-level trigger.
+
+Beyond the header, every workflow follows the same conventions:
+
+- **Self-hosted runners.** Jobs run on `runs-on: self-hosted`. The one
+  exception is anything that needs a GitHub-hosted runner, such as the
+  `slsa-github-generator` reusable workflows; avoid those, and use
+  `actions/attest-build-provenance` instead.
+- **Go from `go.mod`.** Jobs do not use `actions/setup-go`. An
+  "Ensure Go installed" step reads the version from `go.mod` and installs it
+  once per runner to `/usr/local/go`, so bumping `go.mod` is the only step
+  needed to move CI to a new Go release.
+- **Pinned tools.** Tools such as golangci-lint and git-cliff are pinned to
+  an exact version and installed only when the runner does not already have
+  it. For golangci-lint use `version: <pin>` with `install-mode: binary`;
+  `install-mode: none` runs whatever binary happens to be on the runner.
+- **Timeouts.** Every job and every long step sets `timeout-minutes`.
+- **A Summary step.** Each job ends with a `Summary` step, `if: always()`,
+  that writes a short report to `$GITHUB_STEP_SUMMARY`: status, Go version,
+  commit and the numbers that matter for that job (test counts, lint tool
+  version, binary size and checksum, what was signed).
+- **Least privilege.** Set `permissions` at the top and add only what a job
+  needs. Signing needs `id-token: write` and `attestations: write`; pushing
+  to GHCR needs `packages: write`.
+- **Check step ids.** A step that reads `steps.<id>.outputs.*` for an id that
+  does not exist resolves to an empty string without an error. When a token
+  or version arrives empty, check the id first.

@@ -1,10 +1,15 @@
 # Architecture 01: Type System & Contract Boundary
 
-> Phase 1 of the BlanketOps Enviornments architecture series. Everything below is verified
-> against source as of 2026-11-02 (`environments-api v0.3.2`,
-> `environments-contract v0.5.6`, pinned in `environments/go.mod`), not
+> Phase 1 of the BlanketOps Environments architecture series.
+> Verified against source as of 2026-11-02 (`environments-api v0.4.4`,
+> `environments-contract v0.7.0`, pinned in `environments/go.mod`), not
 > inferred from READMEs. Where a README disagrees with the code, the code
 > wins and the discrepancy is called out explicitly.
+>
+> **Revised 2026-12-01** against the `environments v0.9.6` release notes,
+> which list `environments-contract v0.6.9` as the pinned contract. Items
+> marked **[confirm]** were not re-checked against source in this revision;
+> check them against `go.mod` and the code before relying on them.
 
 ## Summary
 
@@ -14,7 +19,9 @@ of truth for what a resource *means* — a Route, a Build, a Domain — is a
 versioned protobuf contract. Everything else in the stack exists to carry
 that contract somewhere and eventually act on it.
 
-Four layers, four repos:
+Four layers carry the contract, in four repos. Other repositories in the
+family (install, cli, server, tests, docs, bots) sit around these layers and
+are described in `DEVELOPING.md`; they are out of scope here.
 
 ```mermaid
 flowchart TB
@@ -22,7 +29,7 @@ flowchart TB
     A["environments-api\nCRD Go types\nSpec.Contract = runtime.RawExtension\nopaque envelope to Kubernetes"]
     E["environments\nresolution/* (contract-typed domain logic)\npkg/apis/*/api/* (k8s/Knative infra adapters)"]
     K["Kubernetes cluster\nCRD instances stored, never parsed"]
-    R["environments-controller\nthin reconcilers\nno business logic"]
+    R["environments-controller\nreconcilers + Domain implementations\nno resolution or provider logic"]
 
     C -->|"defines the schema\ngo_package import"| A
     A -->|"CR watched, Contract\nbytes deserialized"| E
@@ -60,7 +67,9 @@ Versioning is append-only once a version stabilizes (`v1alpha1` →
 breaking changes allowed, `v1beta1` → feature-complete, `v1` → stable,
 additive-only). `route.proto` already has `v1`, `v1beta1`, and `v1alpha1`
 variants side by side — the contract evolves independently of what
-Kubernetes or the engine currently support.
+Kubernetes or the engine currently support. **[confirm]** the set of
+version directories and groups still matches the list above at contract
+v0.6.9.
 
 ## Layer 2 — `environments-api`: opaque Kubernetes envelope
 
@@ -88,6 +97,11 @@ BlanketOps semantics.
 This is the whole point of the envelope: **the API server stores bytes it
 never parses.** Schema validation, defaulting, and meaning all live in the
 contract and in the engine, not in the CRD's OpenAPI schema.
+
+A live Environment shows the envelope from the outside: `spec.contract` is
+a free-form object that `kubectl` round-trips untouched, and the only
+structured part of `status` is `conditions` (one `<Kind>.<name>.Ready`
+condition per child), plus a `contract` block carrying the phase.
 
 ## Layer 3 — `environments`: resolution, then providers
 
@@ -149,6 +163,12 @@ objects, so it necessarily speaks native types: `k8s.io/apimachinery`,
 modeling its domain on Kubernetes — it's the last-mile adapter that has no
 choice but to speak the target platform's API.
 
+Not every provider talks to the API server. As of v0.9.6, the Deployment
+kind's manifest git operations run in-process through a Go git library
+instead of shelling out to `git`, so the Deployment provider has no
+dependency on a `git` binary at runtime and works in a distroless image.
+**[confirm]** which helpers in `pkg/utils` still launch subprocesses.
+
 **Rule of thumb going forward:** if a file imports `k8s.io/*` because it's
 building/reading a real cluster object (Knative, Ingress, cert-manager), that's
 an infra adapter and expected. If a file imports it just for `metav1.Time`
@@ -158,9 +178,17 @@ in the sense that matters for docs — the domain model itself is contract-first
 
 ## Layer 4 — `environments-controller`: orchestration only
 
-Thin reconcilers. Watches CRDs (the opaque envelopes), calls the engine's
-mediators, writes status back. No business logic — confirmed by its own
-README and consistent with the engine boundary above.
+Reconcilers watch CRDs (the opaque envelopes), build a `Command`, and call
+`engine.Execute`. The engine dispatches to a `core/domain.Domain`
+implementation, and the Domain implementations live in the controller. They
+call this module's resolution adapters and services, then status is written
+back.
+
+"Orchestration only" therefore means the controller holds no resolution or
+provider logic: it decides *when* and *in what order* to act, and this
+module decides *what* the contract means and *how* it becomes cluster
+objects. The `core/` package defines the framework (`Command`, `Domain`,
+`Registry`, `Engine`) and implements none of the Domains.
 
 ## Verified discrepancy: Route/Domain wiring status
 
@@ -170,9 +198,10 @@ README used to claim v0.6.0 "ships the first-class networking domain —
 Route and Domain — completing the delivery chain." These contradicted each
 other, and the code confirms which one is right.
 
-In `resolution/contract_resolution.go`, the top-level `Adapter` — the one
-actually wired into the engine's entry point — has `route` and `domain`
-commented out, along with the `networksv1alpha1` CRD import:
+As of the 2026-11-02 check, in `resolution/contract_resolution.go`, the
+top-level `Adapter` — the one actually wired into the engine's entry point —
+has `route` and `domain` commented out, along with the `networksv1alpha1`
+CRD import:
 
 ```go
 type Adapter struct {
@@ -193,9 +222,25 @@ Route/Domain resolution and provider code exists elsewhere in the tree
 README is accurate. The `environments` README's v0.6.0 claim was not**,
 and its Networking Layer section has been removed.
 
+**Status at v0.9.6 [confirm].** The v0.9.6 release notes do not mention
+wiring Route or Domain, and the status of an Environment reconciled on a
+v0.9.6-era cluster lists conditions only for Build, GitRepository,
+Deployment, Package and ServiceUnit — none for Route or Domain. That is
+consistent with them still being unwired, but it is an observation, not a
+check of `resolution/contract_resolution.go`. Re-run the check below before
+changing this section.
+
+```bash
+sed -n '/type Adapter struct/,/^}/p' resolution/contract_resolution.go
+```
+
+Because the packages are built but unwired, whether they ship exported in
+`pkg/` at v1.0.0 is a decision about the stability promise, not just about
+wiring: exported types are covered by it even if nothing runs them.
+
 ## Currently reconciled domains
 
-Per the live `Adapter` wiring above:
+Per the live `Adapter` wiring above **[confirm]**:
 
 ```mermaid
 flowchart TB
