@@ -1,0 +1,39 @@
+# Two workloads: an API from a prebuilt image, and a worker built by the Build.
+apiVersion: environments.blanketops.dev/v1alpha1
+kind: ServiceUnit
+metadata:
+  name: your-app-api
+  namespace: blanketops-environments
+  labels:
+    app.kubernetes.io/part-of: blanketops
+    environments.blanketops.dev/name: environment-sample
+    environments.blanketops.dev/type: dev
+    environments.blanketops.dev/app: api
+spec:
+  contract:
+    type: static
+    image: ghcr.io/your-org/your-app:main
+    containerPort: 8080
+    size: 2
+    appType: web
+    stackType: nodejs
+---
+apiVersion: environments.blanketops.dev/v1alpha1
+kind: ServiceUnit
+metadata:
+  name: your-app-worker
+  namespace: blanketops-environments
+  labels:
+    app.kubernetes.io/part-of: blanketops
+    environments.blanketops.dev/name: environment-sample
+    environments.blanketops.dev/type: dev
+    environments.blanketops.dev/app: worker
+spec:
+  contract:
+    type: build
+    buildRef:
+      name: your-app
+    containerPort: 9000
+    size: 1
+    appType: worker
+    stackType: python

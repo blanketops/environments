@@ -1,0 +1,24 @@
+# The Environment is the root of the delivery chain. On its own it is inert:
+# it stays Pending until every child resource you declare exists, then
+# becomes Ready. It reports missing secrets in its status.
+apiVersion: environments.blanketops.dev/v1alpha1
+kind: Environment
+metadata:
+  name: environment-sample
+  namespace: blanketops-environments
+  labels:
+    app.kubernetes.io/part-of: blanketops
+    environments.blanketops.dev/name: environment-sample
+    environments.blanketops.dev/type: dev
+spec:
+  contract:
+    applicationName: hello-app
+    branch: main
+    gitOwner: your-org
+    environmentType: development
+    version: v0.1.0
+    description: "Quickstart environment (local, no real credentials)"
+    secretStore:
+      # TODO(verify): confirm the accepted provider value for the fake store.
+      provider: fake
+      storeName: blanketops-environments-fake

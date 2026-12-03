@@ -1,0 +1,23 @@
+# LOCAL TESTING ONLY. Dummy values; see ../quickstart/secretstore-fake.yaml
+# (identical content). Never commit real credentials in this file.
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: blanketops-environments-fake
+spec:
+  provider:
+    fake:
+      data:
+      - key: /blanketops/git/ssh-privatekey
+        value: '{"value": "-----BEGIN OPENSSH PRIVATE KEY-----\nREPLACE_ME\n-----END OPENSSH PRIVATE KEY-----\n"}'
+      - key: /blanketops/git/ssh-publickey
+        value: '{"value": "ssh-ed25519 AAAAREPLACEME dummy@example.com"}'
+      - key: /blanketops/git/known-hosts
+        value: '{"value": "github.com ssh-ed25519 REPLACE_ME"}'
+      - key: /blanketops/registry/config
+        # base64 of "dummy:dummy"
+        value: '{"value": "{\"auths\":{\"ghcr.io\":{\"auth\":\"ZHVtbXk6ZHVtbXk=\"}}}"}'
+      - key: /blanketops/environments/crossplane/github/token
+        value: 'fake-github-token-for-local-testing-only'
+      - key: /blanketops/environments/github/webhook/secret
+        value: 'fake-webhook-secret-for-local-testing-only'

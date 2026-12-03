@@ -1,0 +1,24 @@
+# HashiCorp Vault store (KV v2, Kubernetes auth).
+# Expected keys live under secret/blanketops/environments/...
+# (git ssh, registry config, github tokens).
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: blanketops-environments-vault
+  labels:
+    app.kubernetes.io/part-of: blanketops
+    environments.blanketops.dev/name: environment-sample
+    environments.blanketops.dev/type: dev
+spec:
+  provider:
+    vault:
+      # In-cluster Vault service. Use https in production.
+      server: http://vault.vault.svc:8200
+      path: secret
+      version: v2
+      auth:
+        # The controller's ServiceAccount is bound to this role, which
+        # grants read on the blanketops/environments/* paths.
+        kubernetes:
+          mountPath: kubernetes
+          role: blanketops-environments

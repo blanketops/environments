@@ -1,135 +1,262 @@
 <p align="center">
-  <img src="docs/assets/logo.png" alt="BlanketOps — Deterministic Software Delivery" width="220">
+  <img src="docs/assets/logo.png" alt="BlanketOps — Deterministic Software Delivery" width="200">
 </p>
 
-# BlanketOps Environments
+<h1 align="center">BlanketOps Environments</h1>
 
-**A Deterministic Software Delivery Engine for Kubernetes.**
+<p align="center">
+  <b>Declare the environment. Let it own itself.</b><br>
+  A deterministic software delivery engine for Kubernetes.
+</p>
 
-BlanketOps Environments is the core resolution engine behind the BlanketOps platform. It provides deterministic domain logic for Kubernetes-native software delivery — transforming structured Custom Resources into stable, governed execution plans.
+<p align="center">
+  <a href="https://github.com/blanketops/environments/releases"><img alt="Release" src="https://img.shields.io/badge/release-v1.0.0-blue"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache%202.0-green"></a>
+  <a href="https://blanketops-environments.netlify.app"><img alt="Docs" src="https://img.shields.io/badge/docs-blanketops--environments-informational"></a>
+  <a href=".github/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/CNCF-Code%20of%20Conduct-lightgrey"></a>
+</p>
 
----
-
-## Why BlanketOps Environments
-
-Modern Kubernetes delivery is fragile by default.
-
-Teams stitch together pipelines from disconnected tools — CI systems that don't know about deployments, ingress configs that don't know about certs, workload runners that don't know about environments. The result is implicit state, hidden coupling, and entropy that compounds with every release.
-
-**BlanketOps Environments was built to eliminate that.**
-
-Instead of pipelines, it defines delivery as a set of composable, typed domain primitives — each owning a single concern, each reconciling toward a declared intent. Every CR in the system is a first-class citizen with a well-defined lifecycle, explicit ownership boundaries, and observable state transitions.
-
-The result is a delivery model that is:
-
-- **Deterministic** — the same intent always produces the same outcome.
-- **Observable** — every phase transition is a typed condition, not a log line.
-- **Governed** — domain boundaries are enforced structurally, not by convention.
-- **Composable** — primitives chain together without tight coupling.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#install-the-cli">Install the CLI</a> ·
+  <a href="#see-it-reconverge">See it reconverge</a> ·
+  <a href="https://blanketops-environments.netlify.app">Docs</a> ·
+  <a href="#community">Community</a>
+</p>
 
 ---
 
-## About BlanketOps Environments
+## What it is
 
-BlanketOps Environments is a Kubernetes-native delivery framework designed to move code from IDE to production — with reduced entropy and governed reconciliation.
+BlanketOps Environments turns structured Kubernetes Custom Resources into stable, governed delivery. You declare what an environment is made of. It builds it, deploys it, routes to it, secures it, and keeps it that way.
 
-Instead of ad-hoc pipelines and implicit state, BlanketOps Environments models delivery as structured, deterministic domain primitives:
+There is no pipeline to babysit and no central orchestrator to fail. Every resource owns one concern and reconciles toward your declared intent, on its own.
 
-| Primitive | Responsibility | Reference |
-|-----------|---------------|-----------|
-| Environment | Root of the delivery chain; ClusterSecretStore authority | [docs](https://blanketops-environments.netlify.app/docs/concepts/environment/) |
-| Build | Image build lifecycle; BuildRun orchestration | [docs](https://blanketops-environments.netlify.app/docs/concepts/build/) |
-| Deployment | Workload rollout; ServiceUnit lifecycle | [docs](https://blanketops-environments.netlify.app/docs/concepts/deployment/) |
-| Package | Artifact promotion and supply chain attestation | [docs](https://blanketops-environments.netlify.app/docs/concepts/package/) |
-| GitRepository | Source binding; commit SHA resolution | [docs](https://blanketops-environments.netlify.app/docs/concepts/gitrepository/) |
-| GitHubEvent | Webhook-driven trigger pipeline | [docs](https://blanketops-environments.netlify.app/docs/concepts/githubevent/) |
-| ServiceUnit | Single workload declaration (image, port, size) | [docs](https://blanketops-environments.netlify.app/docs/concepts/serviceunit/) |
-| Route | Workload-to-host binding; runtime materialisation | [docs](https://blanketops-environments.netlify.app/docs/concepts/route/) |
-| Domain | TLS chain ownership; cert-manager + Knative bridge | [docs](https://blanketops-environments.netlify.app/docs/concepts/domain/) |
+> **There is no center.** Each primitive is self-sufficient. They compose through narrow, explicit boundaries, never through shared internals.
+
+## Why it exists
+
+Kubernetes delivery is fragile by default. CI doesn't know about deployments, ingress doesn't know about certs, and runners don't know about environments. The result is implicit state, hidden coupling, and entropy that compounds with every release.
+
+BlanketOps replaces that with typed domain primitives:
+
+| | |
+|---|---|
+| **Deterministic** | The same intent always produces the same outcome. |
+| **Observable** | Every phase is a typed condition, not a log line. |
+| **Governed** | Domain boundaries are enforced structurally, not by convention. |
+| **Composable** | Primitives chain together without tight coupling. |
+| **Self-healing** | Break it and it reconverges to what you declared. The cluster is the truth. |
 
 ---
 
-## Core Flow Principle
+## Quick start
 
-All inputs — whether from SDKs, YAML, or event systems — are normalized into a single source of truth:
+Go from an empty cluster to a running environment in a few minutes.
 
-> **Custom Resources (CRDs)**
+**You'll need:** `kubectl`, a Kubernetes cluster (a local [kind](https://kind.sigs.k8s.io) cluster is fine), and a GitHub account if you want to try the source and build flow.
 
-From there:
+### 1. Install the CLI
+
+See [Install the CLI](#install-the-cli) below.
+
+### 2. Bootstrap the cluster
+
+```bash
+bops install
+```
+
+This installs what Environments delegates to: Crossplane, External Secrets, Knative and Kourier, and Shipwright, plus the Environments controller. Re-running it is safe.
+
+### 3. Declare an environment
+
+```bash
+kubectl apply -f examples/quickstart/
+```
+
+<!-- TODO: confirm the examples/quickstart path and manifests ship in this repo, or link to the environments-install repo. -->
+
+### 4. Watch it converge
+
+```bash
+kubectl get environments -w
+```
+
+An Environment is the root of the delivery chain, and it's inert on its own. It stays **Pending** until every child resource you declared exists, then moves to **Ready**. If required secrets are missing, it tells you so in its status instead of failing silently.
+
+That's the model. You declare it, and it converges.
+
+---
+
+## Install the CLI
+
+`bops` is the BlanketOps CLI. It installs and manages Environments on a cluster. It's a single Go binary.
+
+<!-- TODO: replace the placeholders below with the real release asset names and checksum steps. -->
+
+**Linux and macOS**
+
+```bash
+# Download the latest release for your platform
+curl -fsSL -o bops \
+  https://github.com/blanketops/environments-cli/releases/latest/download/bops_<os>_<arch>
+
+chmod +x bops
+sudo mv bops /usr/local/bin/
+```
+
+**Windows**
+
+Download `bops_windows_amd64.exe` from the [releases page](https://github.com/blanketops/environments-cli/releases), rename it to `bops.exe`, and add it to your `PATH`.
+
+**Verify**
+
+```bash
+bops version
+```
+
+**From source**
+
+```bash
+git clone https://github.com/blanketops/environments-cli
+cd environments-cli
+mage build
+```
+
+| Command | What it does |
+|---------|--------------|
+| `bops install` | Bootstrap a cluster with Environments and its dependencies |
+| `bops version` | Print the CLI version |
+| `bops --help` | List all commands |
+
+<!-- TODO: add uninstall and any other subcommands you want documented at 1.0. -->
+
+---
+
+## See it reconverge
+
+Determinism is a property you can demonstrate, so try this.
+
+```bash
+# 1. Get an environment to Ready
+kubectl get environments
+
+# 2. Break it: delete a child resource
+kubectl delete <child-kind> <child-name>
+
+# 3. Watch it notice and put itself back
+kubectl get environments -w
+```
+
+The Environment drops back to Pending, the missing child is recreated from your declared intent, and the Environment returns to Ready. You do nothing in between.
+
+<!-- TODO: swap in a short terminal recording (docs/assets/reconverge.gif) here. This section is the one to make into a GIF. -->
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[SDK / YAML / Events] --> B[(Custom Resources)]
+    B --> C[Controller<br/>observes changes]
+    C --> D[Resolver<br/>normalizes and validates intent]
+    D --> E[Engine<br/>executes deterministically]
+    E --> F[Status<br/>reconciled back into the resource]
+    F --> B
+```
+
+Every input, whether from SDKs, YAML, or event systems, is normalized into Custom Resources. From there:
 
 1. Controllers observe state changes.
 2. The resolver (this repository) normalizes and validates intent.
 3. The engine executes deterministically.
-4. Status is reconciled back into the resource.
+4. Status is written back into the resource.
 
-This ensures:
+The result is consistent behaviour across every client and no hidden side effects.
 
-- Consistent behaviour across all clients.
-- Deterministic execution.
-- Observable state transitions.
-- No hidden side effects.
+### The primitives
+
+| Primitive | Responsibility | Docs |
+|-----------|----------------|------|
+| **Environment** | Root of the delivery chain; identity and composition boundary; ClusterSecretStore authority | [docs](https://blanketops-environments.netlify.app/docs/concepts/environment/) |
+| **GitRepository** | Source binding; commit SHA resolution | [docs](https://blanketops-environments.netlify.app/docs/concepts/gitrepository/) |
+| **GitHubEvent** | Webhook-driven trigger pipeline | [docs](https://blanketops-environments.netlify.app/docs/concepts/githubevent/) |
+| **Build** | Image build lifecycle; BuildRun orchestration | [docs](https://blanketops-environments.netlify.app/docs/concepts/build/) |
+| **ServiceUnit** | Single workload declaration (image, port, size) | [docs](https://blanketops-environments.netlify.app/docs/concepts/serviceunit/) |
+| **Deployment** | Workload rollout; ServiceUnit lifecycle | [docs](https://blanketops-environments.netlify.app/docs/concepts/deployment/) |
+| **Package** | Point-in-time snapshot of the environment, written to your state repo | [docs](https://blanketops-environments.netlify.app/docs/concepts/package/) |
+| **Route** | Workload-to-host binding; runtime materialisation | [docs](https://blanketops-environments.netlify.app/docs/concepts/route/) |
+| **Domain** | TLS chain ownership; cert-manager and Knative bridge | [docs](https://blanketops-environments.netlify.app/docs/concepts/domain/) |
+
+BlanketOps doesn't reinvent the tools underneath. It delegates to **Crossplane** for infrastructure, **Shipwright** for builds, **Knative and Kourier** for serving, **Flux** for GitOps, and **Argo Events** for webhooks. Only the reconciliation layer is ours.
+
+---
+
+## Design principles
+
+- **Deterministic resolution.** The same spec always produces the same resolved struct.
+- **One concern per resource.** Every CR owns exactly one thing. Nothing bleeds.
+- **Typed state transitions.** Every phase is typed and every condition is owned.
+- **Domain apart from infrastructure.** Resolution is pure Go, and providers are Kubernetes.
+- **Convention over coordination.** `ksvc name == ServiceUnit name` removes cross-domain status reads.
+- **Cache as the fast path.** A field-level, generation-scoped cache removes redundant API server reads on the hot path.
+- **No hidden side effects.** Provider dispatch is idempotent, with `CreateOrUpdate` throughout.
+- **Declarative end to end.** Removing a resource removes what it created.
+
+---
+
+## Stability and roadmap
+
+BlanketOps Environments follows [Semantic Versioning](https://semver.org). **`v1.0.0` is a stable public contract** for the resources listed as stable below.
+
+| | |
+|---|---|
+| **Current version** | `v1.0.0` |
+| **API status** | Stable. Breaking changes now require a major version. |
+| **Intended use** | Integration with BlanketOps Environments controllers |
+
+<!-- TODO: confirm each row's real status at v1.0.0 before publishing. -->
+
+| Area | Status |
+|------|--------|
+| Environment, GitRepository, GitHubEvent, Build, ServiceUnit, Package | Stable in v1.0.0 |
+| Route and Domain | <!-- TODO: stable, or still deferred? --> |
+| Deployment | Planned for `v2.0.0` |
+
+See the [Roadmap](https://blanketops-environments.netlify.app/docs/Roadmap) for what has shipped and what's next.
 
 ---
 
 ## Documentation
 
-The full BlanketOps Environments documentation is available at:
-
-[blanketops-environments.netlify.app](https://blanketops-environments.netlify.app)
+Full documentation: **[blanketops-environments.netlify.app](https://blanketops-environments.netlify.app)**
 
 | Reference | Link |
 |-----------|------|
-| CRD Definitions (Build API) | [docs](https://blanketops-environments.netlify.app/docs/api/environments/build/) |
-| API Overview & State Transitions | [docs](https://blanketops-environments.netlify.app/docs/api/overview/) |
-| Delivery Lifecycle (State Machine Model) | [docs](https://blanketops-environments.netlify.app/docs/model/state-machine/) |
-
----
-
-## Design Principles
-
-BlanketOps Environments follows strict architectural boundaries:
-
-- **Deterministic resolution** — the same spec always produces the same resolved struct.
-- **Explicit domain modelling** — every CR owns exactly one concern. Nothing bleeds.
-- **Clear state transitions** — every phase is typed; every condition is owned.
-- **Separation of domain and infrastructure** — resolution is pure Go; providers are Kubernetes.
-- **Convention over coordination** — `ksvc name == ServiceUnit name` eliminates cross-domain status reads.
-- **Cache as fast path** — field-level generation-scoped cache eliminates redundant API server reads across the reconciliation hot path.
-- **No hidden side effects** — provider dispatch is idempotent; `CreateOrUpdate` everywhere.
-
-The goal is to reduce delivery entropy through structured reconciliation.
-
----
-
-## Stability
-
-| | |
-|---|---|
-| **Current Version** | `v1.0.0` |
-| **API Status** | Evolving — breaking changes possible before `v1.0.0` |
-| **Intended Use** | Integration with BlanketOps Environments controllers |
-| **Versioning** | Semantic Versioning — `v1.0.0` will signal a stable public contract |
+| CRD definitions (Build API) | [docs](https://blanketops-environments.netlify.app/docs/api/environments/build/) |
+| API overview and state transitions | [docs](https://blanketops-environments.netlify.app/docs/api/overview/) |
+| Delivery lifecycle (state machine model) | [docs](https://blanketops-environments.netlify.app/docs/model/state-machine/) |
 
 ---
 
 ## Community
 
-BlanketOps Environments is developed in the open, and contributions are welcome.
+BlanketOps Environments is developed in the open, and contributions are welcome. Good first steps: try the quick start, open an issue for anything that surprised you, or add your organization to [ADOPTERS.md](ADOPTERS.md).
 
 | | |
 |---|---|
-| [CONTRIBUTING.md](CONTRIBUTING.md) | How to report issues, set up a development environment and open pull requests |
-| [DEVELOPING.md](docs/DEVELOPING.md) | How the repositories relate, the patterns the code follows, and how to add or change a resource type |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Report issues, set up a dev environment, open pull requests |
+| [DEVELOPING.md](docs/DEVELOPING.md) | How the repositories relate, the patterns the code follows, how to add or change a resource type |
 | [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md) | The CNCF Code of Conduct, which applies in all project spaces |
 | [CODEBASES.md](CODEBASES.md) | The repositories that make up the project and what each is for |
 | [GOVERNANCE.md](GOVERNANCE.md) | How decisions are made and how the project relates to BlanketOps' commercial products |
 | [MAINTAINERS.md](MAINTAINERS.md) | Who maintains the project |
-| [Roadmap](https://blanketops-environments.netlify.app/docs/Roadmap) | What has shipped and what is planned |
-| [ADOPTERS.md](ADOPTERS.md) | Who uses it — add your organization |
+| [ADOPTERS.md](ADOPTERS.md) | Who uses it |
 | [SECURITY.md](SECURITY.md) | Supported versions and how to report a vulnerability privately |
 
 ---
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE) for details.
+Apache License 2.0. See [LICENSE](LICENSE).

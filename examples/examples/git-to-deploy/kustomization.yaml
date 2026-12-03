@@ -1,0 +1,18 @@
+# Full scenario: a GitHub push triggers a build, the result is deployed, and a
+# Package snapshot is written to your state repo.
+#
+# Prerequisite: apply ONE secret store from ../secretstores/ (aws or vault)
+# holding real credentials, and set secretStore in environment.yaml to match.
+#   kubectl apply -f examples/secretstores/vault.yaml
+#   kubectl apply -k examples/git-to-deploy/
+#
+# The controller creates the EventBus, EventSource and Sensor for the
+# GitHubEvent itself, so do not apply a bare event stack alongside this.
+resources:
+- environment.yaml
+- gitrepository.yaml
+- githubevent.yaml
+- build.yaml
+- serviceunit.yaml
+- deployment.yaml
+- package.yaml
