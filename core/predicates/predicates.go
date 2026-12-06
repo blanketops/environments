@@ -68,6 +68,16 @@ func MeaningfulChangePredicate() predicate.Funcs {
 				return true
 			}
 
+			// Object is already in deletion and has a finalizer — must
+			// reconcile to run finalizer-gated teardown. The controller
+			// checks for finalizer and routes to CmdDelete.
+			if !e.ObjectNew.GetDeletionTimestamp().IsZero() {
+				// Check if object has a finalizer that gates deletion
+				if len(e.ObjectNew.GetFinalizers()) > 0 {
+					return true
+				}
+			}
+
 			switch old := e.ObjectOld.(type) {
 			case *environmentsv1alpha1.Build:
 				newObj, ok := e.ObjectNew.(*environmentsv1alpha1.Build)
