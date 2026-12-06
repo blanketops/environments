@@ -48,7 +48,10 @@ BlanketOps replaces that with typed domain primitives:
 | **Composable** | Primitives chain together without tight coupling. |
 | **Self-healing** | Break it and it reconverges to what you declared. The cluster is the truth. |
 
----
+```bash
+# 1. Install the CLI (Linux amd64; other platforms: see the CLI repo)
+curl -LO https://github.com/blanketops/environments-cli/releases/latest/download/bops-env-static
+chmod +x bops-env-static && sudo mv bops-env-static /usr/local/bin/bops-env
 
 ## Quick start
 
@@ -86,7 +89,7 @@ An Environment is the root of the delivery chain, and it's inert on its own. It 
 
 That's the model. You declare it, and it converges.
 
----
+<!-- TODO: confirm examples/quickstart/ exists here, or link to config/samples in environments-install. -->
 
 ## Install the CLI
 
@@ -238,9 +241,9 @@ Full documentation: **[blanketops-environments.netlify.app](https://blanketops-e
 | API overview and state transitions | [docs](https://blanketops-environments.netlify.app/docs/api/overview/) |
 | Delivery lifecycle (state machine model) | [docs](https://blanketops-environments.netlify.app/docs/model/state-machine/) |
 
----
+<!-- TODO: confirm per-resource status at 1.0 (Deployment planned for v2.0.0; Route/Domain?). -->
 
-## Community
+---
 
 BlanketOps Environments is developed in the open, and contributions are welcome. Good first steps: try the quick start, open an issue for anything that surprised you, or add your organization to [ADOPTERS.md](ADOPTERS.md).
 
@@ -255,7 +258,7 @@ BlanketOps Environments is developed in the open, and contributions are welcome.
 | [ADOPTERS.md](ADOPTERS.md) | Who uses it |
 | [SECURITY.md](SECURITY.md) | Supported versions and how to report a vulnerability privately |
 
----
+[Contributing](CONTRIBUTING.md) · [Code of Conduct](.github/CODE_OF_CONDUCT.md) · [Governance](GOVERNANCE.md) · [Maintainers](MAINTAINERS.md) · [Codebases](CODEBASES.md) · [Adopters](ADOPTERS.md) · [Security](SECURITY.md)
 
 ## License
 
