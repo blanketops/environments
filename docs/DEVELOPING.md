@@ -242,6 +242,71 @@ directory inside the module, build the Kind's service as the controller
 would, run it against a fake client seeded with a CR, and print the objects
 the client ends up holding. Delete the directory afterwards.
 
+## Checks to run after a change
+
+Every change runs the four baseline checks, whatever it touches. They are the
+checks the pull request template asks for, and CI re-runs them, so a failure
+you skip locally fails the pull request instead.
+
+```bash
+go build ./... && go vet ./...
+gofmt -l .            # prints nothing when the tree is clean
+golangci-lint run
+go test ./...
+```
+
+On top of that baseline, add what the change calls for. Treat the rows that
+apply as required, not optional.
+
+| You changed | Also run | What a pass means |
+|---|---|---|
+| `resolution/*` or `core/*` | `go test -coverprofile=cover.out ./resolution/... ./core/...` then `go tool cover -func=cover.out` | Every statement you added or changed is covered. Only the `total:` line may be below `100.0%`; look at any other line that is |
+| A `Resolve<Kind>` function or its validation | `go test ./resolution/<kind>/resolve -list '^Fuzz'`, then `go test ./resolution/<kind>/resolve -run '^$' -fuzz '^FuzzResolve<Kind>$' -fuzztime 30s` | The resolver never panics and still returns an error for malformed contracts. Run one target at a time: `-fuzz` refuses a pattern that matches several. Targets exist for Build, Deployment, Domain, Environment, GitHubEvent, GitRepository, Package and Route; ServiceUnit has none yet, so add one with any change to its resolver |
+| `core/predicates` (a new Kind case, or a changed one) | `go test ./core/predicates/...` | The Kind reconciles on spec or annotation changes and stays quiet on status-only ones |
+| Anything concurrent: `cache`, `core/registry`, `core/engine` | `go test -race ./core/... ./cache/...` | No data race. Needs cgo and `gcc`; without them it fails with `-race requires cgo`, so run it on a machine that has both |
+| A provider in `pkg/apis/<kind>/api`, a service, or a mapper | `go test ./pkg/apis/<kind>/...`, then the throwaway end-to-end `main.go` described above | The conditions on the CR show the outcome you expect, not only a `nil` error. A repeated reconcile creates nothing twice |
+| `go.mod`, a dependency bump, or a new contract or API version | `go mod tidy && git diff --exit-code go.mod go.sum`, then `go build ./... && go test ./...`, then `govulncheck ./...` | `go.mod` and `go.sum` are already tidy, everything still builds and passes against the new version, and no reachable vulnerability is introduced |
+| A new Kind or a new contract field | The tests under "Changing an existing Kind" or "Adding a new Kind", plus the rows above for each package you touched | Accepted and rejected forms of every new field are covered |
+| Documentation only | Nothing beyond reading it back | CI skips the build, vet, lint, test and coverage jobs for a change that only touches documentation |
+| A workflow file | Review it against the [workflow comment standard](#workflow-comment-standard) | There is no local run; CI is the test, so check the header, timeouts, permissions and Summary step by eye |
+
+### After a change that the controller or the cluster will see
+
+This module is a library, so a green `go test ./...` here does not show that
+the running controller still works. Before you release a change to the engine,
+resolution, providers or the contract:
+
+1. **In environments-controller**, bump this module and run `mage test`. It
+   regenerates manifests and code, formats, vets, then runs `go test` over
+   `./internal/...` and `./cmd/...` against an envtest API server.
+2. **In environments-install**, when a CRD or RBAC role changed, run
+   `make build-installer` followed by `make validate`. `validate` renders the
+   manifests and applies them with a server-side dry run, so it needs a
+   cluster context.
+3. **In environments-tests**, run `make test` for the fixtures and the
+   conformance tests that need no cluster. The behavioural suites in
+   `tests/fake` and `tests/grpc` run in CI against an envtest API server with
+   the CRDs from environments-install; run them locally the same way when you
+   change a Kind's phases, conditions or status writes.
+
+If a fixture or fake has to change to make a check pass, treat that as a
+contract change and say so in the pull request, because the conformance suite
+exists to catch exactly that drift.
+
+### What CI runs
+
+| CI job | Runs | When |
+|---|---|---|
+| Build | `go build ./...` | Every code change |
+| Lint, Vet, Test | `go vet`, `golangci-lint` v2 at the version pinned in `.golangci.yml` and `ci.yml`, `go test`, all with `-mod=vendor` against a restored vendor snapshot | Every code change |
+| Test and Coverage | `go test -coverprofile=coverage.out -covermode=set ./...`, with a per-package coverage table in the job summary | Every code change |
+| Fuzz | One job per `FuzzResolve<Kind>` target, `-fuzztime` 60s by default | Weekly on Tuesday at 09:00 UTC, or on manual dispatch |
+| govulncheck | Reachable-vulnerability scan | Weekly on Monday at 08:00 UTC, in the security workflow |
+
+Your local `golangci-lint` must be the pinned version, built with the Go
+release `go.mod` declares; see the toolchain note above. A local pass with a
+different version is not a pass.
+
 ## Changing an existing Kind
 
 Adding or changing a field:
@@ -256,7 +321,9 @@ Adding or changing a field:
    providers if it affects what gets created.
 6. Add `Set*`/`Get*` helpers in `cache/<kind>/` and include it in
    `PublishResolved` if other Kinds need to read it.
-7. Add tests for the accepted and rejected forms of the field.
+7. Add tests for the accepted and rejected forms of the field, then run the
+   [checks for this change](#checks-to-run-after-a-change): the baseline,
+   coverage of `resolution/*`, and the fuzz target for the Kind.
 
 The CRD does not change: the envelope stores the contract without parsing
 it.
