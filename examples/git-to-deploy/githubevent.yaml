@@ -1,0 +1,19 @@
+# A push to main starts a BuildRun for the pushed commit.
+apiVersion: events.blanketops.dev/v1alpha1
+kind: GitHubEvent
+metadata:
+  name: push-main-001
+  namespace: argo-events
+  labels:
+    app.kubernetes.io/part-of: blanketops
+    environments.blanketops.dev/name: environment-sample
+    environments.blanketops.dev/type: dev
+spec:
+  contract:
+    repository: your-org/your-app
+    eventType: push
+    ref: refs/heads/main
+    webhook:
+      secretRef:
+        name: github-webhook-secret
+        key: secret

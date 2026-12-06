@@ -1,0 +1,23 @@
+apiVersion: environments.blanketops.dev/v1alpha1
+kind: Environment
+metadata:
+  name: environment-sample
+  namespace: blanketops-environments
+  labels:
+    app.kubernetes.io/part-of: blanketops
+    environments.blanketops.dev/name: environment-sample
+    environments.blanketops.dev/type: dev
+spec:
+  contract:
+    applicationName: your-app
+    branch: main
+    gitOwner: your-org
+    environmentType: development
+    version: v0.1.0
+    description: "Git-to-deploy example environment"
+    secretStore:
+      # Match the store you applied from ../secretstores/.
+      aws:
+        region: us-east-1
+      provider: aws
+      storeName: blanketops-environments-aws

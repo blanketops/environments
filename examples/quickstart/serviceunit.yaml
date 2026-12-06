@@ -1,0 +1,21 @@
+# A single workload from a prebuilt public image, so no build or registry
+# credentials are needed. The label below ties it to the Environment.
+apiVersion: environments.blanketops.dev/v1alpha1
+kind: ServiceUnit
+metadata:
+  name: hello-app-api
+  namespace: blanketops-environments
+  labels:
+    app.kubernetes.io/part-of: blanketops
+    environments.blanketops.dev/name: environment-sample
+    environments.blanketops.dev/type: dev
+    environments.blanketops.dev/app: api
+spec:
+  contract:
+    type: static
+    image: nginxinc/nginx-unprivileged:stable
+    containerPort: 8080
+    size: 1
+    appType: web
+    # TODO(verify): set stackType to a value valid for this image.
+    stackType: nodejs

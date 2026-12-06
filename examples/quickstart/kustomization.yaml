@@ -1,0 +1,6 @@
+# Quickstart: runs on a local kind cluster with no real credentials.
+#   kubectl apply -k examples/quickstart/
+resources:
+- secretstore-fake.yaml
+- environment.yaml
+- serviceunit.yaml

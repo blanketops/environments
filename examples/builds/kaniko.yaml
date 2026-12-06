@@ -1,0 +1,23 @@
+# Dockerfile build via Kaniko (Shipwright ClusterBuildStrategy).
+apiVersion: environments.blanketops.dev/v1alpha1
+kind: Build
+metadata:
+  name: your-app
+  namespace: blanketops-environments
+  labels:
+    app.kubernetes.io/part-of: blanketops
+    environments.blanketops.dev/name: environment-sample
+    environments.blanketops.dev/type: dev
+spec:
+  contract:
+    image: ghcr.io/your-org/your-app:main
+    strategy:
+      name: kaniko
+      kind: ClusterBuildStrategy
+    source:
+      url: git@github.com:your-org/your-app.git
+      revision: main
+      cloneSecret: git-ssh-credentials
+    serviceAccount:
+      name: build-bot
+      secret: registry-credentials

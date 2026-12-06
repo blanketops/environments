@@ -1,0 +1,28 @@
+# AWS Secrets Manager store. Create the credentials secret first:
+#   kubectl -n external-secrets create secret generic awssm-secret \
+#     --from-literal=access-key=<ACCESS_KEY_ID> \
+#     --from-literal=secret-access-key=<SECRET_ACCESS_KEY>
+# Prefer IRSA / workload identity in production over static keys.
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: blanketops-environments-aws
+  labels:
+    app.kubernetes.io/part-of: blanketops
+    environments.blanketops.dev/name: environment-sample
+    environments.blanketops.dev/type: dev
+spec:
+  provider:
+    aws:
+      service: SecretsManager
+      region: us-east-1
+      auth:
+        secretRef:
+          accessKeyIDSecretRef:
+            name: awssm-secret
+            namespace: external-secrets
+            key: access-key
+          secretAccessKeySecretRef:
+            name: awssm-secret
+            namespace: external-secrets
+            key: secret-access-key

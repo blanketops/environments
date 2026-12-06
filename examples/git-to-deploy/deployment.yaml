@@ -1,0 +1,26 @@
+# Rolls out the ServiceUnits, reconciling manifests from git via Flux.
+apiVersion: environments.blanketops.dev/v1alpha1
+kind: Deployment
+metadata:
+  name: your-app
+  namespace: blanketops-environments
+  labels:
+    app.kubernetes.io/part-of: blanketops
+    environments.blanketops.dev/name: environment-sample
+    environments.blanketops.dev/type: dev
+spec:
+  contract:
+    serviceUnits:
+    - your-app-api
+    runtime: kubernetes.io/container-runtime
+    strategy: Rolling
+    imageAutomation: false
+    reconciliationStrategy: kustomize
+    gitOwner: your-org
+    # Optional. Without a manifestsRepo, the ServiceUnit in the CR is the
+    # whole input and nothing is reconciled from git.
+    manifestsRepo:
+      url: ssh://git@github.com/your-org/your-app-manifests.git
+      cloneSecret: git-ssh-credentials
+      strategy: kustomization
+      path: ./overlays/dev

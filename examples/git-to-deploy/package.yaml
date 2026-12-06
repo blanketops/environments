@@ -1,0 +1,36 @@
+# Package is a point-in-time snapshot of the environment, written
+# cluster -> git into stateRepository. Git is the audit record; the cluster
+# is the truth.
+apiVersion: environments.blanketops.dev/v1alpha1
+kind: Package
+metadata:
+  name: your-app
+  namespace: blanketops-environments
+  labels:
+    environments.blanketops.dev/name: environment-sample
+    environments.blanketops.dev/type: dev
+spec:
+  contract:
+    name: your-app
+    version: v1.0.0
+    description: >
+      API deployment manifests and runtime configuration.
+    maintainers:
+    - name: Your Name
+      email: you@example.com
+
+    # Applied to the cluster: every YAML file under path, at ref.
+    repository:
+      url: git@github.com:your-org/your-app-packages.git
+      credentialsSecret: git-ssh-credentials-packages
+      ref: origin/main
+      path: manifests/dev
+
+    diffEnabled: true
+
+    stateRepository:
+      url: git@github.com:your-org/your-app-state.git
+      ref: main
+      cloneSecret: git-ssh-credentials-state
+      strategy: kustomization
+      path: ./clusters/dev
