@@ -52,6 +52,7 @@ BlanketOps replaces that with typed domain primitives:
 # 1. Install the CLI (Linux amd64; other platforms: see the CLI repo)
 curl -LO https://github.com/blanketops/environments-cli/releases/latest/download/bops-env-static
 chmod +x bops-env-static && sudo mv bops-env-static /usr/local/bin/bops-env
+```
 
 ## Quick start
 
