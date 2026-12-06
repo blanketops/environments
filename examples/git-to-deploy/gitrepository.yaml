@@ -1,0 +1,26 @@
+# Creates and manages the GitHub repository and its webhook through Crossplane.
+# Needs a real GitHub token in your secret store. Deleting this resource
+# deletes the repository on GitHub.
+apiVersion: sources.blanketops.dev/v1alpha1
+kind: GitRepository
+metadata:
+  name: your-app
+  namespace: blanketops-environments
+  labels:
+    sources.blanketops.dev/gitrepository: your-app
+    sources.blanketops.dev/provider: github-upjet
+    app.kubernetes.io/part-of: blanketops
+    environments.blanketops.dev/name: environment-sample
+    environments.blanketops.dev/type: dev
+spec:
+  contract:
+    provider: github
+    # Public URL GitHub can reach (an ingress host, or a tunnel while testing).
+    hookUrl: https://your-webhook-host.example.com/
+    repository:
+      owner: your-org
+      name: your-app
+    webhooks:
+    - events:
+      - push
+      - pull_request

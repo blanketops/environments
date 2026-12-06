@@ -13,12 +13,13 @@
   <a href="https://github.com/blanketops/environments/releases"><img alt="Release" src="https://img.shields.io/badge/release-v1.0.0-blue"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache%202.0-green"></a>
   <a href="https://blanketops-environments.netlify.app"><img alt="Docs" src="https://img.shields.io/badge/docs-blanketops--environments-informational"></a>
+  <a href=".github/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/CNCF-Code%20of%20Conduct-lightgrey"></a>
 </p>
 
 <p align="center">
-  <a href="#getting-started">Getting started</a> ·
+  <a href="#quick-start">Quick start</a> ·
   <a href="#install-the-cli">Install the CLI</a> ·
-  <a href="#how-the-install-fits-together">How the install fits together</a> ·
+  <a href="#see-it-reconverge">See it reconverge</a> ·
   <a href="https://blanketops-environments.netlify.app">Docs</a> ·
   <a href="#community">Community</a>
 </p>
@@ -27,11 +28,17 @@
 
 ## What it is
 
-BlanketOps Environments is the core resolution engine behind the BlanketOps platform. It turns structured Kubernetes Custom Resources into stable, governed delivery: it builds, deploys, routes, secures, and keeps your environment exactly as you declared it.
+BlanketOps Environments turns structured Kubernetes Custom Resources into stable, governed delivery. You declare what an environment is made of. It builds it, deploys it, routes to it, secures it, and keeps it that way.
 
-There is no pipeline to babysit and no central orchestrator to fail. Every resource owns one concern and reconciles toward your declared intent on its own.
+There is no pipeline to babysit and no central orchestrator to fail. Every resource owns one concern and reconciles toward your declared intent, on its own.
 
 > **There is no center.** Each primitive is self-sufficient. They compose through narrow, explicit boundaries, never through shared internals.
+
+## Why it exists
+
+Kubernetes delivery is fragile by default. CI doesn't know about deployments, ingress doesn't know about certs, and runners don't know about environments. The result is implicit state, hidden coupling, and entropy that compounds with every release.
+
+BlanketOps replaces that with typed domain primitives:
 
 | | |
 |---|---|
@@ -41,192 +48,112 @@ There is no pipeline to babysit and no central orchestrator to fail. Every resou
 | **Composable** | Primitives chain together without tight coupling. |
 | **Self-healing** | Break it and it reconverges to what you declared. The cluster is the truth. |
 
----
+```bash
+# 1. Install the CLI (Linux amd64; other platforms: see the CLI repo)
+curl -LO https://github.com/blanketops/environments-cli/releases/latest/download/bops-env-static
+chmod +x bops-env-static && sudo mv bops-env-static /usr/local/bin/bops-env
 
-## Getting started
+## Quick start
 
-Go from an empty cluster to a running Environment with the `bops-env` CLI.
+Go from an empty cluster to a running environment in a few minutes.
 
-**You'll need:** access to a Kubernetes cluster (a local one is fine) and a kubeconfig pointing at it. The CLI talks to the Kubernetes API directly, so `kubectl` is only needed to inspect results.
+**You'll need:** `kubectl`, a Kubernetes cluster (a local [kind](https://kind.sigs.k8s.io) cluster is fine), and a GitHub account if you want to try the source and build flow.
 
 ### 1. Install the CLI
 
-```bash
-# Linux amd64
-curl -LO https://github.com/blanketops/environments-cli/releases/latest/download/bops-env-static
-chmod +x bops-env-static
-sudo mv bops-env-static /usr/local/bin/bops-env
+See [Install the CLI](#install-the-cli) below.
 
-bops-env version
-```
-
-Other platforms and verification are covered in [Install the CLI](#install-the-cli).
-
-### 2. Install the platform stack
+### 2. Bootstrap the cluster
 
 ```bash
-bops-env dependencies install
+bops install
 ```
 
-BlanketOps Environments delegates to proven cloud-native tools instead of reinventing them. This one command installs them in dependency order:
+This installs what Environments delegates to: Crossplane, External Secrets, Knative and Kourier, and Shipwright, plus the Environments controller. Re-running it is safe.
 
-| Tool | Used for |
-|------|----------|
-| Crossplane + GitHub provider | Infrastructure and GitHub resources |
-| External Secrets | Secret stores (AWS, Azure, GCP, Vault) |
-| Tekton + Shipwright | Image builds, with Kaniko, Buildah and Buildpacks strategies |
-| Knative Serving + Kourier | Serving and routing |
-| Flux | GitOps reconciliation |
-| Argo Events | Webhook-driven triggers |
-| Carvel kapp | Packaging |
-
-### 3. Install the Environments operator
-
-```bash
-bops-env install
-```
-
-This applies the latest `install.yaml` published by [`environments-install`](https://github.com/blanketops/environments-install): the CRDs, RBAC and the controller. Prefer to apply it yourself? See [How the install fits together](#how-the-install-fits-together).
-
-### 4. Bootstrap your secrets
-
-Environments reads Git SSH keys, registry auth and GitHub tokens from an external secret store. Seed the one you use:
-
-```bash
-# preview first, no changes made
-bops-env secrets bootstrap aws us-east-1 --dry-run
-
-bops-env secrets bootstrap aws us-east-1
-```
-
-Providers: `aws`, `azure`, `gcp`, `vault`. Verify with `bops-env secrets verify <provider> ...`. Values come from environment variables or your `~/.ssh` keys; see the [CLI reference](#cli-reference).
-
-### 5. Declare an environment and watch it converge
+### 3. Declare an environment
 
 ```bash
 kubectl apply -f examples/quickstart/
+```
+
+<!-- TODO: confirm the examples/quickstart path and manifests ship in this repo, or link to the environments-install repo. -->
+
+### 4. Watch it converge
+
+```bash
 kubectl get environments -w
 ```
 
-<!-- TODO: confirm examples/quickstart/ ships in this repo, or link to config/samples in environments-install. -->
+An Environment is the root of the delivery chain, and it's inert on its own. It stays **Pending** until every child resource you declared exists, then moves to **Ready**. If required secrets are missing, it tells you so in its status instead of failing silently.
 
-An Environment is the root of the delivery chain and is inert on its own. It stays **Pending** until every child resource you declared exists, then becomes **Ready**. If required secrets are missing, its status says so instead of failing silently.
+That's the model. You declare it, and it converges.
 
-Break something and watch it heal:
-
-```bash
-kubectl delete <child-kind> <child-name>
-kubectl get environments -w   # Pending, then Ready again, with no action from you
-```
-
-<!-- TODO: replace with a short recording at docs/assets/reconverge.gif. -->
-
----
+<!-- TODO: confirm examples/quickstart/ exists here, or link to config/samples in environments-install. -->
 
 ## Install the CLI
 
-`bops-env` is a single self-contained binary. It embeds the manifests and bootstrap scripts it needs, so it works on minimal systems, in CI, and in air-gapped setups.
+`bops` is the BlanketOps CLI. It installs and manages Environments on a cluster. It's a single Go binary.
 
-**Linux**
+<!-- TODO: replace the placeholders below with the real release asset names and checksum steps. -->
+
+**Linux and macOS**
 
 ```bash
-# amd64
-curl -LO https://github.com/blanketops/environments-cli/releases/latest/download/bops-env-static
-chmod +x bops-env-static
-sudo mv bops-env-static /usr/local/bin/bops-env
+# Download the latest release for your platform
+curl -fsSL -o bops \
+  https://github.com/blanketops/environments-cli/releases/latest/download/bops_<os>_<arch>
 
-# arm64
-curl -LO https://github.com/blanketops/environments-cli/releases/latest/download/bops-env-static-arm64
-chmod +x bops-env-static-arm64
-sudo mv bops-env-static-arm64 /usr/local/bin/bops-env
+chmod +x bops
+sudo mv bops /usr/local/bin/
 ```
 
-**macOS and from source**
+**Windows**
+
+Download `bops_windows_amd64.exe` from the [releases page](https://github.com/blanketops/environments-cli/releases), rename it to `bops.exe`, and add it to your `PATH`.
+
+**Verify**
 
 ```bash
-git clone https://github.com/blanketops/environments-cli.git
+bops version
+```
+
+**From source**
+
+```bash
+git clone https://github.com/blanketops/environments-cli
 cd environments-cli
-mage install   # builds and installs to ~/.local/bin
+mage build
 ```
-
-**Verify a download.** Every release is signed with `cosign` (keyless) and carries SLSA provenance:
-
-```bash
-curl -LO https://github.com/blanketops/environments-cli/releases/latest/download/bops-env-static.sig
-cosign verify-blob --certificate-identity-regexp ".*" \
-  --signature bops-env-static.sig bops-env-static
-gh attest verify bops-env-static --owner blanketops
-```
-
-### CLI reference
 
 | Command | What it does |
 |---------|--------------|
-| `bops-env version` | Print the installed CLI version |
-| `bops-env dependencies install` | Install the platform stack, in dependency order |
-| `bops-env dependencies uninstall <name>` | Remove a dependency |
-| `bops-env install` | Install the Environments operator from the latest release |
-| `bops-env uninstall` | Remove the operator |
-| `bops-env secrets bootstrap <provider> [args]` | Seed the canonical secret set into a store (`--dry-run`, `-y`) |
-| `bops-env secrets verify <provider> [args]` | List the BlanketOps secrets that exist in a store |
-| `bops-env cluster up / down / status [name]` | Cluster management |
-| `bops-env self install` | Update the CLI binary |
-| `bops-env self uninstall` | Remove the CLI binary |
+| `bops install` | Bootstrap a cluster with Environments and its dependencies |
+| `bops version` | Print the CLI version |
+| `bops --help` | List all commands |
 
-**Secrets bootstrap providers**
-
-| Provider | Arguments | Example |
-|----------|-----------|---------|
-| `aws` | `<region> [path-prefix]` | `bops-env secrets bootstrap aws us-east-1` |
-| `azure` | `<vault-url>` | `bops-env secrets bootstrap azure https://myvault.vault.azure.net` |
-| `gcp` | `<project-id>` | `bops-env secrets bootstrap gcp my-project` |
-| `vault` | `<addr> <token> [mount]` | `bops-env secrets bootstrap vault http://vault:8200 <token> secret` |
-
-Secret values are read from the environment, falling back to your SSH keys: `BOPS_SSH_PRIVATE_KEY_FILE`, `BOPS_SSH_PUBLIC_KEY_FILE`, `BOPS_REGISTRY_CONFIG` (or `BOPS_GHCR_USER` + `BOPS_GHCR_TOKEN`), `BOPS_GITHUB_WEBHOOK_SECRET`, `BOPS_GITHUB_API_TOKEN`, `BOPS_CROSSPLANE_GITHUB_TOKEN`. Anything left as a placeholder is skipped, so a dry run never overwrites real values.
+<!-- TODO: add uninstall and any other subcommands you want documented at 1.0. -->
 
 ---
 
-## How the install fits together
+## See it reconverge
 
-Installing is split across three repositories so each piece can be released and pinned independently.
-
-```mermaid
-flowchart LR
-    A[environments-install<br/>make build-installer] --> B[dist/install.yaml<br/>CRDs + RBAC + controller]
-    B -->|published with each release| C[GitHub release asset]
-    C --> D[bops-env install]
-    C --> E[kubectl apply / GitOps]
-    F[environments-cli] --> D
-    F --> G[bops-env dependencies install]
-```
-
-| Repository | Role |
-|------------|------|
-| [`environments`](https://github.com/blanketops/environments) (this repo) | The engine: domain logic, resolution and reconciliation |
-| [`environments-install`](https://github.com/blanketops/environments-install) | Declarative install manifests. Renders a single `dist/install.yaml` with the CRDs, RBAC and controller-manager. No code is built there; releases are pure manifest updates that pin CRD versions and controller image tags |
-| [`environments-cli`](https://github.com/blanketops/environments-cli) | The `bops-env` binary, which installs the platform stack and applies the latest `install.yaml` |
-
-**Don't want the CLI?** Apply the same bundle directly. This suits GitOps, air-gapped clusters and release pinning:
+Determinism is a property you can demonstrate, so try this.
 
 ```bash
-# latest
-kubectl apply -f https://github.com/blanketops/environments-install/releases/latest/download/install.yaml
+# 1. Get an environment to Ready
+kubectl get environments
 
-# or pin a version
-kubectl apply -f https://github.com/blanketops/environments-install/releases/download/<version>/install.yaml
+# 2. Break it: delete a child resource
+kubectl delete <child-kind> <child-name>
+
+# 3. Watch it notice and put itself back
+kubectl get environments -w
 ```
 
-**Render it yourself** from `environments-install`. This needs `kubectl` only, since kustomize is fetched locally and no Go toolchain is required:
+The Environment drops back to Pending, the missing child is recreated from your declared intent, and the Environment returns to Ready. You do nothing in between.
 
-```bash
-git clone https://github.com/blanketops/environments-install
-cd environments-install
-make build-installer   # writes dist/install.yaml
-make deploy            # or apply it straight to your cluster
-make validate          # server-side dry run first
-```
-
-The CLI and the operator are versioned independently, so upgrading the operator doesn't touch the `bops-env` binary and vice versa.
+<!-- TODO: swap in a short terminal recording (docs/assets/reconverge.gif) here. This section is the one to make into a GIF. -->
 
 ---
 
@@ -242,7 +169,14 @@ flowchart LR
     F --> B
 ```
 
-Every input, whether from SDKs, YAML or event systems, is normalized into Custom Resources. Controllers observe changes, the resolver (this repository) normalizes and validates intent, the engine executes deterministically, and status is reconciled back into the resource. The result is consistent behaviour across clients with no hidden side effects.
+Every input, whether from SDKs, YAML, or event systems, is normalized into Custom Resources. From there:
+
+1. Controllers observe state changes.
+2. The resolver (this repository) normalizes and validates intent.
+3. The engine executes deterministically.
+4. Status is written back into the resource.
+
+The result is consistent behaviour across every client and no hidden side effects.
 
 ### The primitives
 
@@ -254,9 +188,11 @@ Every input, whether from SDKs, YAML or event systems, is normalized into Custom
 | **Build** | Image build lifecycle; BuildRun orchestration | [docs](https://blanketops-environments.netlify.app/docs/concepts/build/) |
 | **ServiceUnit** | Single workload declaration (image, port, size) | [docs](https://blanketops-environments.netlify.app/docs/concepts/serviceunit/) |
 | **Deployment** | Workload rollout; ServiceUnit lifecycle | [docs](https://blanketops-environments.netlify.app/docs/concepts/deployment/) |
-| **Package** | Artifact promotion and supply chain attestation | [docs](https://blanketops-environments.netlify.app/docs/concepts/package/) |
+| **Package** | Point-in-time snapshot of the environment, written to your state repo | [docs](https://blanketops-environments.netlify.app/docs/concepts/package/) |
 | **Route** | Workload-to-host binding; runtime materialisation | [docs](https://blanketops-environments.netlify.app/docs/concepts/route/) |
 | **Domain** | TLS chain ownership; cert-manager and Knative bridge | [docs](https://blanketops-environments.netlify.app/docs/concepts/domain/) |
+
+BlanketOps doesn't reinvent the tools underneath. It delegates to **Crossplane** for infrastructure, **Shipwright** for builds, **Knative and Kourier** for serving, **Flux** for GitOps, and **Argo Events** for webhooks. Only the reconciliation layer is ours.
 
 ---
 
@@ -269,12 +205,13 @@ Every input, whether from SDKs, YAML or event systems, is normalized into Custom
 - **Convention over coordination.** `ksvc name == ServiceUnit name` removes cross-domain status reads.
 - **Cache as the fast path.** A field-level, generation-scoped cache removes redundant API server reads on the hot path.
 - **No hidden side effects.** Provider dispatch is idempotent, with `CreateOrUpdate` throughout.
+- **Declarative end to end.** Removing a resource removes what it created.
 
 ---
 
-## Stability
+## Stability and roadmap
 
-BlanketOps follows [Semantic Versioning](https://semver.org). `v1.0.0` is a stable public contract.
+BlanketOps Environments follows [Semantic Versioning](https://semver.org). **`v1.0.0` is a stable public contract** for the resources listed as stable below.
 
 | | |
 |---|---|
@@ -282,9 +219,15 @@ BlanketOps follows [Semantic Versioning](https://semver.org). `v1.0.0` is a stab
 | **API status** | Stable. Breaking changes now require a major version. |
 | **Intended use** | Integration with BlanketOps Environments controllers |
 
-<!-- TODO: confirm per-resource status at 1.0 (Deployment is planned for v2.0.0; Route/Domain?). -->
+<!-- TODO: confirm each row's real status at v1.0.0 before publishing. -->
 
-See the [Roadmap](https://blanketops-environments.netlify.app/docs/Roadmap) for what has shipped and what is planned.
+| Area | Status |
+|------|--------|
+| Environment, GitRepository, GitHubEvent, Build, ServiceUnit, Package | Stable in v1.0.0 |
+| Route and Domain | <!-- TODO: stable, or still deferred? --> |
+| Deployment | Planned for `v2.0.0` |
+
+See the [Roadmap](https://blanketops-environments.netlify.app/docs/Roadmap) for what has shipped and what's next.
 
 ---
 
@@ -298,24 +241,24 @@ Full documentation: **[blanketops-environments.netlify.app](https://blanketops-e
 | API overview and state transitions | [docs](https://blanketops-environments.netlify.app/docs/api/overview/) |
 | Delivery lifecycle (state machine model) | [docs](https://blanketops-environments.netlify.app/docs/model/state-machine/) |
 
+<!-- TODO: confirm per-resource status at 1.0 (Deployment planned for v2.0.0; Route/Domain?). -->
+
 ---
 
-## Community
-
-BlanketOps Environments is developed in the open, and contributions are welcome.
+BlanketOps Environments is developed in the open, and contributions are welcome. Good first steps: try the quick start, open an issue for anything that surprised you, or add your organization to [ADOPTERS.md](ADOPTERS.md).
 
 | | |
 |---|---|
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Report issues, set up a development environment, open pull requests |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Report issues, set up a dev environment, open pull requests |
 | [DEVELOPING.md](docs/DEVELOPING.md) | How the repositories relate, the patterns the code follows, how to add or change a resource type |
 | [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md) | The CNCF Code of Conduct, which applies in all project spaces |
 | [CODEBASES.md](CODEBASES.md) | The repositories that make up the project and what each is for |
 | [GOVERNANCE.md](GOVERNANCE.md) | How decisions are made and how the project relates to BlanketOps' commercial products |
 | [MAINTAINERS.md](MAINTAINERS.md) | Who maintains the project |
-| [ADOPTERS.md](ADOPTERS.md) | Who uses it. Add your organization |
+| [ADOPTERS.md](ADOPTERS.md) | Who uses it |
 | [SECURITY.md](SECURITY.md) | Supported versions and how to report a vulnerability privately |
 
----
+[Contributing](CONTRIBUTING.md) · [Code of Conduct](.github/CODE_OF_CONDUCT.md) · [Governance](GOVERNANCE.md) · [Maintainers](MAINTAINERS.md) · [Codebases](CODEBASES.md) · [Adopters](ADOPTERS.md) · [Security](SECURITY.md)
 
 ## License
 
