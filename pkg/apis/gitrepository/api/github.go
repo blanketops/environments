@@ -33,6 +33,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/events"
 	ctrlclient "sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/gitrepository/domain"
@@ -80,6 +81,10 @@ func repositoryResourceName(cr *sourcesv1alpha1.GitRepository) string {
 
 func webhookResourceName(cr *sourcesv1alpha1.GitRepository) string {
 	return cr.Name + "-webhook"
+}
+
+func deployKeyResourceName(cr *sourcesv1alpha1.GitRepository) string {
+	return cr.Name + "-deploy-key"
 }
 
 func targetRepoName(cr *sourcesv1alpha1.GitRepository, spec domain.GitRepository) string {
@@ -174,6 +179,52 @@ func buildRepositoryWebhook(
 	}
 }
 
+// buildDeployKey creates a DeployKey resource for SSH authentication.
+// It fetches the public key from the git-ssh-credentials secret that ExternalSecrets synced from Vault.
+func buildDeployKey(
+	ctx context.Context,
+	p *GitHubProvider,
+	cr *sourcesv1alpha1.GitRepository,
+	spec domain.GitRepository,
+) (*DeployKey, error) {
+	// Fetch the git-ssh-credentials secret to get the public key
+	secretName := "git-ssh-credentials"
+	secret := &corev1.Secret{}
+	if err := p.Client.Get(ctx, ctrlclient.ObjectKey{Namespace: cr.Namespace, Name: secretName}, secret); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil, fmt.Errorf("secret %s/%s not found (ExternalSecrets may not have synced yet): %w", cr.Namespace, secretName, err)
+		}
+		return nil, fmt.Errorf("get secret %s/%s: %w", cr.Namespace, secretName, err)
+	}
+
+	publicKeyBytes, ok := secret.Data["ssh-publickey"]
+	if !ok {
+		return nil, fmt.Errorf("secret %s/%s missing ssh-publickey key", cr.Namespace, secretName)
+	}
+	publicKey := string(publicKeyBytes)
+
+	return &DeployKey{
+		APIVersion: SchemeGroupVersion.String(),
+		Kind:       "DeployKey",
+		Name:       deployKeyResourceName(cr),
+		Labels: map[string]string{
+			"sources.blanketops.dev/gitrepository": cr.Name,
+			"sources.blanketops.dev/provider":      string(spec.Provider),
+		},
+		Spec: DeployKeySpec{
+			ProviderConfigRef: ProviderConfigRef{
+				Name: "github-upjet",
+			},
+			ForProvider: DeployKeyParameters{
+				Title:      new("blanketops-environments"),
+				Key:        new(publicKey),
+				ReadOnly:   new(false),
+				Repository: new(targetRepoName(cr, spec)),
+			},
+		},
+	}, nil
+}
+
 // ── Ensure ────────────────────────────────────────────────────────────────────
 
 // Ensure reconciles the upjet-github Repository (and, if webhooks are
@@ -204,7 +255,7 @@ func (p *GitHubProvider) Ensure(
 
 	// 1. Repository
 	repo := buildRepository(cr, spec)
-	if err := p.apply(ctx, repo); err != nil {
+	if err := p.apply(ctx, cr, repo); err != nil {
 		p.recordEvent(cr, corev1.EventTypeWarning, "EnsureRepositoryFailed", err.Error())
 		return domain.Failure(err.Error()), err
 	}
@@ -212,7 +263,7 @@ func (p *GitHubProvider) Ensure(
 	// 2. RepositoryWebhook — apply when declared, or remove if previously created and now empty.
 	if len(spec.Webhooks) > 0 {
 		webhook := buildRepositoryWebhook(cr, spec)
-		if err := p.apply(ctx, webhook); err != nil {
+		if err := p.apply(ctx, cr, webhook); err != nil {
 			p.recordEvent(cr, corev1.EventTypeWarning, "EnsureWebhookFailed", err.Error())
 			return domain.Failure(err.Error()), err
 		}
@@ -225,6 +276,17 @@ func (p *GitHubProvider) Ensure(
 			p.recordEvent(cr, corev1.EventTypeWarning, "CleanupWebhookFailed", err.Error())
 			return domain.Failure(err.Error()), err
 		}
+	}
+
+	// 3. DeployKey for SSH authentication
+	deployKey, err := buildDeployKey(ctx, p, cr, spec)
+	if err != nil {
+		p.recordEvent(cr, corev1.EventTypeWarning, "EnsureDeployKeyFailed", err.Error())
+		return domain.Failure(err.Error()), err
+	}
+	if err := p.apply(ctx, cr, deployKey); err != nil {
+		p.recordEvent(cr, corev1.EventTypeWarning, "EnsureDeployKeyFailed", err.Error())
+		return domain.Failure(err.Error()), err
 	}
 
 	p.Log.Info(
@@ -241,7 +303,7 @@ func (p *GitHubProvider) Ensure(
 
 // NOTE: Crossplane-managed resources MUST be applied via SSA.
 // Never use Update() — it will race the Crossplane controllers.
-func (p *GitHubProvider) apply(ctx context.Context, obj ctrlclient.Object) error {
+func (p *GitHubProvider) apply(ctx context.Context, cr *sourcesv1alpha1.GitRepository, obj ctrlclient.Object) error {
 	if obj == nil {
 		return fmt.Errorf("apply object: nil object")
 	}
@@ -258,6 +320,13 @@ func (p *GitHubProvider) apply(ctx context.Context, obj ctrlclient.Object) error
 		return fmt.Errorf("apply object %s: failed to deep copy object", obj.GetName())
 	}
 	patchObj.SetManagedFields(nil)
+
+	// Set ownerReference so Kubernetes GC cleans up if Teardown isn't called
+	if cr != nil {
+		if err := controllerutil.SetControllerReference(cr, patchObj, p.Scheme); err != nil {
+			return fmt.Errorf("set controller reference: %w", err)
+		}
+	}
 
 	return p.Client.Patch(
 		ctx,
@@ -291,14 +360,8 @@ func (p *GitHubProvider) deleteIfExists(ctx context.Context, obj ctrlclient.Obje
 	return nil
 }
 
-// Teardown deletes the Crossplane Repository and RepositoryWebhook this
-// provider created. Mandatory, not optional — Ensure links these objects to
-// the GitRepository CR by label only (sources.blanketops.dev/gitrepository),
-// never by ownerReference, and both are cluster-scoped. Kubernetes GC has no
-// mechanism to reclaim them; without this, deleting the GitRepository CR
-// leaves Crossplane managing a live GitHub repository and webhook forever.
-//
-// Idempotent — a missing Repository or RepositoryWebhook is not an error.
+// Teardown deletes the Crossplane Repository, RepositoryWebhook, and DeployKey this
+// provider created. Resources now use ownerReferences for Kubernetes GC safety.
 func (p *GitHubProvider) Teardown(
 	ctx context.Context,
 	cr *sourcesv1alpha1.GitRepository,
@@ -322,7 +385,18 @@ func (p *GitHubProvider) Teardown(
 		return fmt.Errorf("delete repository webhook: %w", err)
 	}
 
-	// 2. Repository.
+	// 2. DeployKey — delete before repository so SSH key is removed from GitHub
+	deployKey := &DeployKey{
+		APIVersion: SchemeGroupVersion.String(),
+		Kind:       "DeployKey",
+		Name:       deployKeyResourceName(cr),
+	}
+	if err := p.deleteIfExists(ctx, deployKey); err != nil {
+		p.recordEvent(cr, corev1.EventTypeWarning, "TeardownDeployKeyFailed", err.Error())
+		return fmt.Errorf("delete deploy key: %w", err)
+	}
+
+	// 3. Repository.
 	repo := &Repository{
 		APIVersion: SchemeGroupVersion.String(),
 		Kind:       "Repository",
@@ -333,10 +407,10 @@ func (p *GitHubProvider) Teardown(
 		return fmt.Errorf("delete repository: %w", err)
 	}
 
-	// 3. Gate finalizer removal on the Crossplane managed resources actually
+	// 4. Gate finalizer removal on the Crossplane managed resources actually
 	//    being GONE. deleteIfExists only ISSUES the delete; Crossplane then
-	//    runs its own finalizer to delete the live GitHub repo/webhook, which
-	//    takes time and can fail (e.g. a provider token lacking delete_repo →
+	//    runs its own finalizer to delete the live GitHub repo/webhook/deploykey,
+	//    which takes time and can fail (e.g. a provider token lacking delete_repo →
 	//    403 "Must have admin rights"). Returning nil now would let the
 	//    controller drop the GitRepository finalizer while the repo is still
 	//    live behind a terminating MR — a false-positive teardown that orphans
@@ -370,17 +444,17 @@ func (p *GitHubProvider) Teardown(
 	return nil
 }
 
-// pendingManagedResources returns the names of the Crossplane Repository /
-// RepositoryWebhook that still exist for cr (i.e. have been asked to delete
-// but Crossplane has not finished reclaiming the live GitHub resource yet).
-// An empty slice means teardown is genuinely complete.
+// pendingManagedResources returns the names of the Crossplane Repository,
+// RepositoryWebhook, and DeployKey that still exist for cr (i.e. have been
+// asked to delete but Crossplane has not finished reclaiming the live GitHub
+// resource yet). An empty slice means teardown is genuinely complete.
 //
-// Uses unstructured Gets rather than the typed Repository/RepositoryWebhook:
+// Uses unstructured Gets rather than the typed Repository/RepositoryWebhook/DeployKey:
 // the controller-runtime cached client resolves a typed Get through the
 // informer cache, which requires the corresponding List kind
-// (RepositoryList/RepositoryWebhookList) to be registered in the scheme — and
-// the api package registers only the singular kinds. Unstructured Gets carry
-// their own GVK and avoid that requirement.
+// (RepositoryList/RepositoryWebhookList/DeployKeyList) to be registered in the
+// scheme — and the api package registers only the singular kinds. Unstructured
+// Gets carry their own GVK and avoid that requirement.
 func (p *GitHubProvider) pendingManagedResources(
 	ctx context.Context,
 	cr *sourcesv1alpha1.GitRepository,
@@ -406,6 +480,9 @@ func (p *GitHubProvider) pendingManagedResources(
 		return nil, err
 	}
 	if err := check("RepositoryWebhook", webhookResourceName(cr)); err != nil {
+		return nil, err
+	}
+	if err := check("DeployKey", deployKeyResourceName(cr)); err != nil {
 		return nil, err
 	}
 
