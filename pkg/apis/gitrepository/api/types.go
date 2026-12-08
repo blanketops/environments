@@ -176,7 +176,7 @@ func (d *DeployKey) DeepCopyObject() runtime.Object {
 
 // DeployKeySpec is the spec of a DeployKey resource.
 type DeployKeySpec struct {
-	ProviderConfigRef ProviderConfigRef    `json:"providerConfigRef"`
+	ProviderConfigRef ProviderConfigRef   `json:"providerConfigRef"`
 	ForProvider       DeployKeyParameters `json:"forProvider"`
 }
 
