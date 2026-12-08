@@ -37,6 +37,7 @@ import (
 	"k8s.io/client-go/tools/events"
 	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	"github.com/blanketops/environments/pkg/apis/deployment/domain"
 	intent "github.com/blanketops/environments/pkg/intent/deployment"
@@ -151,6 +152,13 @@ func (p *K8SProvider) applyDeployment(
 		},
 	}
 
+	// Set ownerReference so Kubernetes GC reclaims the Deployment when the parent Deployment CR is deleted
+	if intent.Source != nil {
+		if err := controllerutil.SetControllerReference(intent.Source, deploy, p.Scheme); err != nil {
+			return fmt.Errorf("set owner reference: %w", err)
+		}
+	}
+
 	p.Log.Info("Applying Kubernetes Deployment", "name", su.Name)
 
 	return p.Client.Patch(
@@ -182,6 +190,13 @@ func (p *K8SProvider) applyService(
 				},
 			},
 		},
+	}
+
+	// Set ownerReference so Kubernetes GC reclaims the Service when the parent Deployment CR is deleted
+	if intent.Source != nil {
+		if err := controllerutil.SetControllerReference(intent.Source, svc, p.Scheme); err != nil {
+			return fmt.Errorf("set owner reference: %w", err)
+		}
 	}
 
 	p.Log.Info("Applying Kubernetes Service", "name", su.Name)
@@ -219,12 +234,10 @@ func (p *K8SProvider) isDeploymentReady(
 }
 
 // Teardown deletes the Kubernetes Deployment and Service this provider
-// created for each ServiceUnit in the intent. Required, not optional —
-// applyDeployment/applyService use server-side apply with no
-// ownerReference, so Kubernetes GC will not reclaim these when the parent
-// Deployment CR is removed. Teardown is the only mechanism that cleans
-// them up.
-//
+// created for each ServiceUnit in the intent. Resources now have
+// ownerReferences to the parent Deployment CR, so Kubernetes GC will
+// reclaim them if Teardown isn't called. Teardown provides explicit
+// synchronous cleanup for determinism.
 // Idempotent — a missing Deployment or Service is not an error. Attempts
 // both objects for every ServiceUnit regardless of individual failures and
 // aggregates errors, so one stuck object doesn't block cleanup of the rest.
