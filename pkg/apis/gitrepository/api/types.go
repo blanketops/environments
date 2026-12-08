@@ -43,6 +43,7 @@ func addKnownTypes(s *runtime.Scheme) error {
 	s.AddKnownTypes(SchemeGroupVersion,
 		&Repository{},
 		&RepositoryWebhook{},
+		&DeployKey{},
 	)
 	metav1.AddToGroupVersion(s, SchemeGroupVersion)
 	return nil
@@ -155,4 +156,34 @@ type SecretKeyRef struct {
 	Name      string `json:"name"`
 	Namespace string `json:"namespace"`
 	Key       string `json:"key"`
+}
+
+// ── DeployKey ──────────────────────────────────────────────────────────────────
+
+// DeployKey mirrors the upjet-github provider's DeployKey CRD.
+type DeployKey struct {
+	metav1.TypeMeta   `json:",inline"`
+	metav1.ObjectMeta `json:"metadata,omitempty"`
+	Spec              DeployKeySpec `json:"spec"`
+}
+
+func (d *DeployKey) DeepCopyObject() runtime.Object {
+	out := new(DeployKey)
+	*out = *d
+	out.ObjectMeta = *d.DeepCopy()
+	return out
+}
+
+// DeployKeySpec is the spec of a DeployKey resource.
+type DeployKeySpec struct {
+	ProviderConfigRef ProviderConfigRef    `json:"providerConfigRef"`
+	ForProvider       DeployKeyParameters `json:"forProvider"`
+}
+
+// DeployKeyParameters are the upjet-github Terraform parameters for a DeployKey.
+type DeployKeyParameters struct {
+	Title      *string `json:"title"`
+	Key        *string `json:"key"`
+	ReadOnly   *bool   `json:"readOnly"`
+	Repository *string `json:"repository"`
 }
