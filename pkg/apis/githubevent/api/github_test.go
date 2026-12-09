@@ -17,12 +17,15 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	argoeventsv1alpha1 "github.com/argoproj/argo-events/pkg/apis/events/v1alpha1"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -48,34 +51,17 @@ func newGitHubEventTestScheme(t *testing.T) *runtime.Scheme {
 	return scheme
 }
 
-// TestGitHubProvider_Ensure_SetsNoOwnerReferences is a regression test for
-// two compounding bugs in Ensure()'s original owner-reference stage:
-//
-//  1. It called SetControllerReference on every object it applied, including
-//     EventBus, EventSource, and the RBAC trio — cluster-wide singletons
-//     shared across every GitHubEvent CR, per Teardown's own doc comment on
-//     this type. Owning them per-CR meant deleting whichever CR reconciled
-//     last would cascade-delete infrastructure every other GitHubEvent CR
-//     still depended on.
-//  2. Worse, SetControllerReference rejects cross-namespace owner refs
-//     outright, and every object it applied lives in the fixed
-//     argoEventsNamespace while the CR (cr, below) can live in any
-//     namespace — so in production Ensure() would fail immediately on its
-//     very first SetControllerReference call for any GitHubEvent CR not
-//     itself created in argoEventsNamespace, which this test's CR
-//     (namespace "default") represents. This blocked the whole GitHubEvent
-//     ingress feature outright, not just the singleton-ownership issue.
-//
-// The fix removes owner references from Ensure() entirely — Teardown
-// already deletes the Sensor explicitly by its deterministic name, so no
-// object here needs GC-cascade ownership at all.
 func TestGitHubProvider_Ensure_SetsNoOwnerReferences(t *testing.T) {
 	scheme := newGitHubEventTestScheme(t)
 	c := fake.NewClientBuilder().WithScheme(scheme).Build()
 	p := NewGitHubProvider(c, scheme, logr.Discard(), nil)
 
 	cr := &eventsv1alpha1.GitHubEvent{
-		Name: "my-event", Namespace: "default", UID: "test-uid",
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "my-event",
+			Namespace: "default",
+			UID:       "test-uid",
+		},
 	}
 	resolved := &githubeventResolution.ResolvedGitHubEvent{Event: cr}
 	spec := domain.GitHubEvent{
@@ -87,12 +73,9 @@ func TestGitHubProvider_Ensure_SetsNoOwnerReferences(t *testing.T) {
 		t.Fatalf("Ensure: %v", err)
 	}
 
-	// The Sensor is per-CR (deleted explicitly by Teardown) but must not
-	// carry an owner ref — cr and sensor are in different namespaces, and
-	// SetControllerReference would reject that combination outright.
 	var sensor argoeventsv1alpha1.Sensor
 	if err := c.Get(context.Background(), client.ObjectKey{
-		Name: "github-sensor-my-event", Namespace: argoEventsNamespace,
+		Name: sensorNameForCR("my-event"), Namespace: argoEventsNamespace,
 	}, &sensor); err != nil {
 		t.Fatalf("get sensor: %v", err)
 	}
@@ -103,7 +86,6 @@ func TestGitHubProvider_Ensure_SetsNoOwnerReferences(t *testing.T) {
 		)
 	}
 
-	// The shared singletons must NOT be owned by this CR either.
 	var src argoeventsv1alpha1.EventSource
 	if err := c.Get(context.Background(), client.ObjectKey{
 		Name: "github", Namespace: argoEventsNamespace,
@@ -151,5 +133,156 @@ func TestGitHubProvider_Ensure_SetsNoOwnerReferences(t *testing.T) {
 			"RoleBinding (shared singleton) OwnerReferences = %+v, want none",
 			roleBinding.OwnerReferences,
 		)
+	}
+}
+
+func TestGitHubProvider_Ensure_SensorPayloadHasEnvironmentLabelAndTargetNamespace(t *testing.T) {
+	scheme := newGitHubEventTestScheme(t)
+	c := fake.NewClientBuilder().WithScheme(scheme).Build()
+	p := NewGitHubProvider(c, scheme, logr.Discard(), nil)
+
+	cr := &eventsv1alpha1.GitHubEvent{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "push-main-001",
+			Namespace: "team-payments",
+			Labels: map[string]string{
+				"environments.blanketops.dev/name": "environment-sample",
+			},
+		},
+	}
+	resolved := &githubeventResolution.ResolvedGitHubEvent{Event: cr}
+	spec := domain.GitHubEvent{
+		Type:       domain.EventPush,
+		Repository: domain.Repository{Owner: "ntlaletsi70", Name: "for-kaniko-app-test"},
+	}
+
+	if _, err := p.Ensure(context.Background(), resolved, spec); err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+
+	var sensor argoeventsv1alpha1.Sensor
+	if err := c.Get(context.Background(), client.ObjectKey{
+		Name: sensorNameForCR("push-main-001"), Namespace: argoEventsNamespace,
+	}, &sensor); err != nil {
+		t.Fatalf("get sensor: %v", err)
+	}
+
+	if len(sensor.Spec.Triggers) == 0 {
+		t.Fatal("sensor has no triggers")
+	}
+	trigger := sensor.Spec.Triggers[0]
+	if trigger.Template == nil || trigger.Template.K8s == nil ||
+		trigger.Template.K8s.Source == nil || trigger.Template.K8s.Source.Resource == nil {
+		t.Fatal("sensor trigger missing K8s source resource")
+	}
+
+	var payload map[string]any
+	if err := json.Unmarshal(trigger.Template.K8s.Source.Resource.Value, &payload); err != nil {
+		t.Fatalf("unmarshal payload: %v", err)
+	}
+
+	metadata, ok := payload["metadata"].(map[string]any)
+	if !ok {
+		t.Fatal("payload missing metadata")
+	}
+	if ns, _ := metadata["namespace"].(string); ns != "team-payments" {
+		t.Errorf("payload metadata.namespace = %q, want %q", ns, "team-payments")
+	}
+
+	labels, ok := metadata["labels"].(map[string]any)
+	if !ok {
+		t.Fatal("payload metadata missing labels")
+	}
+	envLabel, ok := labels["environments.blanketops.dev/name"].(string)
+	if !ok {
+		t.Fatal("payload labels missing environments.blanketops.dev/name")
+	}
+	if envLabel != "environment-sample" {
+		t.Errorf("payload label environments.blanketops.dev/name = %q, want %q", envLabel, "environment-sample")
+	}
+}
+
+func TestGitHubProvider_Ensure_PreservesExistingEventSourceEntries(t *testing.T) {
+	scheme := newGitHubEventTestScheme(t)
+	c := fake.NewClientBuilder().WithScheme(scheme).Build()
+	p := NewGitHubProvider(c, scheme, logr.Discard(), nil)
+
+	cr1 := &eventsv1alpha1.GitHubEvent{
+		ObjectMeta: metav1.ObjectMeta{Name: "push-main", Namespace: "ns-a"},
+	}
+	cr2 := &eventsv1alpha1.GitHubEvent{
+		ObjectMeta: metav1.ObjectMeta{Name: "pr-main", Namespace: "ns-b"},
+	}
+
+	if _, err := p.Ensure(
+		context.Background(),
+		&githubeventResolution.ResolvedGitHubEvent{Event: cr1},
+		domain.GitHubEvent{
+			Type:       domain.EventPush,
+			Repository: domain.Repository{Owner: "acme", Name: "service-a"},
+		},
+	); err != nil {
+		t.Fatalf("Ensure cr1: %v", err)
+	}
+
+	if _, err := p.Ensure(
+		context.Background(),
+		&githubeventResolution.ResolvedGitHubEvent{Event: cr2},
+		domain.GitHubEvent{
+			Type:       domain.EventPullRequest,
+			Repository: domain.Repository{Owner: "acme", Name: "service-b"},
+		},
+	); err != nil {
+		t.Fatalf("Ensure cr2: %v", err)
+	}
+
+	var src argoeventsv1alpha1.EventSource
+	if err := c.Get(context.Background(), client.ObjectKey{
+		Name: "github", Namespace: argoEventsNamespace,
+	}, &src); err != nil {
+		t.Fatalf("get eventsource: %v", err)
+	}
+
+	if _, ok := src.Spec.Github[eventSourceKey("push-main")]; !ok {
+		t.Errorf("EventSource missing entry %q after second Ensure", eventSourceKey("push-main"))
+	}
+	if _, ok := src.Spec.Github[eventSourceKey("pr-main")]; !ok {
+		t.Errorf("EventSource missing entry %q after second Ensure", eventSourceKey("pr-main"))
+	}
+}
+
+func TestGitHubProvider_Teardown_DeletesSensorIdempotently(t *testing.T) {
+	scheme := newGitHubEventTestScheme(t)
+	c := fake.NewClientBuilder().WithScheme(scheme).Build()
+	p := NewGitHubProvider(c, scheme, logr.Discard(), nil)
+
+	cr := &eventsv1alpha1.GitHubEvent{
+		ObjectMeta: metav1.ObjectMeta{Name: "my-event", Namespace: "default"},
+	}
+	resolved := &githubeventResolution.ResolvedGitHubEvent{Event: cr}
+	spec := domain.GitHubEvent{
+		Type:       domain.EventPush,
+		Repository: domain.Repository{Owner: "acme", Name: "widgets"},
+	}
+
+	if _, err := p.Ensure(context.Background(), resolved, spec); err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+
+	if err := p.Teardown(context.Background(), resolved); err != nil {
+		t.Fatalf("Teardown (first call): %v", err)
+	}
+
+	var sensor argoeventsv1alpha1.Sensor
+	err := c.Get(context.Background(), client.ObjectKey{
+		Name: sensorNameForCR("my-event"), Namespace: argoEventsNamespace,
+	}, &sensor)
+	if !apierrors.IsNotFound(err) {
+		t.Fatalf("get sensor after Teardown err = %v, want NotFound", err)
+	}
+
+	// Second teardown on already-deleted sensor should be a no-op success.
+	if err := p.Teardown(context.Background(), resolved); err != nil {
+		t.Fatalf("Teardown (idempotent second call): %v", err)
 	}
 }
