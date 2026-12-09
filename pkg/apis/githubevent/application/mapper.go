@@ -58,9 +58,10 @@ func (Mapper) MapResolvedToDomain(r *githubeventResolution.ResolvedGitHubEvent) 
 			Owner:    owner,
 			Name:     name,
 		},
-		Ref:    domain.GitRef{Name: r.Spec.Ref},
-		Commit: domain.Commit{SHA: r.Spec.CommitSHA},
-		Actor:  domain.Actor{Login: r.Spec.Actor},
+		Ref:         domain.GitRef{Name: r.Spec.Ref},
+		Commit:      domain.Commit{SHA: r.Spec.CommitSHA},
+		Actor:       domain.Actor{Login: r.Spec.Actor},
+		IngressHost: r.Spec.IngressHost,
 	}
 }
 
