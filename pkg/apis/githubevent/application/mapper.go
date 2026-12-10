@@ -62,6 +62,12 @@ func (Mapper) MapResolvedToDomain(r *githubeventResolution.ResolvedGitHubEvent) 
 		Commit:      domain.Commit{SHA: r.Spec.CommitSHA},
 		Actor:       domain.Actor{Login: r.Spec.Actor},
 		IngressHost: r.Spec.IngressHost,
+		Webhook: domain.Webhook{
+			SecretRef: domain.SecretRef{
+				Name: r.Spec.Webhook.SecretRef.Name,
+				Key:  r.Spec.Webhook.SecretRef.Key,
+			},
+		},
 	}
 }
 

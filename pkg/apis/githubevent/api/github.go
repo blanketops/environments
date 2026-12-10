@@ -111,6 +111,21 @@ func (p *GitHubProvider) createTypedGitHubEventSource(
 	crName string,
 ) *argoeventsv1alpha1.EventSource {
 	owner, repoName := spec.Repository.Owner, spec.Repository.Name
+
+	// Use webhook secret from domain spec if provided, otherwise use defaults
+	var webhookSecret *corev1.SecretKeySelector
+	if spec.Webhook.SecretRef.Name != "" && spec.Webhook.SecretRef.Key != "" {
+		webhookSecret = &corev1.SecretKeySelector{
+			Name: spec.Webhook.SecretRef.Name,
+			Key:  spec.Webhook.SecretRef.Key,
+		}
+	} else {
+		webhookSecret = &corev1.SecretKeySelector{
+			Name: "github-webhook-secret",
+			Key:  "secret",
+		}
+	}
+
 	return &argoeventsv1alpha1.EventSource{
 		TypeMeta: metav1.TypeMeta{
 			APIVersion: argoeventsv1alpha1.SchemeGroupVersion.String(),
@@ -126,13 +141,10 @@ func (p *GitHubProvider) createTypedGitHubEventSource(
 					Repositories: []argoeventsv1alpha1.OwnedRepositories{
 						{Owner: owner, Names: []string{repoName}},
 					},
-					Events:  []string{string(spec.Type)},
-					Webhook: &argoeventsv1alpha1.WebhookContext{Endpoint: "/github", Port: "12000"},
-					WebhookSecret: &corev1.SecretKeySelector{
-						Name: "github-webhook-secret",
-						Key:  "secret",
-					},
-					Active: true,
+					Events:       []string{string(spec.Type)},
+					Webhook:      &argoeventsv1alpha1.WebhookContext{Endpoint: "/github", Port: "12000"},
+					WebhookSecret: webhookSecret,
+					Active:       true,
 				},
 			},
 		},
