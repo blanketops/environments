@@ -27,6 +27,10 @@ See also:
 ## Index
 
 - [Variables](<#variables>)
+- [type DeployKey](<#DeployKey>)
+  - [func \(d \*DeployKey\) DeepCopyObject\(\) runtime.Object](<#DeployKey.DeepCopyObject>)
+- [type DeployKeyParameters](<#DeployKeyParameters>)
+- [type DeployKeySpec](<#DeployKeySpec>)
 - [type GitHubProvider](<#GitHubProvider>)
   - [func NewGitHubProvider\(c ctrlclient.Client, scheme \*runtime.Scheme, log logr.Logger, rec events.EventRecorder\) \*GitHubProvider](<#NewGitHubProvider>)
   - [func \(p \*GitHubProvider\) Ensure\(ctx context.Context, cr \*sourcesv1alpha1.GitRepository, spec domain.GitRepository\) \(domain.Result, error\)](<#GitHubProvider.Ensure>)
@@ -57,6 +61,54 @@ var (
     }
     AddToScheme = schemeBuilder.AddToScheme
 )
+```
+
+<a name="DeployKey"></a>
+## type DeployKey
+
+DeployKey mirrors the upjet\-github provider's DeployKey CRD.
+
+```go
+type DeployKey struct {
+    metav1.TypeMeta   `json:",inline"`
+    metav1.ObjectMeta `json:"metadata,omitempty"`
+    Spec              DeployKeySpec `json:"spec"`
+}
+```
+
+<a name="DeployKey.DeepCopyObject"></a>
+### func \(\*DeployKey\) DeepCopyObject
+
+```go
+func (d *DeployKey) DeepCopyObject() runtime.Object
+```
+
+
+
+<a name="DeployKeyParameters"></a>
+## type DeployKeyParameters
+
+DeployKeyParameters are the upjet\-github Terraform parameters for a DeployKey.
+
+```go
+type DeployKeyParameters struct {
+    Title      *string `json:"title"`
+    Key        *string `json:"key"`
+    ReadOnly   *bool   `json:"readOnly"`
+    Repository *string `json:"repository"`
+}
+```
+
+<a name="DeployKeySpec"></a>
+## type DeployKeySpec
+
+DeployKeySpec is the spec of a DeployKey resource.
+
+```go
+type DeployKeySpec struct {
+    ProviderConfigRef ProviderConfigRef   `json:"providerConfigRef"`
+    ForProvider       DeployKeyParameters `json:"forProvider"`
+}
 ```
 
 <a name="GitHubProvider"></a>
@@ -98,9 +150,7 @@ Ensure reconciles the upjet\-github Repository \(and, if webhooks are declared, 
 func (p *GitHubProvider) Teardown(ctx context.Context, cr *sourcesv1alpha1.GitRepository, spec domain.GitRepository) error
 ```
 
-Teardown deletes the Crossplane Repository and RepositoryWebhook this provider created. Mandatory, not optional — Ensure links these objects to the GitRepository CR by label only \(sources.blanketops.dev/gitrepository\), never by ownerReference, and both are cluster\-scoped. Kubernetes GC has no mechanism to reclaim them; without this, deleting the GitRepository CR leaves Crossplane managing a live GitHub repository and webhook forever.
-
-Idempotent — a missing Repository or RepositoryWebhook is not an error.
+Teardown deletes the Crossplane Repository, RepositoryWebhook, and DeployKey this provider created. Resources now use ownerReferences for Kubernetes GC safety.
 
 <a name="Provider"></a>
 ## type Provider
