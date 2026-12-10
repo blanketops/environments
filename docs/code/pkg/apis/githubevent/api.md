@@ -8,9 +8,7 @@ import "github.com/blanketops/environments/pkg/apis/githubevent/api"
 
 Package api provisions the Argo Events stack \(EventBus, EventSource, Sensor, RBAC\) for GitHubEvent CRs.
 
-See also:
-
-- ./pkg/apis/githubevent/application/service.go — orchestrates reconciliation using this provider
+See also: \- ./pkg/apis/githubevent/application/service.go — orchestrates reconciliation using this provider
 
 This file owns the Provider interface for the GitHubEvent domain — the contract that all event ingress backends must satisfy.
 

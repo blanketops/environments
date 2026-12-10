@@ -56,10 +56,11 @@ type ResolvedGitHubEventSpec struct {
     // EventID is the provider-assigned delivery GUID. Used for idempotency
     // and audit. Temporarily optional — uncomment requireString call below
     // once all GitHubEvent CRs carry an eventId field.
-    EventID   string
-    Ref       string
-    CommitSHA string
-    Actor     string
+    EventID     string
+    Ref         string
+    CommitSHA   string
+    Actor       string
+    IngressHost string // Optional: if set, an Ingress is created for the EventSource
     // Webhook carries the HMAC secret reference used for signature verification.
     // Optional — absent when the GitHubEvent is created via manual dispatch.
     Webhook ResolvedWebhook
