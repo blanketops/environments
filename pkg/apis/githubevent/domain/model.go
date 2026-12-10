@@ -61,12 +61,25 @@ type Repository struct {
 // GitHubEvent is the pure domain representation of an observed GitHub webhook
 // event. It is produced by the Mapper and consumed by the Provider.
 type GitHubEvent struct {
-	EventID    string
-	Type       EventType
-	Repository Repository
-	Ref        GitRef
-	Commit     Commit
-	Actor      Actor
+	EventID     string
+	Type        EventType
+	Repository  Repository
+	Ref         GitRef
+	Commit      Commit
+	Actor       Actor
+	IngressHost string  // Optional: if set, an Ingress is created for the EventSource
+	Webhook     Webhook // Optional: webhook HMAC secret reference
+}
+
+// Webhook contains the secret reference for HMAC signature verification.
+type Webhook struct {
+	SecretRef SecretRef
+}
+
+// SecretRef references a Kubernetes Secret containing the webhook HMAC secret.
+type SecretRef struct {
+	Name string
+	Key  string
 }
 
 // GitHubEventStatus is the internal domain status for a GitHubEvent decision.
