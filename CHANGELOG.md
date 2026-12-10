@@ -1,9 +1,69 @@
+## [1.2.0] - 2026-12-10
+
+### 🚀 Features
+
+- *(githubevent)* Add optional ingressHost for EventSource Ingress
+- *(githubevent)* Use contract webhook secret ref in EventSource
+
+### 📚 Documentation
+
+- Auto-generate code documentation [skip ci] (#708)
+
+### 🎨 Styling
+
+- Fix gofmt and staticcheck issues
+
+### 💼 Other
+
+- Feat/github-event-ingress into develop
+- Merge release/v1.2.0 into main
+## [1.1.0] - 2026-12-08
+
+### 🚀 Features
+
+- *(gitrepository)* Add DeployKey for SSH auth and ownerReferences for GC safety
+- *(deployment)* Add ownerReferences to Deployment and Service for GC safety
+
+### 🐛 Bug Fixes
+
+- *(gitrepository)* Add DeployKey for SSH auth and ownerReferences for GC safety
+- *(deployment)* Add ownerReferences to Deployment and Service for GC safety
+- *(gitrepository)* Add DeployKey for SSH auth and ownerReferences for GC safety
+- *(deployment)* Add ownerReferences to Deployment and Service for GC safety
+- *(gitrepository)* Add DeployKey for SSH auth and ownerReferences for GC safety
+- *(gitrepository)* Add DeployKey for SSH auth and ownerReferences for GC safety
+- *(deployment)* Add ownerReferences to Deployment and Service for GC safety
+- *(gitrepository)* Add DeployKey for SSH auth and ownerReferences for GC safety
+- *(deployment)* Add ownerReferences to Deployment and Service for GC safety
+- *(gitrepository)* Add DeployKey for SSH auth and ownerReferences for GC safety
+- *(deployment)* Add ownerReferences to Deployment and Service for GC safety
+
+### 🎨 Styling
+
+- Gofmt fix for types.go
+- Gofmt fix for types.go
+- Gofmt fix for types.go
+- Gofmt fix for types.go
+- Gofmt fix for types.go
+- Gofmt fix for types.go
+- Gofmt fix for types.go
+
+### ⚙️ Miscellaneous Tasks
+
+- Sync develop with main after release/v1.0.0
+- *(docs)* Add examples, update readme
+- *(docs)* Add examples, update readme
+
+### 💼 Other
+
+- *(developing)* Update docs
 ## [1.0.0] - 2026-12-01
 
 ### ⚙️ Miscellaneous Tasks
 
 - Sync develop with main after release/v0.9.9
 - *(docs)* Update readme
+- *(release)* Update changelog for v1.0.0 (#676)
 
 ### 💼 Other
 
