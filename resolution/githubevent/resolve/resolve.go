@@ -130,14 +130,14 @@ func ResolveGitHubEvent(ev *eventsv1alpha1.GitHubEvent) (*ResolvedGitHubEvent, e
 	}
 
 	spec := &ResolvedGitHubEventSpec{
-		Repository: repo,
-		EventType:  eventType,
-		EventID:    optionalString(raw, "eventId"),
-		Ref:        optionalString(raw, "ref"),
-		CommitSHA:  optionalString(raw, "commitSHA"), // FIXED: was "commitSha"
-		Actor:      optionalString(raw, "actor"),
+		Repository:  repo,
+		EventType:   eventType,
+		EventID:     optionalString(raw, "eventId"),
+		Ref:         optionalString(raw, "ref"),
+		CommitSHA:   optionalString(raw, "commitSHA"), // FIXED: was "commitSha"
+		Actor:       optionalString(raw, "actor"),
 		IngressHost: optionalString(raw, "ingress_host"),
-		Webhook:    webhook,
+		Webhook:     webhook,
 	}
 
 	return &ResolvedGitHubEvent{

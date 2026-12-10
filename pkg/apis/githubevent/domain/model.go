@@ -67,7 +67,7 @@ type GitHubEvent struct {
 	Ref         GitRef
 	Commit      Commit
 	Actor       Actor
-	IngressHost string // Optional: if set, an Ingress is created for the EventSource
+	IngressHost string  // Optional: if set, an Ingress is created for the EventSource
 	Webhook     Webhook // Optional: webhook HMAC secret reference
 }
 
