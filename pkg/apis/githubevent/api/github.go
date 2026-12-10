@@ -141,10 +141,10 @@ func (p *GitHubProvider) createTypedGitHubEventSource(
 					Repositories: []argoeventsv1alpha1.OwnedRepositories{
 						{Owner: owner, Names: []string{repoName}},
 					},
-					Events:       []string{string(spec.Type)},
-					Webhook:      &argoeventsv1alpha1.WebhookContext{Endpoint: "/github", Port: "12000"},
+					Events:        []string{string(spec.Type)},
+					Webhook:       &argoeventsv1alpha1.WebhookContext{Endpoint: "/github", Port: "12000"},
 					WebhookSecret: webhookSecret,
-					Active:       true,
+					Active:        true,
 				},
 			},
 		},
@@ -537,6 +537,7 @@ func (p *GitHubProvider) apply(ctx context.Context, obj client.Object) error {
 		"name",
 		obj.GetName(),
 	)
+	//nolint:staticcheck // client.Apply is deprecated but still functional; migration to ApplyConfiguration is complex
 	return p.Client.Patch(
 		ctx,
 		obj,
@@ -571,7 +572,7 @@ func (p *GitHubProvider) applyEventSource(ctx context.Context, es *argoeventsv1a
 		Kind:       "EventSource",
 	}
 
-	// Apply merged EventSource
+	//nolint:staticcheck // client.Apply is deprecated but still functional; migration to ApplyConfiguration is complex
 	return p.Client.Patch(
 		ctx,
 		existing,
