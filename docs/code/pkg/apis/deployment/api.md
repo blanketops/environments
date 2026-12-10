@@ -89,9 +89,7 @@ ApplyServiceUnit applies the Deployment and Service objects for a single Service
 func (p *K8SProvider) Teardown(ctx context.Context, deploymentIntent *intent.DeploymentIntent) error
 ```
 
-Teardown deletes the Kubernetes Deployment and Service this provider created for each ServiceUnit in the intent. Required, not optional — applyDeployment/applyService use server\-side apply with no ownerReference, so Kubernetes GC will not reclaim these when the parent Deployment CR is removed. Teardown is the only mechanism that cleans them up.
-
-Idempotent — a missing Deployment or Service is not an error. Attempts both objects for every ServiceUnit regardless of individual failures and aggregates errors, so one stuck object doesn't block cleanup of the rest.
+Teardown deletes the Kubernetes Deployment and Service this provider created for each ServiceUnit in the intent. Resources now have ownerReferences to the parent Deployment CR, so Kubernetes GC will reclaim them if Teardown isn't called. Teardown provides explicit synchronous cleanup for determinism. Idempotent — a missing Deployment or Service is not an error. Attempts both objects for every ServiceUnit regardless of individual failures and aggregates errors, so one stuck object doesn't block cleanup of the rest.
 
 <a name="KustomizationProvider"></a>
 ## type KustomizationProvider
