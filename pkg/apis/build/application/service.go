@@ -23,7 +23,7 @@ resolution. It sequences four steps in order:
  1. Map the resolved Build contract to a domain BuildSpec (Mapper).
  2. Select the correct build provider for the strategy (BackendSelector).
  3. Dispatch execution via the provider (Provider.Run).
- 4. Write the outcome back to the Build CR status (StatusWriter).
+ 4. Set conditions/Contract on the Build and persist via StatusWriter.
 
 BuildService does not own retry logic, trigger evaluation, or condition
 management — those belong to the domain and observer layers respectively.
@@ -36,6 +36,7 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
+	"github.com/blanketops/environments/core/conditions"
 	"github.com/blanketops/environments/pkg/apis/build/domain"
 	bldResolution "github.com/blanketops/environments/resolution/build/resolve"
 )
@@ -58,22 +59,30 @@ func NewBuildService(mapper *Mapper, status *StatusWriter, backend *BackendSelec
 }
 
 // Reconcile executes the full build pipeline for a resolved Build CR.
-// It maps, selects, executes, and writes status in sequence. An error from
-// any stage is forwarded to StatusWriter so the Build CR always reflects the
-// latest outcome, even on failure.
+// It maps, selects, executes, sets conditions/Contract on the Build, and persists.
 func (s *BuildService) Reconcile(ctx context.Context, resolved *bldResolution.ResolvedBuild) error {
+
+	// ------------------------------------------------
+	// 1. Map resolved → domain
+	// ------------------------------------------------
 	spec, err := s.mapper.MapResolvedToDomain(resolved)
 	if err != nil {
 		return err
 	}
+	// ------------------------------------------------
+	// 2. Select backend (github, gitlab, etc)
+	// ------------------------------------------------
 	provider := s.backend.ForSpec(spec)
+
+	// ------------------------------------------------
+	// 3. Ensure external state
+	// ------------------------------------------------
 	result, err := provider.Run(ctx, resolved, spec)
 
-	// Build conditions from outcome. This is the switch, moved from StatusWriter.
-	conditions := s.buildConditions(result, err)
+	// Set conditions and Contract on the Build object, then persist.
+	s.setConditionsAndPersist(ctx, resolved, result, err)
 
-	// Pass clean conditions to the dumb writer.
-	return s.status.Write(ctx, resolved.Build, conditions...)
+	return err
 }
 
 // Teardown reverses Reconcile — maps the resolved Build, selects the same
@@ -91,43 +100,36 @@ func (s *BuildService) Teardown(ctx context.Context, resolved *bldResolution.Res
 	return provider.Teardown(ctx, resolved)
 }
 
-// buildConditions derives metav1.Condition slice from BuildResult + error.
-// This is application logic: it knows what Success/Triggered/Error mean.
-func (s *BuildService) buildConditions(result domain.BuildResult, runErr error) []metav1.Condition {
-	now := metav1.NewTime(time.Now())
+// setConditionsAndPersist derives conditions from the provider result,
+// sets them on the Build object, and persists via StatusWriter.
+func (s *BuildService) setConditionsAndPersist(
+	ctx context.Context,
+	resolved *bldResolution.ResolvedBuild,
+	result domain.BuildResult,
+	runErr error,
+) {
+	metav1.NewTime(time.Now())
+	build := resolved.Build
 
+	var superseded []string
 	switch {
 	case runErr != nil:
-		return []metav1.Condition{{
-			Type:               "BuildFailed",
-			Status:             metav1.ConditionFalse,
-			Reason:             "BuildFailed",
-			Message:            runErr.Error(),
-			LastTransitionTime: now,
-		}}
+		conditions.SetCondition(&build.Status.Conditions, "BuildFailed", metav1.ConditionFalse, "BuildFailed", runErr.Error())
+		superseded = []string{"BuildSuccess", "BuildReady"}
 	case result.Success:
-		return []metav1.Condition{{
-			Type:               "BuildSuccess",
-			Status:             metav1.ConditionTrue,
-			Reason:             "BuildSucceeded",
-			Message:            result.Message,
-			LastTransitionTime: now,
-		}}
+		conditions.SetCondition(&build.Status.Conditions, "BuildSuccess", metav1.ConditionTrue, "BuildSucceeded", result.Message)
+		superseded = []string{"BuildFailed", "BuildReady"}
 	case result.Triggered:
-		return []metav1.Condition{{
-			Type:               "BuildReady",
-			Status:             metav1.ConditionTrue,
-			Reason:             "BuildReady",
-			Message:            "Build dispatched",
-			LastTransitionTime: now,
-		}}
+		conditions.SetCondition(&build.Status.Conditions, "BuildReady", metav1.ConditionTrue, "BuildReady", "Build dispatched")
+		superseded = []string{"BuildFailed", "BuildSuccess"}
 	default:
-		return []metav1.Condition{{
-			Type:               "BuildPending",
-			Status:             metav1.ConditionFalse,
-			Reason:             "BuildPending",
-			Message:            result.Message,
-			LastTransitionTime: now,
-		}}
+		conditions.SetCondition(&build.Status.Conditions, "BuildPending", metav1.ConditionFalse, "BuildPending", result.Message)
+		superseded = []string{}
+	}
+
+	// Persist via StatusWriter — conditions and Contract already on build object
+	if err := s.status.Write(ctx, build, superseded...); err != nil {
+		// Log but don't overwrite provider error
+		_ = err
 	}
 }

@@ -44,6 +44,12 @@ const (
 	ConditionUnknown = metav1.ConditionUnknown
 )
 
+// CoreStatusTarget receives core status summary fields derived from a
+// readiness condition so status/contract layers stay aligned.
+type CoreStatusTarget interface {
+	SetCoreStatus(ready bool, reason string, lastUpdated metav1.Time)
+}
+
 // SetCondition upserts a condition into a CR's conditions slice.
 //
 // If a condition of the same Type already exists, its Status, Reason,
@@ -60,34 +66,78 @@ const (
 // The conditions pointer must not be nil; a nil slice is initialised
 // on first write.
 func SetCondition(
-	conditions *[]metav1.Condition,
+	conds *[]metav1.Condition,
 	conditionType string,
 	status metav1.ConditionStatus,
 	reason, message string,
 ) {
-	now := metav1.NewTime(time.Now())
+	SetConditionWithTargetAt(conds, conditionType, status, reason, message, time.Now(), "", nil)
+}
 
-	if *conditions == nil {
-		*conditions = []metav1.Condition{}
+// SetConditionWithTarget upserts conditionType using the current time and,
+// when conditionType matches readyType, forwards Ready, Reason, and
+// LastUpdated to target.
+func SetConditionWithTarget(
+	conds *[]metav1.Condition,
+	conditionType string,
+	status metav1.ConditionStatus,
+	reason, message string,
+	readyType string,
+	target CoreStatusTarget,
+) metav1.Time {
+	return SetConditionWithTargetAt(conds, conditionType, status, reason, message, time.Now(), readyType, target)
+}
+
+// SetConditionWithTargetAt upserts conditionType at timestamp `at` and,
+// when conditionType matches readyType and target is non-nil, syncs Ready,
+// Reason, and LastUpdated using the exact same timestamp.
+func SetConditionWithTargetAt(
+	conds *[]metav1.Condition,
+	conditionType string,
+	status metav1.ConditionStatus,
+	reason, message string,
+	at time.Time,
+	readyType string,
+	target CoreStatusTarget,
+) metav1.Time {
+	if at.IsZero() {
+		at = time.Now()
 	}
+	now := metav1.NewTime(at)
 
-	for i, cond := range *conditions {
-		if cond.Type == conditionType {
-			(*conditions)[i].Status = status
-			(*conditions)[i].Reason = reason
-			(*conditions)[i].Message = message
-			(*conditions)[i].LastTransitionTime = now
-			return
+	if conds != nil {
+		if *conds == nil {
+			*conds = []metav1.Condition{}
+		}
+
+		updated := false
+		for i, cond := range *conds {
+			if cond.Type == conditionType {
+				(*conds)[i].Status = status
+				(*conds)[i].Reason = reason
+				(*conds)[i].Message = message
+				(*conds)[i].LastTransitionTime = now
+				updated = true
+				break
+			}
+		}
+
+		if !updated {
+			*conds = append(*conds, metav1.Condition{
+				Type:               conditionType,
+				Status:             status,
+				Reason:             reason,
+				Message:            message,
+				LastTransitionTime: now,
+			})
 		}
 	}
 
-	*conditions = append(*conditions, metav1.Condition{
-		Type:               conditionType,
-		Status:             status,
-		Reason:             reason,
-		Message:            message,
-		LastTransitionTime: now,
-	})
+	if target != nil && readyType != "" && conditionType == readyType {
+		target.SetCoreStatus(status == ConditionTrue, reason, now)
+	}
+
+	return now
 }
 
 // GetCondition returns a pointer to the condition matching conditionType,
@@ -108,11 +158,11 @@ func GetCondition(conditions []metav1.Condition, conditionType string) *metav1.C
 //
 //	if conditions.HasCondition(build.Status.Conditions, "BuildResolved", conditions.ConditionTrue) { ... }
 func HasCondition(
-	conditions []metav1.Condition,
+	conds []metav1.Condition,
 	conditionType string,
 	status metav1.ConditionStatus,
 ) bool {
-	for _, cond := range conditions {
+	for _, cond := range conds {
 		if cond.Type == conditionType && cond.Status == status {
 			return true
 		}

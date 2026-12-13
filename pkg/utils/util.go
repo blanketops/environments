@@ -33,7 +33,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	contractv1 "github.com/blanketops/environments-contract/blanketops/environments/v1alpha1"
+	gitrepodomain "github.com/blanketops/environments/pkg/apis/gitrepository/domain"
 	"github.com/blanketops/environments/pkg/apis/build/domain"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 const shortHashLen = 12
@@ -172,6 +174,16 @@ func ShortHash(hash string) string {
 		return hash[:12]
 	}
 	return hash
+}
+
+// GitRepositoryStatusToRawExtension marshals a GitRepositoryStatus to a RawExtension.
+// Used in test fixtures.
+func GitRepositoryStatusToRawExtension(status gitrepodomain.GitRepositoryStatus) *runtime.RawExtension {
+	raw, err := json.Marshal(status)
+	if err != nil {
+		panic(err)
+	}
+	return &runtime.RawExtension{Raw: raw}
 }
 
 // RunGitWithEnv runs a git command with additional environment variables.

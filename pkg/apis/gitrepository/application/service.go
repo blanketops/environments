@@ -24,11 +24,16 @@ package application
 
 import (
 	"context"
+	"time"
 
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	"github.com/blanketops/environments/core/conditions"
+	"github.com/blanketops/environments/pkg/apis/gitrepository/domain"
 	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 
-// GitRepositoryService orchestrates GitRepository reconciliation.
+// GitRepositoryService orchestrates GitRepository realization.
 type GitRepositoryService struct {
 	mapper  *Mapper
 	status  *StatusWriter
@@ -50,40 +55,63 @@ func NewGitRepositoryService(
 }
 
 // Reconcile reconciles a resolved GitRepository declaratively.
-func (s *GitRepositoryService) Reconcile(
-	ctx context.Context,
-	resolved *gitrepoResolution.ResolvedGitRepository,
-) error {
-	// ------------------------------------------------
-	// 1. Map resolved → domain
-	// ------------------------------------------------
-	domainRepo := s.mapper.MapResolvedToDomain(resolved)
+func (s *GitRepositoryService) Reconcile(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error {
+	spec, err := s.mapper.MapResolvedToDomain(resolved)
+	if err != nil {
+		return err
+	}
+	provider := s.backend.ForRepository(spec)
+	result, err := provider.Ensure(ctx, resolved.Repository, spec)
 
-	// ------------------------------------------------
-	// 2. Select backend (github, gitlab, etc)
-	// ------------------------------------------------
-	provider := s.backend.ForRepository(domainRepo)
+	// Set conditions/Contract on the GitRepository object, then persist.
+	s.setConditionsAndPersist(ctx, resolved, result, err)
 
-	// ------------------------------------------------
-	// 3. Ensure external state
-	// ------------------------------------------------
-	result, err := provider.Ensure(ctx, resolved.Repository, domainRepo)
-
-	// ------------------------------------------------
-	// 4. Write status (against CR)
-	// ------------------------------------------------
-	return s.status.Write(ctx, resolved.Repository, result, err)
+	return err
 }
 
-// Teardown removes the external resources backing a resolved GitRepository.
-// Selects the backend and delegates to the provider's Teardown. Idempotent —
-// a missing Repository or webhook is not an error. Invoked from the domain's
-// CmdDelete branch, finalizer-gated at the controller level.
-func (s *GitRepositoryService) Teardown(
+// Teardown reverses Reconcile — maps the resolved GitRepository, selects the same
+// backend provider strategy would have used, and dispatches Teardown to
+// delete the owned Repository and Webhook.
+func (s *GitRepositoryService) Teardown(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error {
+	spec, err := s.mapper.MapResolvedToDomain(resolved)
+	if err != nil {
+		spec = domain.GitRepositorySpec{}
+	}
+	provider := s.backend.ForRepository(spec)
+	return provider.Teardown(ctx, resolved.Repository, spec)
+}
+
+// setConditionsAndPersist derives conditions from the provider result,
+// sets them on the GitRepository object, and persists via StatusWriter.
+func (s *GitRepositoryService) setConditionsAndPersist(
 	ctx context.Context,
 	resolved *gitrepoResolution.ResolvedGitRepository,
-) error {
-	domainRepo := s.mapper.MapResolvedToDomain(resolved)
-	provider := s.backend.ForRepository(domainRepo)
-	return provider.Teardown(ctx, resolved.Repository, domainRepo)
+	result domain.GitRepositoryResult,
+	gitRepoErr error,
+) {
+	metav1.NewTime(time.Now())
+	repo := resolved.Repository
+
+	var superseded []string
+	switch {
+	case gitRepoErr != nil:
+		conditions.SetCondition(&repo.Status.Conditions, "RepositoryReconciled", metav1.ConditionFalse, "GitRepositoryReconcileFailed", gitRepoErr.Error())
+		conditions.SetCondition(&repo.Status.Conditions, "GitRepositoryReady", metav1.ConditionFalse, "GitRepositoryReconcileFailed", gitRepoErr.Error())
+		superseded = []string{"RepositoryReconciled", "GitRepositoryReady"}
+	case result.Success:
+		conditions.SetCondition(&repo.Status.Conditions, "RepositoryReconciled", metav1.ConditionTrue, "RepositoryReconciled", result.Message)
+		conditions.SetCondition(&repo.Status.Conditions, "GitRepositoryReady", metav1.ConditionTrue, "GitRepositoryReady", "GitRepository reconciled successfully")
+		superseded = []string{"GitRepositoryReconcileFailed"}
+	case result.Triggered:
+		conditions.SetCondition(&repo.Status.Conditions, "GitRepositoryReady", metav1.ConditionTrue, "GitRepositoryReady", "GitRepository reconciliation dispatched")
+		superseded = []string{"RepositoryReconciled", "GitRepositoryReady"}
+	default:
+		conditions.SetCondition(&repo.Status.Conditions, "GitRepositoryPending", metav1.ConditionFalse, "GitRepositoryPending", "GitRepository reconciliation pending")
+		superseded = []string{}
+	}
+
+	// Persist via StatusWriter — conditions and Contract already on repo object
+	if err := s.status.Write(ctx, repo, superseded...); err != nil {
+		_ = err
+	}
 }

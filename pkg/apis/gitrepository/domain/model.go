@@ -14,12 +14,26 @@ limitations under the License.
 */
 
 /*
-Package domain defines the pure domain model: Provider, EventType, RepositoryID, WebhookSpec, GitRepository.
+Package domain defines the pure domain model for the GitRepository domain:
+Provider, EventType, RepositoryID, WebhookSpec, GitRepository,
+GitRepositoryStatus, Result, State.
 
-See also:
-  - ./pkg/apis/gitrepository/application/mapper.go — maps resolved contracts to this domain model
+These types are the canonical semantic input and output of GitRepository
+realization. They are NOT the CRD shape. The Mapper
+(pkg/apis/gitrepository/application/mapper.go) translates the resolved
+GitRepository contract into a domain GitRepository; the StatusWriter
+serialises GitRepositoryStatus back into the CR.
+
+All types are fully resolved and immutable at runtime — no defaults are
+applied after construction. Validation happens at resolution time.
 */
 package domain
+
+import (
+	"strings"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+)
 
 // Provider identifies a supported VCS provider.
 type Provider string
@@ -45,43 +59,74 @@ type RepositoryID struct {
 	Name  string
 }
 
-// IsValid validates the repository identity.
-func (r RepositoryID) IsValid() bool {
-	return r.Owner != "" && r.Name != ""
-}
-
-// WebhookSpec declares which events the repository should emit.
-type WebhookSpec struct {
+// Webhook declares which events the repository should emit.
+type Webhook struct {
 	Events []EventType
 }
 
-// IsValid validates the webhook specification.
-func (w WebhookSpec) IsValid() bool {
-	return len(w.Events) != 0
-}
-
 // GitRepository is the domain model representing a registered source repository.
-type GitRepository struct {
+// It is the canonical semantic input to GitRepository realization.
+// Matches Build pattern: fields directly on the struct.
+type GitRepositorySpec struct {
 	Provider   Provider
 	Repository RepositoryID
-	Webhooks   []WebhookSpec
+	Webhooks   []Webhook
 }
 
-// Validate enforces domain invariants.
-func (g GitRepository) Validate() error {
-	if g.Provider == "" {
-		return ErrMissingProvider
-	}
+// GitRepositoryStatus is the internal domain status for a GitRepository
+// realization. It is serialised into the GitRepository CR's status.contract
+// field by the StatusWriter and read by downstream automation.
+// Matches BuildStatus pattern.
+type GitRepositoryStatus struct {
+	// Ready indicates that the repository and all required webhooks
+	// are realized and match desired intent.
+	Ready bool
+	// Success indicates that the realization completed successfully.
+	// False when the realization has been dispatched but not yet
+	// confirmed. The observer sets Success=true on completion.
+	Success bool
+	// Message is a human-readable summary of the current state.
+	Message string
+	// RepositoryReconciled indicates that the Crossplane Repository
+	// resource was successfully created/updated.
+	RepositoryReconciled bool
+	// GitRepositoryReady indicates the GitRepository is ready for use.
+	GitRepositoryReady bool
+	// ExternalRepositoryID is the provider's external ID for the repository.
+	ExternalRepositoryID string
+	// ExternalWebhookIDs maps webhook event types to their provider IDs.
+	ExternalWebhookIDs map[EventType]string
+	// LastFailureAt is the timestamp of the most recent failure.
+	// Optional — populated by the observer for observability only.
+	LastFailureAt *metav1.Time
+	// ExternalRepositoryURL is the provider's URL for the repository.
+	ExternalRepositoryURL string
+}
 
-	if !g.Repository.IsValid() {
-		return ErrInvalidRepository
+// RepositoryIDString returns the full "owner/name" string for the repository.
+func (r RepositoryID) String() string {
+	if r.Owner == "" || r.Name == "" {
+		return ""
 	}
+	return r.Owner + "/" + r.Name
+}
 
-	for _, wh := range g.Webhooks {
-		if !wh.IsValid() {
-			return ErrInvalidWebhook
-		}
+// WebhookString returns a comma-separated string of event types.
+func (w Webhook) String() string {
+	var events []string
+	for _, e := range w.Events {
+		events = append(events, string(e))
 	}
+	return strings.Join(events, ",")
+}
 
-	return nil
+// ExternalRepositoryURLFromID constructs the provider URL from the repository ID.
+// Currently only supports GitHub.
+func ExternalRepositoryURLFromID(provider Provider, repoID string) string {
+	switch provider {
+	case ProviderGitHub:
+		return "https://github.com/" + repoID
+	default:
+		return ""
+	}
 }

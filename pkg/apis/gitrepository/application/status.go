@@ -10,84 +10,82 @@ Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
-limitations under the License.n
+limitations under the License.
 */
 
 /*
-Package application derives and sets the Ready condition on GitRepository CR status in-memory.
+This file owns the StatusWriter — the persistence boundary between the
+GitRepository domain's in-memory conditions and the CR status subresource.
 
-See also:
-  - ./pkg/apis/gitrepository/api/provider.go — Provider interface implemented here
-  - ./pkg/apis/gitrepository/domain/model.go — domain types consumed here
+The StatusWriter is deliberately dumb: it does not derive conditions, manage
+contract state, or preserve domain flags. It just calls Status().Update() on the
+passed GitRepository object (conditions + Contract already set by the domain). No re-fetch, no retries.
 */
 package application
 
 import (
 	"context"
-	"time"
 
-	"k8s.io/apimachinery/pkg/api/meta"
+	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	sourcesv1alpha1 "github.com/blanketops/environments-api/api/sources/v1alpha1"
-	"github.com/blanketops/environments/pkg/apis/gitrepository/domain"
 )
 
-const (
-	ConditionReady = "Ready"
-)
-
-// StatusWriter mutates GitRepository status IN-MEMORY only.
-// Persistence is owned exclusively by the controller layer.
-type StatusWriter struct{}
-
-// NewStatusWriter constructs a StatusWriter.
-func NewStatusWriter() *StatusWriter {
-	return &StatusWriter{}
+// StatusWriter persists the GitRepository CR status as-is.
+// It does NOT derive conditions, manage contract state, or preserve domain flags.
+// It just calls Status().Update() on the passed GitRepository object (conditions + Contract already set).
+// No re-fetch, no retries, no merging — the caller handles all that.
+type StatusWriter struct {
+	// Client is the Kubernetes client used for status reads and writes.
+	Client client.Client
+	// Log is the logger instance for this writer.
+	Log logr.Logger
 }
 
-// Write derives a Ready condition from result/err and sets it on cr's
-// status in memory; the caller is responsible for persisting it.
-func (w *StatusWriter) Write(
-	_ context.Context, // intentionally unused: no API calls here
-	cr *sourcesv1alpha1.GitRepository,
-	result domain.Result,
-	err error,
-) error {
-	now := metav1.NewTime(time.Now())
+// NewStatusWriter constructs a StatusWriter.
+func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
+	return &StatusWriter{
+		Client: c,
+		Log:    log.WithName("gitrepository-status-writer"),
+	}
+}
 
-	cond := metav1.Condition{
-		Type:               ConditionReady,
-		ObservedGeneration: cr.Generation,
-		LastTransitionTime: now,
+// Write persists the GitRepository CR status as-is.
+// The caller must have already set conditions and Contract on the GitRepository object.
+// This writer just calls Status().Update() — no re-fetch, no retries, no merging.
+// superseded condition types are removed from the GitRepository's conditions before persisting.
+func (w *StatusWriter) Write(ctx context.Context, cr *sourcesv1alpha1.GitRepository, superseded ...string) error {
+	log := w.Log.WithValues("gitrepository", cr.Name, "namespace", cr.Namespace)
+
+	// Remove superseded conditions
+	for _, condType := range superseded {
+		if removed := removeCondition(cr.Status.Conditions, condType); len(
+			removed,
+		) != len(
+			cr.Status.Conditions,
+		) {
+			cr.Status.Conditions = removed
+			log.Info("condition removed", "type", condType)
+		}
 	}
 
-	switch result.State {
-	case domain.StateReady:
-		cond.Status = metav1.ConditionTrue
-		cond.Reason = "Ready"
-		cond.Message = result.Reason
-
-	case domain.StatePending:
-		cond.Status = metav1.ConditionFalse
-		cond.Reason = "Pending"
-		cond.Message = result.Reason
-
-	case domain.StateError:
-		cond.Status = metav1.ConditionFalse
-		cond.Reason = "Error"
-		cond.Message = result.Reason
+	if err := w.Client.Status().Update(ctx, cr); err != nil {
+		log.Error(err, "failed to persist gitrepository status")
+		return err
 	}
-
-	// Hard errors override domain message (controller / provider failures)
-	if err != nil {
-		cond.Status = metav1.ConditionFalse
-		cond.Reason = "Error"
-		cond.Message = err.Error()
-	}
-
-	// Single authoritative condition mutation
-	meta.SetStatusCondition(&cr.Status.Conditions, cond)
-
+	log.Info("gitrepository status persisted")
 	return nil
+}
+
+// removeCondition returns conds without the condition of the given type.
+func removeCondition(conds []metav1.Condition, condType string) []metav1.Condition {
+	kept := conds[:0:0]
+	for _, c := range conds {
+		if c.Type != condType {
+			kept = append(kept, c)
+		}
+	}
+	return kept
 }

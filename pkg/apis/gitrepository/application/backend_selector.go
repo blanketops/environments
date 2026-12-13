@@ -46,7 +46,7 @@ func NewBackendSelector(github api.Provider) *BackendSelector {
 
 // ForRepository selects a provider based on repository spec.
 func (b *BackendSelector) ForRepository(
-	spec domain.GitRepository,
+	spec domain.GitRepositorySpec,
 ) api.Provider {
 	switch strings.ToLower(string(spec.Provider)) {
 	case "github":
