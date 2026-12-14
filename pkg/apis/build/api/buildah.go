@@ -91,10 +91,7 @@ func NewBuildahProvider(
 //
 // Timeout is intentionally omitted from the Shipwright BuildSpec — timeout
 // policy is enforced at the BuildRun level by Shipwright's own machinery.
-func (p *BuildahProvider) CreateBuildSpec(
-	spec domain.BuildSpec,
-	build *buildResolution.ResolvedBuild,
-) (*shipwrightv1alpha1.Build, error) {
+func (p *BuildahProvider) CreateBuildSpec(spec domain.BuildSpec, build *buildResolution.ResolvedBuild) (*shipwrightv1alpha1.Build, error) {
 	if spec.SourceURL == "" {
 		return nil, fmt.Errorf("missing source URL")
 	}
@@ -116,7 +113,7 @@ func (p *BuildahProvider) CreateBuildSpec(
 		revision = sha
 	}
 
-	ship := &shipwrightv1alpha1.Build{
+	return &shipwrightv1alpha1.Build{
 		Name:      build.Build.Name,
 		Namespace: build.Build.Namespace,
 		Labels: map[string]string{
@@ -138,11 +135,8 @@ func (p *BuildahProvider) CreateBuildSpec(
 				Image:       image,
 				Credentials: secretRef(spec.ServiceAccountSecret),
 			},
-			// Timeout intentionally omitted — enforced at BuildRun level.
 		},
-	}
-
-	return ship, nil
+	}, nil
 }
 
 // -----------------------------------------------------------------------------
@@ -156,11 +150,7 @@ func (p *BuildahProvider) CreateBuildSpec(
 // Labels carry the execution identity for the buildrun observer to resolve
 // the owning Build CR and for retry counting (list by build name + hash).
 // The full hash is preserved in an annotation for audit purposes.
-func (p *BuildahProvider) CreateBuildRunSpec(
-	build *buildResolution.ResolvedBuild,
-	shipwrightBuild *shipwrightv1alpha1.Build,
-	fullHash string,
-) *shipwrightv1alpha1.BuildRun {
+func (p *BuildahProvider) CreateBuildRunSpec(build *buildResolution.ResolvedBuild, shipwrightBuild *shipwrightv1alpha1.Build, fullHash string) *shipwrightv1alpha1.BuildRun {
 	short := utils.ShortHash(fullHash)
 	name := fmt.Sprintf("%s-%s", build.Build.Name, short)
 
@@ -173,14 +163,10 @@ func (p *BuildahProvider) CreateBuildRunSpec(
 			"shipwright-build":          shipwrightBuild.Name,
 		},
 		Annotations: map[string]string{
-			// Full hash preserved for audit; short hash used for run
-			// naming and label-based lookups.
 			"build.blanketops.dev/hash": fullHash,
 		},
 		Spec: shipwrightv1alpha1.BuildRunSpec{
-			BuildRef: &shipwrightv1alpha1.BuildRef{
-				Name: shipwrightBuild.Name,
-			},
+			BuildRef:       &shipwrightv1alpha1.BuildRef{Name: shipwrightBuild.Name},
 			ServiceAccount: runServiceAccount(build),
 		},
 	}
@@ -202,11 +188,7 @@ func (p *BuildahProvider) CreateBuildRunSpec(
 // created if no run for the current execution hash exists — a hash collision
 // (same spec + same trigger context) is treated as "already triggered" and
 // the existing run is reused.
-func (p *BuildahProvider) Run(
-	ctx context.Context,
-	build *buildResolution.ResolvedBuild,
-	spec domain.BuildSpec,
-) (domain.BuildResult, error) {
+func (p *BuildahProvider) Run(ctx context.Context, build *buildResolution.ResolvedBuild, spec domain.BuildSpec) (domain.BuildResult, error) {
 	result := domain.BuildResult{
 		Success: false,
 		Message: "",
@@ -220,12 +202,6 @@ func (p *BuildahProvider) Run(
 		spec.StrategyName,
 	)
 
-	// ------------------------------------------------
-	// Stage 1: Upsert the Shipwright Build.
-	//
-	// The Build object declares the strategy, source, and output image.
-	// It is stable across retries — only the BuildRun varies per execution.
-	// ------------------------------------------------
 	shipBuild, err := p.CreateBuildSpec(spec, build)
 	if err != nil {
 		result.Message = err.Error()
@@ -256,15 +232,11 @@ func (p *BuildahProvider) Run(
 		return result, getErr
 	}
 
-	// ------------------------------------------------
-	// Stage 2: Create the BuildRun (idempotent by hash).
-	//
-	// The execution hash combines the resolved spec and trigger context
-	// (commit SHA, retry attempt, trigger type). A run already exists for
-	// this hash if and only if this exact execution was already dispatched —
-	// in that case we skip creation and return Triggered=true against the
-	// existing run.
-	// ------------------------------------------------
+	if err := PatchBuildTriggerFromGitHubEvent(ctx, p.Client, build.Build); err != nil {
+		result.Message = err.Error()
+		return result, err
+	}
+
 	tc := ExtractTriggerContext(build.Build)
 	hash, err := utils.ComputeExecutionHash(buildContract.ToBuildContract(build.Spec), tc)
 
@@ -328,19 +300,13 @@ func (p *BuildahProvider) Run(
 // would eventually reclaim these once the parent Build CR is deleted, but
 // teardown deletes explicitly and synchronously rather than depending on
 // GC timing to complete before the finalizer is removed.
-func (p *BuildahProvider) Teardown(
-	ctx context.Context,
-	build *buildResolution.ResolvedBuild,
-) error {
+func (p *BuildahProvider) Teardown(ctx context.Context, build *buildResolution.ResolvedBuild) error {
 	if build == nil || build.Build == nil {
 		return nil
 	}
 
 	name := client.ObjectKeyFromObject(build.Build)
 
-	// ------------------------------------------------
-	// Delete all BuildRuns for this Build (may be more than one).
-	// ------------------------------------------------
 	var runs shipwrightv1alpha1.BuildRunList
 	if err := p.Client.List(ctx, &runs,
 		client.InNamespace(build.Build.Namespace),
@@ -356,9 +322,6 @@ func (p *BuildahProvider) Teardown(
 		}
 	}
 
-	// ------------------------------------------------
-	// Delete the Shipwright Build.
-	// ------------------------------------------------
 	shipBuild := &shipwrightv1alpha1.Build{
 		Name:      build.Build.Name,
 		Namespace: build.Build.Namespace,

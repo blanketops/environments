@@ -87,6 +87,12 @@ type GitRepositoryStatus struct {
 	Success bool
 	// Message is a human-readable summary of the current state.
 	Message string
+	// Reason is a machine-readable single word summarising the current state.
+	// Matches the .status.contract.reason print column on the CRD.
+	Reason string
+	// LastUpdated is the timestamp of the most recent status write.
+	// Matches the .status.contract.lastUpdated print column on the CRD.
+	LastUpdated *metav1.Time
 	// RepositoryReconciled indicates that the Crossplane Repository
 	// resource was successfully created/updated.
 	RepositoryReconciled bool

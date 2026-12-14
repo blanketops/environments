@@ -40,6 +40,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
+	"github.com/blanketops/environments/core/conditions"
 )
 
 // StatusWriter persists Domain conditions to the CR status.
@@ -69,7 +70,7 @@ func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 func (w *StatusWriter) Write(
 	ctx context.Context,
 	cr *networksv1alpha1.Domain,
-	conditions ...metav1.Condition,
+	conds ...metav1.Condition,
 ) error {
 	log := w.Log.WithValues("domain", cr.Name, "namespace", cr.Namespace)
 
@@ -80,7 +81,7 @@ func (w *StatusWriter) Write(
 			return err
 		}
 
-		for _, cond := range conditions {
+		for _, cond := range conds {
 			latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
 			log.Info(
 				"condition merged",
@@ -103,13 +104,8 @@ func (w *StatusWriter) Write(
 	})
 }
 
-// mergeCondition upserts newCond into conds by Type.
+// mergeCondition upserts newCond by Type; see conditions.Merge.
 func mergeCondition(conds []metav1.Condition, newCond metav1.Condition) []metav1.Condition {
-	for i, c := range conds {
-		if c.Type == newCond.Type {
-			conds[i] = newCond
-			return conds
-		}
-	}
-	return append(conds, newCond)
+	conditions.Merge(&conds, newCond)
+	return conds
 }

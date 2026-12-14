@@ -37,7 +37,6 @@ import (
 	repov1alpha1 "github.com/crossplane-contrib/provider-upjet-github/apis/cluster/repo/v1alpha1"
 	v2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 	"github.com/go-logr/logr"
-	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -69,12 +68,7 @@ type GitHubProvider struct {
 }
 
 // NewGitHubProvider constructs a GitHubProvider with the given dependencies.
-func NewGitHubProvider(
-	client client.Client,
-	scheme *runtime.Scheme,
-	log logr.Logger,
-	recorder events.EventRecorder,
-) *GitHubProvider {
+func NewGitHubProvider(client client.Client, scheme *runtime.Scheme, log logr.Logger, recorder events.EventRecorder) *GitHubProvider {
 	return &GitHubProvider{
 		Client:   client,
 		Scheme:   scheme,
@@ -113,10 +107,7 @@ func providerConfigRef() *v2.Reference {
 
 // CreateRepositorySpec translates a GitRepository CR and domain.GitRepository
 // spec into a Crossplane Repository resource.
-func (p *GitHubProvider) CreateRepositorySpec(
-	cr *sourcesv1alpha1.GitRepository,
-	spec domain.GitRepositorySpec,
-) *repov1alpha1.Repository {
+func (p *GitHubProvider) CreateRepositorySpec(cr *sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec) *repov1alpha1.Repository {
 	repoName := targetRepoName(cr, spec)
 	visibility := defaultVisibility
 
@@ -143,10 +134,7 @@ func (p *GitHubProvider) CreateRepositorySpec(
 
 // CreateRepositoryWebhookSpec translates a GitRepository CR and
 // domain.GitRepository spec into a Crossplane RepositoryWebhook resource.
-func (p *GitHubProvider) CreateRepositoryWebhookSpec(
-	cr *sourcesv1alpha1.GitRepository,
-	spec domain.GitRepositorySpec,
-) *repov1alpha1.RepositoryWebhook {
+func (p *GitHubProvider) CreateRepositoryWebhookSpec(cr *sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec) *repov1alpha1.RepositoryWebhook {
 	seen := make(map[string]struct{})
 	events := make([]*string, 0)
 	for _, wh := range spec.Webhooks {
@@ -216,11 +204,7 @@ func (p *GitHubProvider) CreateRepositoryWebhookSpec(
 // Ensure reconciles the Crossplane Repository and RepositoryWebhook resources
 // backing cr against spec. Returns a GitRepositoryResult indicating the outcome.
 // No validation is performed here — validation happens at resolution time.
-func (p *GitHubProvider) Ensure(
-	ctx context.Context,
-	cr *sourcesv1alpha1.GitRepository,
-	spec domain.GitRepositorySpec,
-) (domain.GitRepositoryResult, error) {
+func (p *GitHubProvider) Ensure(ctx context.Context, cr *sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec) (domain.GitRepositoryResult, error) {
 	res := domain.GitRepositoryResult{
 		Success:   false,
 		Triggered: false,
@@ -243,19 +227,16 @@ func (p *GitHubProvider) Ensure(
 
 	if apierrors.IsNotFound(getErr) {
 		if err := p.Client.Create(ctx, repo); err != nil {
-			p.recordEvent(cr, corev1.EventTypeWarning, "EnsureRepositoryFailed", err.Error())
 			res.Message = err.Error()
 			return res, err
 		}
 	} else if getErr == nil {
 		repo.ResourceVersion = foundRepo.ResourceVersion
 		if err := p.Client.Update(ctx, repo); err != nil {
-			p.recordEvent(cr, corev1.EventTypeWarning, "EnsureRepositoryFailed", err.Error())
 			res.Message = err.Error()
 			return res, err
 		}
 	} else {
-		p.recordEvent(cr, corev1.EventTypeWarning, "EnsureRepositoryFailed", getErr.Error())
 		res.Message = getErr.Error()
 		return res, getErr
 	}
@@ -269,25 +250,21 @@ func (p *GitHubProvider) Ensure(
 		hookErr := p.Client.Get(ctx, client.ObjectKeyFromObject(webhook), foundHook)
 		if apierrors.IsNotFound(hookErr) {
 			if err := p.Client.Create(ctx, webhook); err != nil {
-				p.recordEvent(cr, corev1.EventTypeWarning, "EnsureWebhookFailed", err.Error())
 				res.Message = err.Error()
 				return res, err
 			}
 		} else if hookErr == nil {
 			webhook.ResourceVersion = foundHook.ResourceVersion
 			if err := p.Client.Update(ctx, webhook); err != nil {
-				p.recordEvent(cr, corev1.EventTypeWarning, "EnsureWebhookFailed", err.Error())
 				res.Message = err.Error()
 				return res, err
 			}
 		} else {
-			p.recordEvent(cr, corev1.EventTypeWarning, "EnsureWebhookFailed", hookErr.Error())
 			res.Message = hookErr.Error()
 			return res, hookErr
 		}
 	} else {
 		if err := p.Client.Delete(ctx, webhook); err != nil && !apierrors.IsNotFound(err) {
-			p.recordEvent(cr, corev1.EventTypeWarning, "CleanupWebhookFailed", err.Error())
 			res.Message = err.Error()
 			return res, err
 		}
@@ -300,11 +277,12 @@ func (p *GitHubProvider) Ensure(
 		"repository",
 		targetRepoName(cr, spec),
 	)
-	p.recordEvent(cr, corev1.EventTypeNormal, "Ensured", "GitHub repository resources reconciled")
 
-	res.Success = true
+	// Applied is not Ready: only the observer, reading the provider's own
+	// Ready condition, may say the repository exists.
+	res.Success = false
 	res.Triggered = true
-	res.Message = "GitHub repository and webhook reconciled"
+	res.Message = "applied; waiting for the provider"
 	return res, nil
 }
 
@@ -312,11 +290,7 @@ func (p *GitHubProvider) Ensure(
 // Crossplane Repository created for cr, and waits until both are gone.
 //
 // Idempotent — missing resources are ignored.
-func (p *GitHubProvider) Teardown(
-	ctx context.Context,
-	cr *sourcesv1alpha1.GitRepository,
-	spec domain.GitRepositorySpec,
-) error {
+func (p *GitHubProvider) Teardown(ctx context.Context, cr *sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec) error {
 	if cr == nil || cr.Name == "" {
 		return nil
 	}
@@ -336,7 +310,6 @@ func (p *GitHubProvider) Teardown(
 		},
 	}
 	if err := p.Client.Delete(ctx, webhook); err != nil && !apierrors.IsNotFound(err) {
-		p.recordEvent(cr, corev1.EventTypeWarning, "TeardownWebhookFailed", err.Error())
 		return fmt.Errorf("delete repository webhook %s: %w", webhook.Name, err)
 	}
 
@@ -349,7 +322,6 @@ func (p *GitHubProvider) Teardown(
 		},
 	}
 	if err := p.Client.Delete(ctx, repo); err != nil && !apierrors.IsNotFound(err) {
-		p.recordEvent(cr, corev1.EventTypeWarning, "TeardownRepositoryFailed", err.Error())
 		return fmt.Errorf("delete repository %s: %w", repo.Name, err)
 	}
 
@@ -373,17 +345,6 @@ func (p *GitHubProvider) Teardown(
 		return fmt.Errorf("waiting for crossplane resources to finish deleting: %s", strings.Join(pending, ", "))
 	}
 
-	p.recordEvent(cr, corev1.EventTypeNormal, "TeardownComplete", "GitHub repository resources deleted")
 	p.Log.Info("provider.teardown: complete", "gitrepository", cr.Name)
 	return nil
-}
-
-func (p *GitHubProvider) recordEvent(
-	cr *sourcesv1alpha1.GitRepository,
-	eventType, reason, note string,
-) {
-	if p.Recorder == nil || cr == nil {
-		return
-	}
-	p.Recorder.Eventf(cr, nil, eventType, reason, reason, note)
 }

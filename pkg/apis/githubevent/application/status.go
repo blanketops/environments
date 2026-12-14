@@ -127,7 +127,7 @@ func (w *StatusWriter) Write(
 			cond.Status,
 			cond.Reason,
 			cond.Message,
-			cond.LastTransitionTime.Time,
+			cond.LastTransitionTime,
 			readyType,
 			target,
 		)

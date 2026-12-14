@@ -24,11 +24,12 @@ package application
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 
-	"github.com/blanketops/environments/core/conditions"
 	"github.com/blanketops/environments/pkg/apis/gitrepository/domain"
 	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
@@ -81,37 +82,45 @@ func (s *GitRepositoryService) Teardown(ctx context.Context, resolved *gitrepoRe
 	return provider.Teardown(ctx, resolved.Repository, spec)
 }
 
-// setConditionsAndPersist derives conditions from the provider result,
-// sets them on the GitRepository object, and persists via StatusWriter.
+// setConditionsAndPersist writes the contract status derived from the provider
+// result. Conditions are owned by the domain (stage conditions) and the observer
+// (RepositoryReady/WebhookReady). The service writes only the contract — no
+// condition writes here — matching the Build service pattern.
 func (s *GitRepositoryService) setConditionsAndPersist(
 	ctx context.Context,
 	resolved *gitrepoResolution.ResolvedGitRepository,
 	result domain.GitRepositoryResult,
 	gitRepoErr error,
 ) {
-	metav1.NewTime(time.Now())
+	now := metav1.NewTime(time.Now())
 	repo := resolved.Repository
 
-	var superseded []string
-	switch {
-	case gitRepoErr != nil:
-		conditions.SetCondition(&repo.Status.Conditions, "RepositoryReconciled", metav1.ConditionFalse, "GitRepositoryReconcileFailed", gitRepoErr.Error())
-		conditions.SetCondition(&repo.Status.Conditions, "GitRepositoryReady", metav1.ConditionFalse, "GitRepositoryReconcileFailed", gitRepoErr.Error())
-		superseded = []string{"RepositoryReconciled", "GitRepositoryReady"}
-	case result.Success:
-		conditions.SetCondition(&repo.Status.Conditions, "RepositoryReconciled", metav1.ConditionTrue, "RepositoryReconciled", result.Message)
-		conditions.SetCondition(&repo.Status.Conditions, "GitRepositoryReady", metav1.ConditionTrue, "GitRepositoryReady", "GitRepository reconciled successfully")
-		superseded = []string{"GitRepositoryReconcileFailed"}
-	case result.Triggered:
-		conditions.SetCondition(&repo.Status.Conditions, "GitRepositoryReady", metav1.ConditionTrue, "GitRepositoryReady", "GitRepository reconciliation dispatched")
-		superseded = []string{"RepositoryReconciled", "GitRepositoryReady"}
-	default:
-		conditions.SetCondition(&repo.Status.Conditions, "GitRepositoryPending", metav1.ConditionFalse, "GitRepositoryPending", "GitRepository reconciliation pending")
-		superseded = []string{}
+	// Build the contract status from the provider result. The observer merges
+	// Ready/Success on top of this once Crossplane resources confirm readiness.
+	contractStatus := domain.GitRepositoryStatus{
+		Success:               result.Success,
+		Message:               result.Message,
+		Reason:                "GitRepositoryDispatched",
+		LastUpdated:           &now,
+		RepositoryReconciled:  result.Success,
+		ExternalRepositoryID:  result.ExternalRepositoryID,
+		ExternalWebhookIDs:    result.ExternalWebhookIDs,
+		ExternalRepositoryURL: result.ExternalRepositoryURL,
+	}
+	if gitRepoErr != nil {
+		contractStatus.Success = false
+		contractStatus.RepositoryReconciled = false
+		contractStatus.Message = gitRepoErr.Error()
+		contractStatus.Reason = "ReconcileFailed"
+		contractStatus.LastFailureAt = &now
+	}
+	raw, err := json.Marshal(contractStatus)
+	if err == nil {
+		repo.Status.Contract = runtime.RawExtension{Raw: raw}
 	}
 
-	// Persist via StatusWriter — conditions and Contract already on repo object
-	if err := s.status.Write(ctx, repo, superseded...); err != nil {
+	// Persist via StatusWriter — contract set above, conditions owned by domain/observer.
+	if err := s.status.Write(ctx, repo); err != nil {
 		_ = err
 	}
 }

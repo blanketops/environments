@@ -80,12 +80,7 @@ type KanikoProvider struct {
 
 // NewKanikoProvider constructs a KanikoProvider with the given dependencies.
 // rec may be nil — the provider does not emit events directly.
-func NewKanikoProvider(
-	client client.Client,
-	scheme *runtime.Scheme,
-	log logr.Logger,
-	recorder events.EventRecorder,
-) *KanikoProvider {
+func NewKanikoProvider(client client.Client, scheme *runtime.Scheme, log logr.Logger, recorder events.EventRecorder) *KanikoProvider {
 	return &KanikoProvider{Client: client, Scheme: scheme, Log: log, Recorder: recorder}
 }
 
@@ -103,10 +98,7 @@ func NewKanikoProvider(
 //
 // Timeout is intentionally omitted from the Shipwright BuildSpec — timeout
 // policy is enforced at the BuildRun level by Shipwright's own machinery.
-func (p *KanikoProvider) CreateBuildSpec(
-	spec domain.BuildSpec,
-	build *buildResolution.ResolvedBuild,
-) (*shipwrightv1alpha1.Build, error) {
+func (p *KanikoProvider) CreateBuildSpec(spec domain.BuildSpec, build *buildResolution.ResolvedBuild) (*shipwrightv1alpha1.Build, error) {
 	if spec.SourceURL == "" {
 		return nil, fmt.Errorf("missing source URL")
 	}
@@ -174,14 +166,12 @@ func replaceImageTag(image, tag string) string {
 // Labels carry the execution identity for the buildrun observer to resolve
 // the owning Build CR and for retry counting (list by build name + hash).
 // The full hash is preserved in an annotation for audit purposes.
-func (p *KanikoProvider) CreateBuildRunSpec(
-	build *buildResolution.ResolvedBuild,
-	shipwrightBuild *shipwrightv1alpha1.Build,
-	fullHash string,
-) *shipwrightv1alpha1.BuildRun {
+func (p *KanikoProvider) CreateBuildRunSpec(build *buildResolution.ResolvedBuild, shipwrightBuild *shipwrightv1alpha1.Build, fullHash string) *shipwrightv1alpha1.BuildRun {
 	short := utils.ShortHash(fullHash)
+	name := fmt.Sprintf("%s-%s", build.Build.Name, short)
+
 	return &shipwrightv1alpha1.BuildRun{
-		Name:      fmt.Sprintf("%s-%s", build.Build.Name, short),
+		Name:      name,
 		Namespace: build.Build.Namespace,
 		Labels: map[string]string{
 			"build.blanketops.dev/name": build.Build.Name,
@@ -214,12 +204,8 @@ func (p *KanikoProvider) CreateBuildRunSpec(
 // created if no run for the current execution hash exists — a hash collision
 // (same spec + same trigger context) is treated as "already triggered" and
 // the existing run is reused.
-func (p *KanikoProvider) Run(
-	ctx context.Context,
-	build *buildResolution.ResolvedBuild,
-	spec domain.BuildSpec,
-) (domain.BuildResult, error) {
-	res := domain.BuildResult{
+func (p *KanikoProvider) Run(ctx context.Context, build *buildResolution.ResolvedBuild, spec domain.BuildSpec) (domain.BuildResult, error) {
+	result := domain.BuildResult{
 		Success: false,
 		Message: "",
 	}
@@ -232,17 +218,15 @@ func (p *KanikoProvider) Run(
 		spec.StrategyName,
 	)
 
-	// ------------------------------------------------
-	// Stage 1: Upsert the Shipwright Build.
-	// ------------------------------------------------
 	shipBuild, err := p.CreateBuildSpec(spec, build)
 	if err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
+
 	if err := controllerutil.SetControllerReference(build.Build, shipBuild, p.Scheme); err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 
 	foundBuild := &shipwrightv1alpha1.Build{}
@@ -250,42 +234,39 @@ func (p *KanikoProvider) Run(
 
 	if apierrors.IsNotFound(getErr) {
 		if err := p.Client.Create(ctx, shipBuild); err != nil {
-			res.Message = err.Error()
-			return res, err
+			result.Message = err.Error()
+			return result, err
 		}
 	} else if getErr == nil {
 		shipBuild.ResourceVersion = foundBuild.ResourceVersion
 		if err := p.Client.Update(ctx, shipBuild); err != nil {
-			res.Message = err.Error()
-			return res, err
+			result.Message = err.Error()
+			return result, err
 		}
 	} else {
-		res.Message = getErr.Error()
-		return res, getErr
+		result.Message = getErr.Error()
+		return result, getErr
 	}
 
 	if err := PatchBuildTriggerFromGitHubEvent(ctx, p.Client, build.Build); err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 
-	// ------------------------------------------------
-	// Stage 2: Create the BuildRun (idempotent by hash).
-	// ------------------------------------------------
 	tc := ExtractTriggerContext(build.Build)
 	hash, err := utils.ComputeExecutionHash(buildContract.ToBuildContract(build.Spec), tc)
 
 	p.Log.Info("execution identity", "retryAttempt", tc.RetryAttempt, "triggerType", tc.Type)
 
 	if err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 
 	buildRun := p.CreateBuildRunSpec(build, shipBuild, hash)
 	if err := controllerutil.SetControllerReference(build.Build, buildRun, p.Scheme); err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 
 	foundRun := &shipwrightv1alpha1.BuildRun{}
@@ -293,20 +274,17 @@ func (p *KanikoProvider) Run(
 
 	if apierrors.IsNotFound(getErr) {
 		if err := p.Client.Create(ctx, buildRun); err != nil {
-			res.Message = err.Error()
-			return res, err
+			result.Message = err.Error()
+			return result, err
 		}
 	} else if getErr != nil {
-		res.Message = getErr.Error()
-		return res, getErr
+		result.Message = getErr.Error()
+		return result, getErr
 	}
 
-	// ------------------------------------------------
-	// Execution dispatched — return intent result.
-	// ------------------------------------------------
-	res.Triggered = true
-	res.ExecutionRef = buildRun.Name
-	res.Message = "BuildRun " + buildRun.Name + "created"
+	result.Triggered = true
+	result.ExecutionRef = buildRun.Name
+	result.Message = "BuildRun " + buildRun.Name + "created"
 
 	p.Log.Info(
 		"provider.run: orchestration complete",
@@ -317,7 +295,7 @@ func (p *KanikoProvider) Run(
 		"image",
 		spec.Image,
 	)
-	return res, nil
+	return result, nil
 }
 
 // PatchBuildTriggerFromGitHubEvent looks up the latest push GitHubEvent for
@@ -326,11 +304,7 @@ func (p *KanikoProvider) Run(
 //
 // This is called by the provider before creating the BuildRun so the
 // execution hash includes the correct commit SHA.
-func PatchBuildTriggerFromGitHubEvent(
-	ctx context.Context,
-	c client.Client,
-	build *buildv1.Build,
-) error {
+func PatchBuildTriggerFromGitHubEvent(ctx context.Context, c client.Client, build *buildv1.Build) error {
 	appName := build.Labels["environments.blanketops.dev/name"]
 	if appName == "" {
 		return nil
@@ -408,9 +382,6 @@ func (p *KanikoProvider) Teardown(ctx context.Context, build *buildResolution.Re
 
 	name := client.ObjectKeyFromObject(build.Build)
 
-	// ------------------------------------------------
-	// Delete all BuildRuns for this Build (may be more than one).
-	// ------------------------------------------------
 	var runs shipwrightv1alpha1.BuildRunList
 	if err := p.Client.List(ctx, &runs,
 		client.InNamespace(build.Build.Namespace),
@@ -426,9 +397,6 @@ func (p *KanikoProvider) Teardown(ctx context.Context, build *buildResolution.Re
 		}
 	}
 
-	// ------------------------------------------------
-	// Delete the Shipwright Build.
-	// ------------------------------------------------
 	shipBuild := &shipwrightv1alpha1.Build{
 		Name:      build.Build.Name,
 		Namespace: build.Build.Namespace,
