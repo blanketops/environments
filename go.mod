@@ -11,7 +11,7 @@ require (
 	github.com/cert-manager/cert-manager v1.21.3
 	github.com/fluxcd/kustomize-controller/api v1.10.3
 	github.com/fluxcd/pkg/apis/meta v1.40.0
-	github.com/fluxcd/source-controller/api v1.10.2
+	github.com/fluxcd/source-controller/api v1.10.3
 	github.com/go-git/go-git/v5 v5.19.4
 	github.com/go-logr/logr v1.4.4
 	github.com/magefile/mage v1.17.2
