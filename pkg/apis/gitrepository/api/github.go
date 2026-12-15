@@ -104,8 +104,9 @@ func buildRepository(
 		Kind:       "Repository",
 		Name:       repositoryResourceName(cr),
 		Labels: map[string]string{
-			"sources.blanketops.dev/gitrepository": cr.Name,
-			"sources.blanketops.dev/provider":      string(spec.Provider),
+			"sources.blanketops.dev/gitrepository-name":      cr.Name,
+			"sources.blanketops.dev/gitrepository-namespace": cr.Namespace,
+			"sources.blanketops.dev/provider":                string(spec.Provider),
 		},
 		Spec: RepositorySpec{
 			ProviderConfigRef: ProviderConfigRef{
@@ -144,8 +145,9 @@ func buildRepositoryWebhook(
 		Kind:       "RepositoryWebhook",
 		Name:       webhookResourceName(cr),
 		Labels: map[string]string{
-			"sources.blanketops.dev/gitrepository": cr.Name,
-			"sources.blanketops.dev/provider":      string(spec.Provider),
+			"sources.blanketops.dev/gitrepository-name":      cr.Name,
+			"sources.blanketops.dev/gitrepository-namespace": cr.Namespace,
+			"sources.blanketops.dev/provider":                string(spec.Provider),
 		},
 		Spec: RepositoryWebhookSpec{
 			ProviderConfigRef: ProviderConfigRef{
@@ -209,8 +211,9 @@ func buildDeployKey(
 		Kind:       "DeployKey",
 		Name:       deployKeyResourceName(cr),
 		Labels: map[string]string{
-			"sources.blanketops.dev/gitrepository": cr.Name,
-			"sources.blanketops.dev/provider":      string(spec.Provider),
+			"sources.blanketops.dev/gitrepository-name":      cr.Name,
+			"sources.blanketops.dev/gitrepository-namespace": cr.Namespace,
+			"sources.blanketops.dev/provider":                string(spec.Provider),
 		},
 		Spec: DeployKeySpec{
 			ProviderConfigRef: ProviderConfigRef{
