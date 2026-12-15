@@ -26,12 +26,14 @@ import (
 	"time"
 
 	"github.com/go-logr/logr"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	env1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/core/conditions"
 	"github.com/blanketops/environments/pkg/apis/deployment/domain"
 )
 
@@ -95,6 +97,8 @@ func (w *StatusWriter) WriteDeploymentResult(
 
 		// Re-apply condition on every attempt.
 		latest.Status.Conditions = mergeCondition(latest.Status.Conditions, condition)
+		// Objects written by earlier releases carry a Reconciling condition.
+		meta.RemoveStatusCondition(&latest.Status.Conditions, "Reconciling")
 		log.Info("condition updated",
 			"type", condition.Type,
 			"status", condition.Status,
@@ -122,12 +126,22 @@ func (w *StatusWriter) deriveCondition(
 
 	switch {
 	case runErr != nil:
-		log.Info("deployment failed", "error", runErr.Error())
+		log.Info("deployment failed", "message", runErr.Error())
 		return metav1.Condition{
 			Type:               "Ready",
 			Status:             metav1.ConditionFalse,
 			Reason:             "DeploymentFailed",
 			Message:            runErr.Error(),
+			LastTransitionTime: now,
+		}, true
+
+	case result != nil && result.Phase == domain.DeploymentPhase("Failed"):
+		log.Info("deployment failed", "message", result.Message)
+		return metav1.Condition{
+			Type:               "Ready",
+			Status:             metav1.ConditionFalse,
+			Reason:             "DeploymentFailed",
+			Message:            result.Message,
 			LastTransitionTime: now,
 		}, true
 
@@ -144,8 +158,8 @@ func (w *StatusWriter) deriveCondition(
 	case result != nil:
 		log.Info("deployment reconciling", "phase", result.Phase)
 		return metav1.Condition{
-			Type:               "Reconciling",
-			Status:             metav1.ConditionTrue,
+			Type:               "Ready",
+			Status:             metav1.ConditionUnknown,
 			Reason:             "DeploymentReconciling",
 			Message:            result.Message,
 			LastTransitionTime: now,
@@ -160,11 +174,6 @@ func mergeCondition(
 	conds []metav1.Condition,
 	newCond metav1.Condition,
 ) []metav1.Condition {
-	for i, c := range conds {
-		if c.Type == newCond.Type {
-			conds[i] = newCond
-			return conds
-		}
-	}
-	return append(conds, newCond)
+	conditions.Merge(&conds, newCond)
+	return conds
 }

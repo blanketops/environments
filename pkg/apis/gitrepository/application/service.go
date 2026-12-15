@@ -27,14 +27,17 @@ import (
 	"encoding/json"
 	"time"
 
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+
 	"github.com/blanketops/environments/pkg/apis/gitrepository/domain"
 	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 
-// GitRepositoryService orchestrates GitRepository realization: selects backend, executes.
-// Status persistence is owned by the domain layer.
+// GitRepositoryService orchestrates GitRepository realization.
 type GitRepositoryService struct {
 	mapper  *Mapper
+	status  *StatusWriter
 	backend *BackendSelector
 }
 
@@ -42,35 +45,82 @@ type GitRepositoryService struct {
 // collaborators.
 func NewGitRepositoryService(
 	mapper *Mapper,
+	status *StatusWriter,
 	backend *BackendSelector,
 ) *GitRepositoryService {
 	return &GitRepositoryService{
 		mapper:  mapper,
+		status:  status,
 		backend: backend,
 	}
 }
 
 // Reconcile reconciles a resolved GitRepository declaratively.
-// Returns the domain Result and any provider error — the caller (domain)
-// is responsible for deriving conditions and persisting status.
-func (s *GitRepositoryService) Reconcile(
-	ctx context.Context,
-	resolved *gitrepoResolution.ResolvedGitRepository,
-) (domain.Result, error) {
-	domainRepo := s.mapper.MapResolvedToDomain(resolved)
-	provider := s.backend.ForRepository(domainRepo)
-	return provider.Ensure(ctx, resolved.Repository, domainRepo)
+func (s *GitRepositoryService) Reconcile(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error {
+	spec, err := s.mapper.MapResolvedToDomain(resolved)
+	if err != nil {
+		return err
+	}
+	provider := s.backend.ForRepository(spec)
+	result, err := provider.Ensure(ctx, resolved.Repository, spec)
+
+	// Set conditions/Contract on the GitRepository object, then persist.
+	s.setConditionsAndPersist(ctx, resolved, result, err)
+
+	return err
 }
 
-// Teardown removes the external resources backing a resolved GitRepository.
-// Selects the backend and delegates to the provider's Teardown. Idempotent —
-// a missing Repository or webhook is not an error. Invoked from the domain's
-// CmdDelete branch, finalizer-gated at the controller level.
-func (s *GitRepositoryService) Teardown(
+// Teardown reverses Reconcile — maps the resolved GitRepository, selects the same
+// backend provider strategy would have used, and dispatches Teardown to
+// delete the owned Repository and Webhook.
+func (s *GitRepositoryService) Teardown(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error {
+	spec, err := s.mapper.MapResolvedToDomain(resolved)
+	if err != nil {
+		spec = domain.GitRepositorySpec{}
+	}
+	provider := s.backend.ForRepository(spec)
+	return provider.Teardown(ctx, resolved.Repository, spec)
+}
+
+// setConditionsAndPersist writes the contract status derived from the provider
+// result. Conditions are owned by the domain (stage conditions) and the observer
+// (RepositoryReady/WebhookReady). The service writes only the contract — no
+// condition writes here — matching the Build service pattern.
+func (s *GitRepositoryService) setConditionsAndPersist(
 	ctx context.Context,
 	resolved *gitrepoResolution.ResolvedGitRepository,
-) error {
-	domainRepo := s.mapper.MapResolvedToDomain(resolved)
-	provider := s.backend.ForRepository(domainRepo)
-	return provider.Teardown(ctx, resolved.Repository, domainRepo)
+	result domain.GitRepositoryResult,
+	gitRepoErr error,
+) {
+	now := metav1.NewTime(time.Now())
+	repo := resolved.Repository
+
+	// Build the contract status from the provider result. The observer merges
+	// Ready/Success on top of this once Crossplane resources confirm readiness.
+	contractStatus := domain.GitRepositoryStatus{
+		Success:               result.Success,
+		Message:               result.Message,
+		Reason:                "GitRepositoryDispatched",
+		LastUpdated:           &now,
+		RepositoryReconciled:  result.Success,
+		ExternalRepositoryID:  result.ExternalRepositoryID,
+		ExternalWebhookIDs:    result.ExternalWebhookIDs,
+		ExternalRepositoryURL: result.ExternalRepositoryURL,
+	}
+	if gitRepoErr != nil {
+		contractStatus.Success = false
+		contractStatus.RepositoryReconciled = false
+		contractStatus.Message = gitRepoErr.Error()
+		contractStatus.Reason = "ReconcileFailed"
+		contractStatus.LastFailureAt = &now
+	}
+	raw, err := json.Marshal(contractStatus)
+	if err == nil {
+		repo.Status.Contract = runtime.RawExtension{Raw: raw}
+	}
+
+	// Persist via StatusWriter — contract set above, conditions owned by domain/observer.
+	if err := s.status.Write(ctx, repo); err != nil {
+		_ = err
+	}
 }

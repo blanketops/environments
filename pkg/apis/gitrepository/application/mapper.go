@@ -14,7 +14,7 @@ limitations under the License.
 */
 
 /*
-Package application maps resolved GitRepository contracts into pure domain GitRepository.
+Package application maps resolved GitRepository contracts into pure domain GitRepositorySpec.
 
 See also:
   - ./pkg/apis/gitrepository/api/provider.go — Provider interface implemented here
@@ -29,8 +29,7 @@ import (
 	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 
-// Mapper converts a fully resolved GitRepository into a pure domain
-// GitRepository.
+// Mapper converts a fully resolved GitRepository into a pure domain GitRepositorySpec.
 type Mapper struct{}
 
 // NewMapper constructs a Mapper.
@@ -39,44 +38,33 @@ func NewMapper() *Mapper {
 }
 
 // MapResolvedToDomain converts a fully resolved GitRepository into
-// a pure domain GitRepository.
+// a pure domain GitRepositorySpec.
 //
-// CONTRACT:
-// - Resolver guarantees presence of mandatory fields
-// - Nil / empty mandatory values indicate a resolver bug and MUST panic
-// - Optional fields must be preserved verbatim
-// - Mapper must not invent defaults or reinterpret intent
-func (Mapper) MapResolvedToDomain(r *gitrepoResolution.ResolvedGitRepository) domain.GitRepository {
+// It returns an error when the resolved GitRepository is missing something
+// resolution should have required. All other fields are mapped verbatim.
+func (Mapper) MapResolvedToDomain(r *gitrepoResolution.ResolvedGitRepository) (domain.GitRepositorySpec, error) {
+	if r == nil || r.Spec == nil {
+		return domain.GitRepositorySpec{}, fmt.Errorf("no resolved gitrepository")
+	}
 	spec := r.Spec
 
-	// ---------------------------------------------------------------------
-	// INVARIANTS (resolver-owned guarantees)
-	// ---------------------------------------------------------------------
 	if spec.Provider == "" {
-		panic(fmt.Sprintf(
-			"resolved gitrepository %q has empty Provider (resolver bug)",
-			r.Repository.Name,
-		))
+		return domain.GitRepositorySpec{}, fmt.Errorf(
+			"gitrepository has no provider")
 	}
 
 	if spec.Repository.Owner == "" {
-		panic(fmt.Sprintf(
-			"resolved gitrepository %q has empty Repository.Owner (resolver bug)",
-			r.Repository.Name,
-		))
+		return domain.GitRepositorySpec{},
+			fmt.Errorf("gitrepository has no repository owner")
 	}
 
 	if spec.Repository.Name == "" {
-		panic(fmt.Sprintf(
-			"resolved gitrepository %q has empty Repository.Name (resolver bug)",
-			r.Repository.Name,
-		))
+		return domain.GitRepositorySpec{}, fmt.Errorf(
+			"gitrepository has no repository name")
 	}
 
-	// ---------------------------------------------------------------------
 	// Webhooks (OPTIONAL – preserved exactly)
-	// ---------------------------------------------------------------------
-	webhooks := make([]domain.WebhookSpec, 0, len(spec.Webhooks))
+	webhooks := make([]domain.Webhook, 0, len(spec.Webhooks))
 
 	for _, wh := range spec.Webhooks {
 		events := make([]domain.EventType, 0, len(wh.Events))
@@ -84,22 +72,14 @@ func (Mapper) MapResolvedToDomain(r *gitrepoResolution.ResolvedGitRepository) do
 			events = append(events, domain.EventType(e))
 		}
 
-		webhooks = append(webhooks, domain.WebhookSpec{
+		webhooks = append(webhooks, domain.Webhook{
 			Events: events,
 		})
 	}
 
-	// ---------------------------------------------------------------------
-	// Domain boundary mapping
-	// ---------------------------------------------------------------------
-	return domain.GitRepository{
-		Provider: domain.Provider(spec.Provider),
-
-		Repository: domain.RepositoryID{
-			Owner: spec.Repository.Owner,
-			Name:  spec.Repository.Name,
-		},
-
-		Webhooks: webhooks,
-	}
+	return domain.GitRepositorySpec{
+		Provider:   domain.Provider(spec.Provider),
+		Repository: domain.RepositoryID{Owner: spec.Repository.Owner, Name: spec.Repository.Name},
+		Webhooks:   webhooks,
+	}, nil
 }
