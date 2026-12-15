@@ -21,6 +21,8 @@ See also:
 */
 package domain
 
+import metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
 // Provider identifies a supported VCS provider.
 type Provider string
 
@@ -65,6 +67,38 @@ type GitRepository struct {
 	Provider   Provider
 	Repository RepositoryID
 	Webhooks   []WebhookSpec
+}
+
+// GitRepositoryStatus is the domain status for a GitRepository registration.
+// It is serialised into the GitRepository CR's status.contract field by the
+// observer and read by downstream automation.
+type GitRepositoryStatus struct {
+	// Ready is true when both the Crossplane Repository and RepositoryWebhook
+	// are provisioned and active.
+	Ready bool `json:"ready"`
+
+	// Success mirrors Ready — true only when registration completed without error.
+	Success bool `json:"success,omitempty"`
+
+	// Message is a human-readable summary of the current state.
+	Message string `json:"message,omitempty"`
+
+	// Reason is a machine-readable token describing why the resource is in
+	// its current state (e.g. "RepositoryReady", "WebhookNotReady").
+	Reason string `json:"reason,omitempty"`
+
+	// RepositoryReconciled is true when the domain has successfully applied the
+	// Crossplane Repository and RepositoryWebhook resources. Set by the domain
+	// reconciler; preserved by the observer across status writes.
+	RepositoryReconciled bool `json:"repositoryReconciled,omitempty"`
+
+	// LastUpdated is the timestamp of the most recent status write.
+	// +optional
+	LastUpdated *metav1.Time `json:"lastUpdated,omitempty"`
+
+	// LastFailureAt is the timestamp of the most recent failure.
+	// +optional
+	LastFailureAt *metav1.Time `json:"lastFailureAt,omitempty"`
 }
 
 // Validate enforces domain invariants.

@@ -24,7 +24,14 @@ package application
 
 import (
 	"context"
+	"encoding/json"
+	"time"
 
+	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+
+	"github.com/blanketops/environments/pkg/apis/gitrepository/domain"
 	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 
@@ -70,9 +77,57 @@ func (s *GitRepositoryService) Reconcile(
 	result, err := provider.Ensure(ctx, resolved.Repository, domainRepo)
 
 	// ------------------------------------------------
-	// 4. Write status (against CR)
+	// 4. Derive Ready condition in-memory, then persist.
 	// ------------------------------------------------
-	return s.status.Write(ctx, resolved.Repository, result, err)
+	writeReadyCondition(&resolved.Repository.Status.Conditions, result, err)
+
+	// Mark RepositoryReconciled on the contract when Ensure succeeded —
+	// the observer reads and preserves this field across its own writes.
+	if err == nil {
+		var current domain.GitRepositoryStatus
+		if len(resolved.Repository.Status.Contract.Raw) > 0 {
+			_ = json.Unmarshal(resolved.Repository.Status.Contract.Raw, &current)
+		}
+		current.RepositoryReconciled = true
+		if raw, merr := json.Marshal(current); merr == nil {
+			resolved.Repository.Status.Contract = runtime.RawExtension{Raw: raw}
+		}
+	}
+
+	return s.status.Write(ctx, resolved.Repository)
+}
+
+// writeReadyCondition is called by Reconcile to mutate cr.Status.Conditions
+// before delegation to StatusWriter.
+func writeReadyCondition(
+	conditions *[]metav1.Condition,
+	result domain.Result,
+	runErr error,
+) {
+	now := metav1.NewTime(time.Now())
+	cond := metav1.Condition{
+		Type:               "Ready",
+		LastTransitionTime: now,
+	}
+	switch {
+	case runErr != nil:
+		cond.Status = metav1.ConditionFalse
+		cond.Reason = "Error"
+		cond.Message = runErr.Error()
+	case result.State == domain.StateReady:
+		cond.Status = metav1.ConditionTrue
+		cond.Reason = "Ready"
+		cond.Message = result.Reason
+	case result.State == domain.StatePending:
+		cond.Status = metav1.ConditionFalse
+		cond.Reason = "Pending"
+		cond.Message = result.Reason
+	default:
+		cond.Status = metav1.ConditionFalse
+		cond.Reason = "Error"
+		cond.Message = result.Reason
+	}
+	meta.SetStatusCondition(conditions, cond)
 }
 
 // Teardown removes the external resources backing a resolved GitRepository.

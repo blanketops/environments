@@ -23,6 +23,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -103,8 +104,9 @@ func buildRepository(
 		Kind:       "Repository",
 		Name:       repositoryResourceName(cr),
 		Labels: map[string]string{
-			"sources.blanketops.dev/gitrepository": cr.Name,
-			"sources.blanketops.dev/provider":      string(spec.Provider),
+			"sources.blanketops.dev/gitrepository-name":      cr.Name,
+			"sources.blanketops.dev/gitrepository-namespace": cr.Namespace,
+			"sources.blanketops.dev/provider":                string(spec.Provider),
 		},
 		Spec: RepositorySpec{
 			ProviderConfigRef: ProviderConfigRef{
@@ -143,8 +145,9 @@ func buildRepositoryWebhook(
 		Kind:       "RepositoryWebhook",
 		Name:       webhookResourceName(cr),
 		Labels: map[string]string{
-			"sources.blanketops.dev/gitrepository": cr.Name,
-			"sources.blanketops.dev/provider":      string(spec.Provider),
+			"sources.blanketops.dev/gitrepository-name":      cr.Name,
+			"sources.blanketops.dev/gitrepository-namespace": cr.Namespace,
+			"sources.blanketops.dev/provider":                string(spec.Provider),
 		},
 		Spec: RepositoryWebhookSpec{
 			ProviderConfigRef: ProviderConfigRef{
@@ -208,8 +211,9 @@ func buildDeployKey(
 		Kind:       "DeployKey",
 		Name:       deployKeyResourceName(cr),
 		Labels: map[string]string{
-			"sources.blanketops.dev/gitrepository": cr.Name,
-			"sources.blanketops.dev/provider":      string(spec.Provider),
+			"sources.blanketops.dev/gitrepository-name":      cr.Name,
+			"sources.blanketops.dev/gitrepository-namespace": cr.Namespace,
+			"sources.blanketops.dev/provider":                string(spec.Provider),
 		},
 		Spec: DeployKeySpec{
 			ProviderConfigRef: ProviderConfigRef{
@@ -308,29 +312,41 @@ func (p *GitHubProvider) apply(ctx context.Context, cr *sourcesv1alpha1.GitRepos
 		return fmt.Errorf("apply object: nil object")
 	}
 
+	gvk := obj.GetObjectKind().GroupVersionKind()
 	p.Log.Info(
 		"github.apply: applying (ssa)",
-		"gvk", obj.GetObjectKind().GroupVersionKind(),
+		"gvk", gvk,
 		"name", obj.GetName(),
 	)
 
-	// Clone before mutating metadata so the caller's struct isn't unexpectedly altered.
-	patchObj, ok := obj.DeepCopyObject().(ctrlclient.Object)
-	if !ok || patchObj == nil {
-		return fmt.Errorf("apply object %s: failed to deep copy object", obj.GetName())
+	// Marshal to Unstructured so the SSA Patch does not require the typed
+	// Go struct to be registered in the manager scheme. The api package
+	// registers its own scheme but the manager scheme has the upjet-github
+	// types registered — they share the same GVK but are different Go types,
+	// causing "no kind is registered" on the typed Patch path.
+	raw, err := json.Marshal(obj)
+	if err != nil {
+		return fmt.Errorf("apply object %s: marshal: %w", obj.GetName(), err)
 	}
-	patchObj.SetManagedFields(nil)
+	u := &unstructured.Unstructured{}
+	if err := json.Unmarshal(raw, &u.Object); err != nil {
+		return fmt.Errorf("apply object %s: unmarshal to unstructured: %w", obj.GetName(), err)
+	}
+	u.SetGroupVersionKind(gvk)
+	u.SetManagedFields(nil)
 
-	// Set ownerReference so Kubernetes GC cleans up if Teardown isn't called
-	if cr != nil {
-		if err := controllerutil.SetControllerReference(cr, patchObj, p.Scheme); err != nil {
+	// Owner refs are only valid when owner and controlled share a namespace.
+	// Crossplane Repository/RepositoryWebhook are cluster-scoped (no namespace)
+	// so skip — labels provide the back-link; Teardown() handles cleanup.
+	if cr != nil && u.GetNamespace() != "" {
+		if err := controllerutil.SetControllerReference(cr, u, p.Scheme); err != nil {
 			return fmt.Errorf("set controller reference: %w", err)
 		}
 	}
 
 	return p.Client.Patch(
 		ctx,
-		patchObj,
+		u,
 		ctrlclient.Apply, //nolint:staticcheck
 		ctrlclient.ForceOwnership,
 		ctrlclient.FieldOwner(fieldOwner),
@@ -354,7 +370,19 @@ func (p *GitHubProvider) recordEvent(
 }
 
 func (p *GitHubProvider) deleteIfExists(ctx context.Context, obj ctrlclient.Object) error {
-	if err := p.Client.Delete(ctx, obj); err != nil && !apierrors.IsNotFound(err) {
+	// Convert to Unstructured to avoid "no kind registered" scheme errors —
+	// same reason as apply(): api.Repository/RepositoryWebhook are not in
+	// the manager scheme.
+	raw, err := json.Marshal(obj)
+	if err != nil {
+		return fmt.Errorf("deleteIfExists marshal: %w", err)
+	}
+	u := &unstructured.Unstructured{}
+	if err := json.Unmarshal(raw, &u.Object); err != nil {
+		return fmt.Errorf("deleteIfExists unmarshal: %w", err)
+	}
+	u.SetGroupVersionKind(obj.GetObjectKind().GroupVersionKind())
+	if err := p.Client.Delete(ctx, u); err != nil && !apierrors.IsNotFound(err) {
 		return err
 	}
 	return nil
