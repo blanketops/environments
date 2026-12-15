@@ -370,7 +370,19 @@ func (p *GitHubProvider) recordEvent(
 }
 
 func (p *GitHubProvider) deleteIfExists(ctx context.Context, obj ctrlclient.Object) error {
-	if err := p.Client.Delete(ctx, obj); err != nil && !apierrors.IsNotFound(err) {
+	// Convert to Unstructured to avoid "no kind registered" scheme errors —
+	// same reason as apply(): api.Repository/RepositoryWebhook are not in
+	// the manager scheme.
+	raw, err := json.Marshal(obj)
+	if err != nil {
+		return fmt.Errorf("deleteIfExists marshal: %w", err)
+	}
+	u := &unstructured.Unstructured{}
+	if err := json.Unmarshal(raw, &u.Object); err != nil {
+		return fmt.Errorf("deleteIfExists unmarshal: %w", err)
+	}
+	u.SetGroupVersionKind(obj.GetObjectKind().GroupVersionKind())
+	if err := p.Client.Delete(ctx, u); err != nil && !apierrors.IsNotFound(err) {
 		return err
 	}
 	return nil
