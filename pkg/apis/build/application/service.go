@@ -93,14 +93,9 @@ func (s *BuildService) Reconcile(ctx context.Context, resolved *bldResolution.Re
 // Teardown reverses Reconcile — maps the resolved Build, selects the same
 // backend provider strategy would have used, and dispatches Teardown to
 // delete the owned BuildRun(s) and Build.
+// A zero BuildSpec is valid for teardown — see mapper.MapResolvedToDomain contract.
 func (s *BuildService) Teardown(ctx context.Context, resolved *bldResolution.ResolvedBuild) error {
-	// A Build that cannot be mapped must still be removable. Every provider
-	// tears down the same Shipwright objects by name and label, so the
-	// selector's default is correct when the strategy is unknown.
-	spec, err := s.mapper.MapResolvedToDomain(resolved)
-	if err != nil {
-		spec = domain.BuildSpec{}
-	}
+	spec, _ := s.mapper.MapResolvedToDomain(resolved)
 	provider := s.backend.ForSpec(spec)
 	return provider.Teardown(ctx, resolved)
 }

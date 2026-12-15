@@ -27,17 +27,14 @@ import (
 	"encoding/json"
 	"time"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-
 	"github.com/blanketops/environments/pkg/apis/gitrepository/domain"
 	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 
-// GitRepositoryService orchestrates GitRepository realization.
+// GitRepositoryService orchestrates GitRepository realization: selects backend, executes.
+// Status persistence is owned by the domain layer.
 type GitRepositoryService struct {
 	mapper  *Mapper
-	status  *StatusWriter
 	backend *BackendSelector
 }
 
@@ -45,29 +42,24 @@ type GitRepositoryService struct {
 // collaborators.
 func NewGitRepositoryService(
 	mapper *Mapper,
-	status *StatusWriter,
 	backend *BackendSelector,
 ) *GitRepositoryService {
 	return &GitRepositoryService{
 		mapper:  mapper,
-		status:  status,
 		backend: backend,
 	}
 }
 
 // Reconcile reconciles a resolved GitRepository declaratively.
-func (s *GitRepositoryService) Reconcile(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error {
-	spec, err := s.mapper.MapResolvedToDomain(resolved)
-	if err != nil {
-		return err
-	}
-	provider := s.backend.ForRepository(spec)
-	result, err := provider.Ensure(ctx, resolved.Repository, spec)
-
-	// Set conditions/Contract on the GitRepository object, then persist.
-	s.setConditionsAndPersist(ctx, resolved, result, err)
-
-	return err
+// Returns the domain Result and any provider error — the caller (domain)
+// is responsible for deriving conditions and persisting status.
+func (s *GitRepositoryService) Reconcile(
+	ctx context.Context,
+	resolved *gitrepoResolution.ResolvedGitRepository,
+) (domain.Result, error) {
+	domainRepo := s.mapper.MapResolvedToDomain(resolved)
+	provider := s.backend.ForRepository(domainRepo)
+	return provider.Ensure(ctx, resolved.Repository, domainRepo)
 }
 
 // Teardown reverses Reconcile — maps the resolved GitRepository, selects the same

@@ -14,14 +14,26 @@ limitations under the License.
 */
 
 /*
-This file owns the Buildpacks provider — structurally identical to the Buildah
-provider but registered under the "buildpacks-v3" strategy name. Shipwright
-selects the ClusterBuildStrategy at run time; the provider layer is responsible
-only for constructing the correct spec and dispatching execution.
+Package api implements the build provider layer for the BlanketOps
+Environments build domain.
 
-See buildah.go for the canonical documentation of the shared pipeline pattern.
-TODO: consolidate Buildah, Buildpacks, and Kaniko into a single generic
-provider parameterised by strategy name once the provider interface is stable.
+This file owns the Buildah provider — the concrete implementation that
+translates a resolved BlanketOps Build contract into Shipwright resources
+and dispatches execution.
+
+The provider sits below the application service layer and above the
+Shipwright API. It is responsible for:
+  - Constructing Shipwright Build and BuildRun specs from the resolved contract.
+  - Applying owner references so Shipwright resources are garbage-collected
+    with the parent Build CR.
+  - Ensuring idempotent upsert of the Shipwright Build (create or update).
+  - Creating the BuildRun only when no run for the current execution hash
+    exists, preventing duplicate builds on re-reconciliation.
+
+The provider does NOT wait for the BuildRun to complete. Completion is
+observed asynchronously by the buildrun observer (internal/controller/observers/buildrun).
+Run() returns Triggered=true, Success=false to signal intent dispatch — the
+final outcome is written to the Build CR by the observer.
 */
 package api
 
@@ -53,33 +65,33 @@ type BuildpacksProvider struct {
 }
 
 // NewBuildpacksProvider constructs a BuildpacksProvider with the given dependencies.
-func NewBuildpacksProvider(
-	c client.Client,
-	scheme *runtime.Scheme,
-	log logr.Logger,
-	rec events.EventRecorder,
-) *BuildpacksProvider {
+func NewBuildpacksProvider(c client.Client, scheme *runtime.Scheme, log logr.Logger, rec events.EventRecorder) *BuildpacksProvider {
 	return &BuildpacksProvider{Client: c, Scheme: scheme, Log: log, Recorder: rec}
 }
 
-// CreateBuildSpec translates a domain.BuildSpec into a Shipwright Build object.
-// Validates SourceURL and Image — both are required by Shipwright.
-// Owner reference is applied by the caller before creation.
-func (p *BuildpacksProvider) CreateBuildSpec(
-	spec domain.BuildSpec,
-	build *buildResolution.ResolvedBuild,
-) (*shipwrightv1alpha1.Build, error) {
-	if spec.SourceURL == "" {
-		return nil, fmt.Errorf("missing source URL")
-	}
-	if spec.Image == "" {
-		return nil, fmt.Errorf("missing image target")
-	}
+// -----------------------------------------------------------------------------
+// Shipwright Build spec construction
+// -----------------------------------------------------------------------------
+
+// CreateBuildSpec translates a domain.BuildSpec and resolved Build contract
+// into a Shipwright Build object. Validates that SourceURL and Image are
+// present — both are required for Shipwright to accept the Build.
+//
+// The returned Build has labels for domain ownership tracking
+// ("build.blanketops.dev/name") but no owner reference — that is applied
+// by the caller via controllerutil.SetControllerReference before creation.
+//
+// Timeout is intentionally omitted from the Shipwright BuildSpec — timeout
+// policy is enforced at the BuildRun level by Shipwright's own machinery.
+func (p *BuildpacksProvider) CreateBuildSpec(spec domain.BuildSpec, build *buildResolution.ResolvedBuild) (*shipwrightv1alpha1.Build, error) {
 
 	strategyKind := shipwrightv1alpha1.BuildStrategyKind(spec.StrategyKind)
 
-	// Derive image tag and git revision from trigger annotations: a commit
-	// SHA delivered by a webhook overrides the static spec values.
+	// ------------------------------------------------
+	// Derive image tag and git revision from trigger annotations.
+	// If a webhook delivered a commit SHA, build that exact commit
+	// and tag the image with it instead of the static spec value.
+	// ------------------------------------------------
 	image := spec.Image
 	revision := spec.Revision
 	if sha := build.Build.Annotations[triggerSHAAnnotation]; sha != "" {
@@ -109,19 +121,22 @@ func (p *BuildpacksProvider) CreateBuildSpec(
 				Image:       image,
 				Credentials: secretRef(spec.ServiceAccountSecret),
 			},
-			// Timeout intentionally omitted — enforced at BuildRun level.
 		},
 	}, nil
 }
 
+// -----------------------------------------------------------------------------
+// Shipwright BuildRun spec construction
+// -----------------------------------------------------------------------------
+
 // CreateBuildRunSpec constructs a Shipwright BuildRun for the given resolved
-// Build and execution hash. Run name is derived from the Build name and a
-// short hash suffix. Full hash is preserved in an annotation for audit.
-func (p *BuildpacksProvider) CreateBuildRunSpec(
-	build *buildResolution.ResolvedBuild,
-	shipwrightBuild *shipwrightv1alpha1.Build,
-	fullHash string,
-) *shipwrightv1alpha1.BuildRun {
+// Build and execution hash. The run name is derived from the Build name and
+// a short hash suffix, ensuring a unique run per execution identity.
+//
+// Labels carry the execution identity for the buildrun observer to resolve
+// the owning Build CR and for retry counting (list by build name + hash).
+// The full hash is preserved in an annotation for audit purposes.
+func (p *BuildpacksProvider) CreateBuildRunSpec(build *buildResolution.ResolvedBuild, shipwrightBuild *shipwrightv1alpha1.Build, fullHash string) *shipwrightv1alpha1.BuildRun {
 	short := utils.ShortHash(fullHash)
 	return &shipwrightv1alpha1.BuildRun{
 		Name:      fmt.Sprintf("%s-%s", build.Build.Name, short),
@@ -141,22 +156,39 @@ func (p *BuildpacksProvider) CreateBuildRunSpec(
 	}
 }
 
-// Run upserts the Shipwright Build and creates the BuildRun, then returns
-// immediately with Triggered=true, Success=false. Completion is observed
-// asynchronously by the buildrun observer.
-func (p *BuildpacksProvider) Run(
-	ctx context.Context,
-	build *buildResolution.ResolvedBuild,
-	spec domain.BuildSpec,
-) (domain.BuildResult, error) {
-	res := domain.BuildResult{}
+// -----------------------------------------------------------------------------
+// Provider execution
+// -----------------------------------------------------------------------------
 
-	p.Log.Info("provider.run: starting orchestration",
-		"build", client.ObjectKeyFromObject(build.Build).String(),
-		"strategy", spec.StrategyName,
+// Run orchestrates the full Shipwright dispatch pipeline for the given
+// resolved Build and spec. It upserts the Shipwright Build and creates the
+// BuildRun, then returns immediately with Triggered=true.
+//
+// Run does NOT block on BuildRun completion. The buildrun observer
+// (internal/controller/observers/buildrun) watches for terminal state and
+// writes the final outcome back to the Build CR asynchronously.
+//
+// Idempotency: the Shipwright Build is always upserted. The BuildRun is only
+// created if no run for the current execution hash exists — a hash collision
+// (same spec + same trigger context) is treated as "already triggered" and
+// the existing run is reused.
+func (p *BuildpacksProvider) Run(ctx context.Context, build *buildResolution.ResolvedBuild, spec domain.BuildSpec) (domain.BuildResult, error) {
+	res := domain.BuildResult{
+		Success: false,
+		Message: "",
+	}
+
+	p.Log.Info(
+		"provider.run: starting orchestration",
+		"build",
+		client.ObjectKeyFromObject(build.Build).String(),
+		"strategy",
+		spec.StrategyName,
 	)
 
-	// Stage 1: upsert Shipwright Build.
+	// ------------------------------------------------
+	// Stage 1: Upsert the Shipwright Build.
+	// ------------------------------------------------
 	shipBuild, err := p.CreateBuildSpec(spec, build)
 	if err != nil {
 		res.Message = err.Error()
@@ -169,6 +201,7 @@ func (p *BuildpacksProvider) Run(
 
 	foundBuild := &shipwrightv1alpha1.Build{}
 	getErr := p.Client.Get(ctx, client.ObjectKeyFromObject(shipBuild), foundBuild)
+
 	if apierrors.IsNotFound(getErr) {
 		if err := p.Client.Create(ctx, shipBuild); err != nil {
 			res.Message = err.Error()
@@ -185,10 +218,19 @@ func (p *BuildpacksProvider) Run(
 		return res, getErr
 	}
 
-	// Stage 2: create BuildRun (idempotent by execution hash).
+	if err := PatchBuildTriggerFromGitHubEvent(ctx, p.Client, build.Build); err != nil {
+		res.Message = err.Error()
+		return res, err
+	}
+
+	// ------------------------------------------------
+	// Stage 2: Create the BuildRun (idempotent by hash).
+	// ------------------------------------------------
 	tc := ExtractTriggerContext(build.Build)
 	hash, err := utils.ComputeExecutionHash(buildContract.ToBuildContract(build.Spec), tc)
+
 	p.Log.Info("execution identity", "retryAttempt", tc.RetryAttempt, "triggerType", tc.Type)
+
 	if err != nil {
 		res.Message = err.Error()
 		return res, err
@@ -202,6 +244,7 @@ func (p *BuildpacksProvider) Run(
 
 	foundRun := &shipwrightv1alpha1.BuildRun{}
 	getErr = p.Client.Get(ctx, client.ObjectKeyFromObject(buildRun), foundRun)
+
 	if apierrors.IsNotFound(getErr) {
 		if err := p.Client.Create(ctx, buildRun); err != nil {
 			res.Message = err.Error()
@@ -212,16 +255,21 @@ func (p *BuildpacksProvider) Run(
 		return res, getErr
 	}
 
-	// Return intent result — Success=false until the buildrun observer
-	// confirms completion. Retry logic lives in the observer, not here.
+	// ------------------------------------------------
+	// Execution dispatched — return intent result.
+	// ------------------------------------------------
 	res.Triggered = true
 	res.ExecutionRef = buildRun.Name
-	res.Message = "BuildRun created"
+	res.Message = "BuildRun " + buildRun.Name + "created"
 
-	p.Log.Info("provider.run: orchestration complete",
-		"build", build.Build.Name,
-		"buildRun", buildRun.Name,
-		"image", spec.Image,
+	p.Log.Info(
+		"provider.run: orchestration complete",
+		"build",
+		build.Build.Name,
+		"buildRun",
+		buildRun.Name,
+		"image",
+		spec.Image,
 	)
 	return res, nil
 }
@@ -237,10 +285,7 @@ func (p *BuildpacksProvider) Run(
 // would eventually reclaim these once the parent Build CR is deleted, but
 // teardown deletes explicitly and synchronously rather than depending on
 // GC timing to complete before the finalizer is removed.
-func (p *BuildpacksProvider) Teardown(
-	ctx context.Context,
-	build *buildResolution.ResolvedBuild,
-) error {
+func (p *BuildpacksProvider) Teardown(ctx context.Context, build *buildResolution.ResolvedBuild) error {
 	if build == nil || build.Build == nil {
 		return nil
 	}
