@@ -23,6 +23,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -308,32 +309,41 @@ func (p *GitHubProvider) apply(ctx context.Context, cr *sourcesv1alpha1.GitRepos
 		return fmt.Errorf("apply object: nil object")
 	}
 
+	gvk := obj.GetObjectKind().GroupVersionKind()
 	p.Log.Info(
 		"github.apply: applying (ssa)",
-		"gvk", obj.GetObjectKind().GroupVersionKind(),
+		"gvk", gvk,
 		"name", obj.GetName(),
 	)
 
-	// Clone before mutating metadata so the caller's struct isn't unexpectedly altered.
-	patchObj, ok := obj.DeepCopyObject().(ctrlclient.Object)
-	if !ok || patchObj == nil {
-		return fmt.Errorf("apply object %s: failed to deep copy object", obj.GetName())
+	// Marshal to Unstructured so the SSA Patch does not require the typed
+	// Go struct to be registered in the manager scheme. The api package
+	// registers its own scheme but the manager scheme has the upjet-github
+	// types registered — they share the same GVK but are different Go types,
+	// causing "no kind is registered" on the typed Patch path.
+	raw, err := json.Marshal(obj)
+	if err != nil {
+		return fmt.Errorf("apply object %s: marshal: %w", obj.GetName(), err)
 	}
-	patchObj.SetManagedFields(nil)
+	u := &unstructured.Unstructured{}
+	if err := json.Unmarshal(raw, &u.Object); err != nil {
+		return fmt.Errorf("apply object %s: unmarshal to unstructured: %w", obj.GetName(), err)
+	}
+	u.SetGroupVersionKind(gvk)
+	u.SetManagedFields(nil)
 
-	// Set ownerReference so Kubernetes GC cleans up if Teardown isn't called.
-	// Skip for cluster-scoped objects (namespace == "") — Kubernetes forbids a
-	// namespace-scoped owner on a cluster-scoped resource. Labels provide the
-	// back-link; Teardown() handles explicit cleanup.
-	if cr != nil && patchObj.GetNamespace() != "" {
-		if err := controllerutil.SetControllerReference(cr, patchObj, p.Scheme); err != nil {
+	// Owner refs are only valid when owner and controlled share a namespace.
+	// Crossplane Repository/RepositoryWebhook are cluster-scoped (no namespace)
+	// so skip — labels provide the back-link; Teardown() handles cleanup.
+	if cr != nil && u.GetNamespace() != "" {
+		if err := controllerutil.SetControllerReference(cr, u, p.Scheme); err != nil {
 			return fmt.Errorf("set controller reference: %w", err)
 		}
 	}
 
 	return p.Client.Patch(
 		ctx,
-		patchObj,
+		u,
 		ctrlclient.Apply, //nolint:staticcheck
 		ctrlclient.ForceOwnership,
 		ctrlclient.FieldOwner(fieldOwner),
