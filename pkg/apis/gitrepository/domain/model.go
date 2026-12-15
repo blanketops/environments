@@ -80,33 +80,33 @@ type GitRepositorySpec struct {
 type GitRepositoryStatus struct {
 	// Ready indicates that the repository and all required webhooks
 	// are realized and match desired intent.
-	Ready bool
+	Ready bool `json:"ready"`
 	// Success indicates that the realization completed successfully.
 	// False when the realization has been dispatched but not yet
 	// confirmed. The observer sets Success=true on completion.
-	Success bool
+	Success bool `json:"success"`
 	// Message is a human-readable summary of the current state.
-	Message string
+	Message string `json:"message,omitempty"`
 	// Reason is a machine-readable single word summarising the current state.
 	// Matches the .status.contract.reason print column on the CRD.
-	Reason string
+	Reason string `json:"reason,omitempty"`
 	// LastUpdated is the timestamp of the most recent status write.
 	// Matches the .status.contract.lastUpdated print column on the CRD.
-	LastUpdated *metav1.Time
+	LastUpdated *metav1.Time `json:"lastUpdated,omitempty"`
 	// RepositoryReconciled indicates that the Crossplane Repository
 	// resource was successfully created/updated.
-	RepositoryReconciled bool
+	RepositoryReconciled bool `json:"repositoryReconciled"`
 	// GitRepositoryReady indicates the GitRepository is ready for use.
-	GitRepositoryReady bool
+	GitRepositoryReady bool `json:"gitRepositoryReady"`
 	// ExternalRepositoryID is the provider's external ID for the repository.
-	ExternalRepositoryID string
+	ExternalRepositoryID string `json:"externalRepositoryID,omitempty"`
 	// ExternalWebhookIDs maps webhook event types to their provider IDs.
-	ExternalWebhookIDs map[EventType]string
+	ExternalWebhookIDs map[EventType]string `json:"externalWebhookIDs,omitempty"`
 	// LastFailureAt is the timestamp of the most recent failure.
 	// Optional — populated by the observer for observability only.
-	LastFailureAt *metav1.Time
+	LastFailureAt *metav1.Time `json:"lastFailureAt,omitempty"`
 	// ExternalRepositoryURL is the provider's URL for the repository.
-	ExternalRepositoryURL string
+	ExternalRepositoryURL string `json:"externalRepositoryURL,omitempty"`
 }
 
 // RepositoryIDString returns the full "owner/name" string for the repository.
