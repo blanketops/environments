@@ -145,6 +145,16 @@ func (w *StatusWriter) deriveCondition(
 			LastTransitionTime: now,
 		}, true
 
+	case result != nil && result.Phase == domain.DeploymentPhase("Ready"):
+		log.Info("deployment ready", "message", result.Message)
+		return metav1.Condition{
+			Type:               "Ready",
+			Status:             metav1.ConditionTrue,
+			Reason:             "DeploymentReady",
+			Message:            result.Message,
+			LastTransitionTime: now,
+		}, true
+
 	case result != nil:
 		log.Info("deployment reconciling", "phase", result.Phase)
 		return metav1.Condition{
