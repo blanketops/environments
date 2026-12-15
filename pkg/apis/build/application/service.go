@@ -20,10 +20,10 @@ build reconciliation pipeline.
 BuildService is the single entry point called by the build domain after
 resolution. It sequences four steps in order:
 
- 1. Map the resolved Build contract to a domain BuildSpec (Mapper).
- 2. Select the correct build provider for the strategy (BackendSelector).
- 3. Dispatch execution via the provider (Provider.Run).
- 4. Write the outcome back to the Build CR status (StatusWriter).
+1. Map the resolved Build contract to a domain BuildSpec (Mapper).
+2. Select the correct build provider for the strategy (BackendSelector).
+3. Dispatch execution via the provider (Provider.Run).
+4. Set conditions/Contract on the Build and persist via StatusWriter.
 
 BuildService does not own retry logic, trigger evaluation, or condition
 management — those belong to the domain and observer layers respectively.
@@ -58,22 +58,36 @@ func NewBuildService(mapper *Mapper, status *StatusWriter, backend *BackendSelec
 }
 
 // Reconcile executes the full build pipeline for a resolved Build CR.
-// It maps, selects, executes, and writes status in sequence. An error from
-// any stage is forwarded to StatusWriter so the Build CR always reflects the
-// latest outcome, even on failure.
+// It maps, selects, executes, sets conditions/Contract on the Build, and persists.
 func (s *BuildService) Reconcile(ctx context.Context, resolved *bldResolution.ResolvedBuild) error {
+
+	// ------------------------------------------------
+	// 1. Map resolved → domain
+	// ------------------------------------------------
 	spec, err := s.mapper.MapResolvedToDomain(resolved)
 	if err != nil {
 		return err
 	}
+	// ------------------------------------------------
+	// 2. Select backend (github, gitlab, etc)
+	// ------------------------------------------------
 	provider := s.backend.ForSpec(spec)
+
+	// ------------------------------------------------
+	// 3. Ensure external state
+	// ------------------------------------------------
 	result, err := provider.Run(ctx, resolved, spec)
 
-	// Build conditions from outcome. This is the switch, moved from StatusWriter.
 	conditions := s.buildConditions(result, err)
 
 	// Pass clean conditions to the dumb writer.
-	return s.status.Write(ctx, resolved.Build, conditions...)
+	// Every outcome supersedes the opposite one. A failed or newly dispatched
+	// run must not leave an earlier success (or failure) standing beside it.
+	superseded := []string{"BuildFailed", "BuildPending"}
+	if len(conditions) == 1 && conditions[0].Type == "BuildFailed" {
+		superseded = []string{"BuildSuccess", "BuildReady", "BuildPending"}
+	}
+	return s.status.WriteReplacing(ctx, resolved.Build, superseded, conditions...)
 }
 
 // Teardown reverses Reconcile — maps the resolved Build, selects the same
@@ -86,43 +100,45 @@ func (s *BuildService) Teardown(ctx context.Context, resolved *bldResolution.Res
 	return provider.Teardown(ctx, resolved)
 }
 
-// buildConditions derives metav1.Condition slice from BuildResult + error.
-// This is application logic: it knows what Success/Triggered/Error mean.
+// buildConditions derives conditions from the provider result.
 func (s *BuildService) buildConditions(result domain.BuildResult, runErr error) []metav1.Condition {
 	now := metav1.NewTime(time.Now())
 
+	var cond metav1.Condition
 	switch {
 	case runErr != nil:
-		return []metav1.Condition{{
+		cond = metav1.Condition{
 			Type:               "BuildFailed",
 			Status:             metav1.ConditionFalse,
 			Reason:             "BuildFailed",
 			Message:            runErr.Error(),
 			LastTransitionTime: now,
-		}}
+		}
 	case result.Success:
-		return []metav1.Condition{{
+		cond = metav1.Condition{
 			Type:               "BuildSuccess",
 			Status:             metav1.ConditionTrue,
 			Reason:             "BuildSucceeded",
 			Message:            result.Message,
 			LastTransitionTime: now,
-		}}
+		}
 	case result.Triggered:
-		return []metav1.Condition{{
+		cond = metav1.Condition{
 			Type:               "BuildReady",
 			Status:             metav1.ConditionTrue,
 			Reason:             "BuildReady",
 			Message:            "Build dispatched",
 			LastTransitionTime: now,
-		}}
+		}
 	default:
-		return []metav1.Condition{{
+		cond = metav1.Condition{
 			Type:               "BuildPending",
 			Status:             metav1.ConditionFalse,
 			Reason:             "BuildPending",
 			Message:            result.Message,
 			LastTransitionTime: now,
-		}}
+		}
 	}
+
+	return []metav1.Condition{cond}
 }

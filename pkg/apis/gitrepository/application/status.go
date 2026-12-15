@@ -10,7 +10,7 @@ Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
-limitations under the License.n
+limitations under the License.
 */
 
 /*
@@ -85,6 +85,9 @@ func (w *StatusWriter) Write(
 		latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
 		log.Info("condition merged", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
 	}
+	log.Info("gitrepository status persisted")
+	return nil
+}
 
 	// Copy contract status written by buildContractAndConditions.
 	if len(cr.Status.Contract.Raw) > 0 {

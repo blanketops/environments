@@ -22,6 +22,7 @@ See also:
 package domain
 
 // State represents the lifecycle state of a GitRepository registration.
+// State represents the lifecycle state of a GitRepository registration.
 type State string
 
 const (

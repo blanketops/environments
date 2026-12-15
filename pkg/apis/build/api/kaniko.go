@@ -158,8 +158,10 @@ func replaceImageTag(image, tag string) string {
 // The full hash is preserved in an annotation for audit purposes.
 func (p *KanikoProvider) CreateBuildRunSpec(build *buildResolution.ResolvedBuild, shipwrightBuild *shipwrightv1alpha1.Build, fullHash string) *shipwrightv1alpha1.BuildRun {
 	short := utils.ShortHash(fullHash)
+	name := fmt.Sprintf("%s-%s", build.Build.Name, short)
+
 	return &shipwrightv1alpha1.BuildRun{
-		Name:      fmt.Sprintf("%s-%s", build.Build.Name, short),
+		Name:      name,
 		Namespace: build.Build.Namespace,
 		Labels: map[string]string{
 			"build.blanketops.dev/name": build.Build.Name,
@@ -206,17 +208,15 @@ func (p *KanikoProvider) Run(ctx context.Context, build *buildResolution.Resolve
 		spec.StrategyName,
 	)
 
-	// ------------------------------------------------
-	// Stage 1: Upsert the Shipwright Build.
-	// ------------------------------------------------
 	shipBuild, err := p.CreateBuildSpec(spec, build)
 	if err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
+
 	if err := controllerutil.SetControllerReference(build.Build, shipBuild, p.Scheme); err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 
 	foundBuild := &shipwrightv1alpha1.Build{}
@@ -224,42 +224,39 @@ func (p *KanikoProvider) Run(ctx context.Context, build *buildResolution.Resolve
 
 	if apierrors.IsNotFound(getErr) {
 		if err := p.Client.Create(ctx, shipBuild); err != nil {
-			res.Message = err.Error()
-			return res, err
+			result.Message = err.Error()
+			return result, err
 		}
 	} else if getErr == nil {
 		shipBuild.ResourceVersion = foundBuild.ResourceVersion
 		if err := p.Client.Update(ctx, shipBuild); err != nil {
-			res.Message = err.Error()
-			return res, err
+			result.Message = err.Error()
+			return result, err
 		}
 	} else {
-		res.Message = getErr.Error()
-		return res, getErr
+		result.Message = getErr.Error()
+		return result, getErr
 	}
 
 	if err := PatchBuildTriggerFromGitHubEvent(ctx, p.Client, build.Build); err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 
-	// ------------------------------------------------
-	// Stage 2: Create the BuildRun (idempotent by hash).
-	// ------------------------------------------------
 	tc := ExtractTriggerContext(build.Build)
 	hash, err := utils.ComputeExecutionHash(buildContract.ToBuildContract(build.Spec), tc)
 
 	p.Log.Info("execution identity", "retryAttempt", tc.RetryAttempt, "triggerType", tc.Type)
 
 	if err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 
 	buildRun := p.CreateBuildRunSpec(build, shipBuild, hash)
 	if err := controllerutil.SetControllerReference(build.Build, buildRun, p.Scheme); err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 
 	foundRun := &shipwrightv1alpha1.BuildRun{}
@@ -267,20 +264,17 @@ func (p *KanikoProvider) Run(ctx context.Context, build *buildResolution.Resolve
 
 	if apierrors.IsNotFound(getErr) {
 		if err := p.Client.Create(ctx, buildRun); err != nil {
-			res.Message = err.Error()
-			return res, err
+			result.Message = err.Error()
+			return result, err
 		}
 	} else if getErr != nil {
-		res.Message = getErr.Error()
-		return res, getErr
+		result.Message = getErr.Error()
+		return result, getErr
 	}
 
-	// ------------------------------------------------
-	// Execution dispatched — return intent result.
-	// ------------------------------------------------
-	res.Triggered = true
-	res.ExecutionRef = buildRun.Name
-	res.Message = "BuildRun " + buildRun.Name + "created"
+	result.Triggered = true
+	result.ExecutionRef = buildRun.Name
+	result.Message = "BuildRun " + buildRun.Name + "created"
 
 	p.Log.Info(
 		"provider.run: orchestration complete",
@@ -291,7 +285,7 @@ func (p *KanikoProvider) Run(ctx context.Context, build *buildResolution.Resolve
 		"image",
 		spec.Image,
 	)
-	return res, nil
+	return result, nil
 }
 
 // Teardown deletes the Shipwright Build and all BuildRuns this provider
@@ -312,9 +306,6 @@ func (p *KanikoProvider) Teardown(ctx context.Context, build *buildResolution.Re
 
 	name := client.ObjectKeyFromObject(build.Build)
 
-	// ------------------------------------------------
-	// Delete all BuildRuns for this Build (may be more than one).
-	// ------------------------------------------------
 	var runs shipwrightv1alpha1.BuildRunList
 	if err := p.Client.List(ctx, &runs,
 		client.InNamespace(build.Build.Namespace),
@@ -330,9 +321,6 @@ func (p *KanikoProvider) Teardown(ctx context.Context, build *buildResolution.Re
 		}
 	}
 
-	// ------------------------------------------------
-	// Delete the Shipwright Build.
-	// ------------------------------------------------
 	shipBuild := &shipwrightv1alpha1.Build{
 		Name:      build.Build.Name,
 		Namespace: build.Build.Namespace,

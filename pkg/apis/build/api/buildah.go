@@ -155,14 +155,10 @@ func (p *BuildahProvider) CreateBuildRunSpec(build *buildResolution.ResolvedBuil
 			"shipwright-build":          shipwrightBuild.Name,
 		},
 		Annotations: map[string]string{
-			// Full hash preserved for audit; short hash used for run
-			// naming and label-based lookups.
 			"build.blanketops.dev/hash": fullHash,
 		},
 		Spec: shipwrightv1alpha1.BuildRunSpec{
-			BuildRef: &shipwrightv1alpha1.BuildRef{
-				Name: shipwrightBuild.Name,
-			},
+			BuildRef:       &shipwrightv1alpha1.BuildRef{Name: shipwrightBuild.Name},
 			ServiceAccount: runServiceAccount(build),
 		},
 	}
@@ -370,9 +366,6 @@ func (p *BuildahProvider) Teardown(ctx context.Context, build *buildResolution.R
 
 	name := client.ObjectKeyFromObject(build.Build)
 
-	// ------------------------------------------------
-	// Delete all BuildRuns for this Build (may be more than one).
-	// ------------------------------------------------
 	var runs shipwrightv1alpha1.BuildRunList
 	if err := p.Client.List(ctx, &runs,
 		client.InNamespace(build.Build.Namespace),
@@ -388,9 +381,6 @@ func (p *BuildahProvider) Teardown(ctx context.Context, build *buildResolution.R
 		}
 	}
 
-	// ------------------------------------------------
-	// Delete the Shipwright Build.
-	// ------------------------------------------------
 	shipBuild := &shipwrightv1alpha1.Build{
 		Name:      build.Build.Name,
 		Namespace: build.Build.Namespace,

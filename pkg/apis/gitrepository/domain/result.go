@@ -14,40 +14,52 @@ limitations under the License.
 */
 
 /*
-Package domain defines Result with State/Reason and Success/Pending/Failure constructors.
+This file owns Result — the unified return type from every GitRepository provider.
 
-See also:
-  - ./pkg/apis/gitrepository/application/mapper.go — maps resolved contracts to this domain model
+Result is provider-agnostic: GitHub, GitLab, Bitbucket all return
+the same type. The StatusWriter (pkg/apis/gitrepository/application/status.go)
+consumes it to write contract status and conditions to the GitRepository CR.
+
+Triggered=true, Success=false is the normal post-dispatch state — the
+realization has been handed off but has not yet completed.
 */
 package domain
 
-// Result represents the outcome of attempting to realize
-// a GitRepository registration.
-type Result struct {
-	State  State
-	Reason string
-}
+import (
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+)
 
-// Success returns a successful realization result.
-func Success() Result {
-	return Result{
-		State:  StateReady,
-		Reason: "repository and webhooks realized",
-	}
-}
+// Result is the unified return type from every GitRepository provider.
+// Result is provider-agnostic: GitHub, GitLab, Bitbucket all return
+// the same type. The StatusWriter (pkg/apis/gitrepository/application/status.go)
+// consumes it to write contract status and conditions to the GitRepository CR.
+//
+// Triggered=true, Success=false is the normal post-dispatch state — the
+// realization has been handed off but has not yet completed.
+type GitRepositoryResult struct {
+	// Success is true only when the realization completed successfully.
+	// False when Triggered=true — the realization has been dispatched but not confirmed.
+	Success bool
 
-// Pending returns a pending realization result.
-func Pending(reason string) Result {
-	return Result{
-		State:  StatePending,
-		Reason: reason,
-	}
-}
+	// Triggered is true when a realization was initiated.
+	Triggered bool
 
-// Failure returns a failed realization result.
-func Failure(reason string) Result {
-	return Result{
-		State:  StateError,
-		Reason: reason,
-	}
+	// Message is a human-readable summary set by the provider or observer.
+	Message string
+
+	// ExternalRepositoryID is the provider's external ID for the repository.
+	ExternalRepositoryID string
+
+	// ExternalWebhookIDs maps webhook event types to their provider IDs.
+	ExternalWebhookIDs map[EventType]string
+
+	// ExternalRepositoryURL is the provider's URL for the repository.
+	ExternalRepositoryURL string
+
+	// OnFailure mirrors the retry policy for observer-layer retry decisions.
+	OnFailure bool
+
+	// LastFailureAt is the timestamp of the most recent failure.
+	// Populated by the observer for observability only.
+	LastFailureAt *metav1.Time
 }

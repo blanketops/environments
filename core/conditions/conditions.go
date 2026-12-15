@@ -29,8 +29,7 @@ k8s.io directly for condition status values.
 package conditions
 
 import (
-	"time"
-
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -44,50 +43,113 @@ const (
 	ConditionUnknown = metav1.ConditionUnknown
 )
 
+// CoreStatusTarget receives core status summary fields derived from a
+// readiness condition so status/contract layers stay aligned.
+type CoreStatusTarget interface {
+	SetCoreStatus(ready bool, reason string, lastUpdated metav1.Time)
+}
+
 // SetCondition upserts a condition into a CR's conditions slice.
+// It is shorthand for Merge; see Merge for the LastTransitionTime rule.
 //
-// If a condition of the same Type already exists, its Status, Reason,
-// Message, and LastTransitionTime are updated in place. If no matching
-// condition exists, a new one is appended.
-//
-// Called by domains at each pipeline stage to record progress:
-//
-//	conditions.SetCondition(&build.Status.Conditions, "BuildResolved", conditions.ConditionTrue, "Resolved", "...")
-//	conditions.SetCondition(&build.Status.Conditions, "BuildTriggered", conditions.ConditionFalse, "TriggerFailed",
-//
-// err.Error())
-//
-// The conditions pointer must not be nil; a nil slice is initialised
-// on first write.
+// The conditions pointer must not be nil.
 func SetCondition(
 	conditions *[]metav1.Condition,
 	conditionType string,
 	status metav1.ConditionStatus,
 	reason, message string,
 ) {
-	now := metav1.NewTime(time.Now())
+	Merge(conditions, metav1.Condition{
+		Type:    conditionType,
+		Status:  status,
+		Reason:  reason,
+		Message: message,
+	})
+}
 
+// SetConditionWithTarget upserts conditionType using the current time and,
+// when conditionType matches readyType, forwards Ready, Reason, and
+// LastUpdated to target.
+func SetConditionWithTarget(
+	conds *[]metav1.Condition,
+	conditionType string,
+	status metav1.ConditionStatus,
+	reason, message string,
+	readyType string,
+	target CoreStatusTarget,
+) metav1.Time {
+	return SetConditionWithTargetAt(conds, conditionType, status, reason, message, metav1.Now(), readyType, target)
+}
+
+// SetConditionWithTargetAt upserts conditionType at timestamp `at` and,
+// when conditionType matches readyType and target is non-nil, syncs Ready,
+// Reason, and LastUpdated using the exact same timestamp.
+func SetConditionWithTargetAt(
+	conds *[]metav1.Condition,
+	conditionType string,
+	status metav1.ConditionStatus,
+	reason, message string,
+	at metav1.Time,
+	readyType string,
+	target CoreStatusTarget,
+) metav1.Time {
+	if at.IsZero() {
+		at = metav1.Now()
+	}
+
+	if conds != nil {
+		if *conds == nil {
+			*conds = []metav1.Condition{}
+		}
+
+		cond := metav1.Condition{
+			Type:               conditionType,
+			Status:             status,
+			Reason:             reason,
+			Message:            message,
+			LastTransitionTime: at,
+		}
+
+		if existing := meta.FindStatusCondition(*conds, conditionType); existing != nil && existing.Status != status {
+			cond.LastTransitionTime = at
+		}
+
+		meta.SetStatusCondition(conds, cond)
+	}
+
+	if target != nil && readyType != "" && conditionType == readyType {
+		target.SetCoreStatus(status == ConditionTrue, reason, at)
+	}
+
+	return at
+}
+
+// Merge upserts cond by Type. LastTransitionTime moves only when Status
+// changes, so writing the same observation twice leaves the object unchanged
+// and does not produce another watch event.
+func Merge(conditions *[]metav1.Condition, cond metav1.Condition) {
 	if *conditions == nil {
 		*conditions = []metav1.Condition{}
 	}
 
-	for i, cond := range *conditions {
-		if cond.Type == conditionType {
-			(*conditions)[i].Status = status
-			(*conditions)[i].Reason = reason
-			(*conditions)[i].Message = message
-			(*conditions)[i].LastTransitionTime = now
-			return
+	if existing := meta.FindStatusCondition(*conditions, cond.Type); existing != nil && existing.Status != cond.Status {
+		if cond.LastTransitionTime.IsZero() {
+			cond.LastTransitionTime = metav1.Now()
 		}
 	}
 
-	*conditions = append(*conditions, metav1.Condition{
-		Type:               conditionType,
-		Status:             status,
-		Reason:             reason,
-		Message:            message,
-		LastTransitionTime: now,
-	})
+	meta.SetStatusCondition(conditions, cond)
+}
+
+// Remove removes all conditions of the given type from the slice.
+func Remove(conds []metav1.Condition, condType string) []metav1.Condition {
+	kept := conds[:0:0]
+	for _, c := range conds {
+		if c.Type != condType {
+			kept = append(kept, c)
+		}
+	}
+	return kept
 }
 
 // GetCondition returns a pointer to the condition matching conditionType,
@@ -108,11 +170,11 @@ func GetCondition(conditions []metav1.Condition, conditionType string) *metav1.C
 //
 //	if conditions.HasCondition(build.Status.Conditions, "BuildResolved", conditions.ConditionTrue) { ... }
 func HasCondition(
-	conditions []metav1.Condition,
+	conds []metav1.Condition,
 	conditionType string,
 	status metav1.ConditionStatus,
 ) bool {
-	for _, cond := range conditions {
+	for _, cond := range conds {
 		if cond.Type == conditionType && cond.Status == status {
 			return true
 		}
