@@ -29,7 +29,11 @@ applied after construction. Validation happens at resolution time.
 */
 package domain
 
-import metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+import (
+	"strings"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+)
 
 // Provider identifies a supported VCS provider.
 type Provider string
@@ -69,43 +73,41 @@ type GitRepositorySpec struct {
 	Webhooks   []Webhook
 }
 
-// GitRepositoryStatus is the domain status for a GitRepository registration.
-// It is serialised into the GitRepository CR's status.contract field by the
-// observer and read by downstream automation.
+// GitRepositoryStatus is the internal domain status for a GitRepository
+// realization. It is serialised into the GitRepository CR's status.contract
+// field by the StatusWriter and read by downstream automation.
+// Matches BuildStatus pattern.
 type GitRepositoryStatus struct {
-	// Ready is true when both the Crossplane Repository and RepositoryWebhook
-	// are provisioned and active.
-	Ready bool `json:"ready"`
-
-	// Success mirrors Ready — true only when registration completed without error.
-	Success bool `json:"success,omitempty"`
-
+	// Ready indicates that the repository and all required webhooks
+	// are realized and match desired intent.
+	Ready bool
+	// Success indicates that the realization completed successfully.
+	// False when the realization has been dispatched but not yet
+	// confirmed. The observer sets Success=true on completion.
+	Success bool
 	// Message is a human-readable summary of the current state.
-	Message string `json:"message,omitempty"`
-
-	// Reason is a machine-readable token describing why the resource is in
-	// its current state (e.g. "RepositoryReady", "WebhookNotReady").
-	Reason string `json:"reason,omitempty"`
-
-	// RepositoryReconciled is true when the domain has successfully applied the
-	// Crossplane Repository and RepositoryWebhook resources. Set by the domain
-	// reconciler; preserved by the observer across status writes.
-	RepositoryReconciled bool `json:"repositoryReconciled,omitempty"`
-
+	Message string
+	// Reason is a machine-readable single word summarising the current state.
+	// Matches the .status.contract.reason print column on the CRD.
+	Reason string
 	// LastUpdated is the timestamp of the most recent status write.
-	// +optional
-	LastUpdated *metav1.Time `json:"lastUpdated,omitempty"`
-
+	// Matches the .status.contract.lastUpdated print column on the CRD.
+	LastUpdated *metav1.Time
+	// RepositoryReconciled indicates that the Crossplane Repository
+	// resource was successfully created/updated.
+	RepositoryReconciled bool
+	// GitRepositoryReady indicates the GitRepository is ready for use.
+	GitRepositoryReady bool
+	// ExternalRepositoryID is the provider's external ID for the repository.
+	ExternalRepositoryID string
+	// ExternalWebhookIDs maps webhook event types to their provider IDs.
+	ExternalWebhookIDs map[EventType]string
 	// LastFailureAt is the timestamp of the most recent failure.
-	// +optional
-	LastFailureAt *metav1.Time `json:"lastFailureAt,omitempty"`
+	// Optional — populated by the observer for observability only.
+	LastFailureAt *metav1.Time
+	// ExternalRepositoryURL is the provider's URL for the repository.
+	ExternalRepositoryURL string
 }
-
-// Validate enforces domain invariants.
-func (g GitRepository) Validate() error {
-	if g.Provider == "" {
-		return ErrMissingProvider
-	}
 
 // RepositoryIDString returns the full "owner/name" string for the repository.
 func (r RepositoryID) String() string {

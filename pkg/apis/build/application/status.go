@@ -28,6 +28,7 @@ import (
 
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
@@ -65,13 +66,7 @@ func (w *StatusWriter) Write(
 }
 
 // WriteReplacing behaves like Write and, in the same update, removes the
-// condition types listed in superseded. Use it when the conditions being
-// written make earlier ones false: a succeeded run supersedes BuildFailed, a
-// failed run supersedes BuildSuccess. Merging alone would leave both on the
-// Build. A type that is also in conditions is written, not removed.
-//
-// Returns the raw API error — conflict handling is the controller's
-// responsibility via controller-runtime requeue.
+// superseded condition types before persisting.
 func (w *StatusWriter) WriteReplacing(
 	ctx context.Context,
 	build *buildv1.Build,
@@ -79,31 +74,41 @@ func (w *StatusWriter) WriteReplacing(
 	conds ...metav1.Condition,
 ) error {
 	log := w.Log.WithValues("build", build.Name, "namespace", build.Namespace)
-	latest := &buildv1.Build{}
-	if err := w.Client.Get(ctx, client.ObjectKeyFromObject(build), latest); err != nil {
-		log.Error(err, "failed to re-fetch build before status write")
-		return err
-	}
-	for _, condType := range superseded {
-		if removed := removeCondition(latest.Status.Conditions, condType); len(removed) != len(latest.Status.Conditions) {
-			latest.Status.Conditions = removed
-			log.Info("condition removed", "type", condType)
+	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		latest := &buildv1.Build{}
+		if err := w.Client.Get(ctx, client.ObjectKeyFromObject(build), latest); err != nil {
+			return err
 		}
-	}
-	for _, cond := range conditions {
-		latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
-		log.Info("condition merged", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
-	}
-	if len(build.Status.Contract.Raw) > 0 {
+
+		// Remove superseded conditions
+		for _, condType := range superseded {
+			if removed := conditions.Remove(latest.Status.Conditions, condType); len(removed) != len(latest.Status.Conditions) {
+				latest.Status.Conditions = removed
+				log.Info("condition removed", "type", condType)
+			}
+		}
+
+		// Merge new conditions
+		for _, cond := range conds {
+			latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
+			log.Info(
+				"condition merged",
+				"type", cond.Type,
+				"status", cond.Status,
+				"reason", cond.Reason,
+			)
+		}
+
+		// Preserve contract
 		latest.Status.Contract = build.Status.Contract
-		log.Info("contract persisted")
-	}
-	if err := w.Client.Status().Update(ctx, latest); err != nil {
-		log.Error(err, "failed to persist build status")
-		return err
-	}
-	log.Info("build status persisted")
-	return nil
+
+		if err := w.Client.Status().Update(ctx, latest); err != nil {
+			log.Error(err, "failed to persist build status")
+			return err
+		}
+		log.Info("build status persisted")
+		return nil
+	})
 }
 
 // mergeCondition upserts newCond by Type; see conditions.Merge.

@@ -31,7 +31,6 @@ package api
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -106,18 +105,16 @@ func providerConfigRef() *v2.Reference {
 	}
 }
 
-func buildRepository(
-	cr *sourcesv1alpha1.GitRepository,
-	spec domain.GitRepository,
-) *Repository {
-	return &Repository{
-		APIVersion: SchemeGroupVersion.String(),
-		Kind:       "Repository",
-		Name:       repositoryResourceName(cr),
-		Labels: map[string]string{
-			"sources.blanketops.dev/gitrepository-name":      cr.Name,
-			"sources.blanketops.dev/gitrepository-namespace": cr.Namespace,
-			"sources.blanketops.dev/provider":                string(spec.Provider),
+// CreateRepositorySpec translates a GitRepository CR and domain.GitRepository
+// spec into a Crossplane Repository resource.
+func (p *GitHubProvider) CreateRepositorySpec(cr *sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec) *repov1alpha1.Repository {
+	repoName := targetRepoName(cr, spec)
+	visibility := defaultVisibility
+
+	return &repov1alpha1.Repository{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:   cr.Name,
+			Labels: baseLabels(cr, spec),
 		},
 		Spec: repov1alpha1.RepositorySpec{
 			ClusterManagedResourceSpec: v2.ClusterManagedResourceSpec{
@@ -155,14 +152,14 @@ func (p *GitHubProvider) CreateRepositoryWebhookSpec(cr *sourcesv1alpha1.GitRepo
 		}
 	}
 
-	return &RepositoryWebhook{
-		APIVersion: SchemeGroupVersion.String(),
-		Kind:       "RepositoryWebhook",
-		Name:       webhookResourceName(cr),
-		Labels: map[string]string{
-			"sources.blanketops.dev/gitrepository-name":      cr.Name,
-			"sources.blanketops.dev/gitrepository-namespace": cr.Namespace,
-			"sources.blanketops.dev/provider":                string(spec.Provider),
+	repoName := targetRepoName(cr, spec)
+	active := true
+	contentType := defaultContentType
+
+	return &repov1alpha1.RepositoryWebhook{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:   cr.Name + "-webhook",
+			Labels: baseLabels(cr, spec),
 		},
 		Spec: repov1alpha1.RepositoryWebhookSpec{
 			ClusterManagedResourceSpec: v2.ClusterManagedResourceSpec{
@@ -213,58 +210,6 @@ func (p *GitHubProvider) Ensure(ctx context.Context, cr *sourcesv1alpha1.GitRepo
 		Triggered: false,
 		Message:   "",
 	}
-
-	publicKeyBytes, ok := secret.Data["ssh-publickey"]
-	if !ok {
-		return nil, fmt.Errorf("secret %s/%s missing ssh-publickey key", cr.Namespace, secretName)
-	}
-	publicKey := string(publicKeyBytes)
-
-	return &DeployKey{
-		APIVersion: SchemeGroupVersion.String(),
-		Kind:       "DeployKey",
-		Name:       deployKeyResourceName(cr),
-		Labels: map[string]string{
-			"sources.blanketops.dev/gitrepository-name":      cr.Name,
-			"sources.blanketops.dev/gitrepository-namespace": cr.Namespace,
-			"sources.blanketops.dev/provider":                string(spec.Provider),
-		},
-		Spec: DeployKeySpec{
-			ProviderConfigRef: ProviderConfigRef{
-				Name: "github-upjet",
-			},
-			ForProvider: DeployKeyParameters{
-				Title:      new("blanketops-environments"),
-				Key:        new(publicKey),
-				ReadOnly:   new(false),
-				Repository: new(targetRepoName(cr, spec)),
-			},
-		},
-	}, nil
-}
-
-// ── Ensure ────────────────────────────────────────────────────────────────────
-
-// Ensure reconciles the upjet-github Repository (and, if webhooks are
-// declared, RepositoryWebhook) resources backing cr against spec.
-func (p *GitHubProvider) Ensure(
-	ctx context.Context,
-	cr *sourcesv1alpha1.GitRepository,
-	spec domain.GitRepository,
-) (domain.Result, error) {
-	if cr == nil || cr.Name == "" {
-		return domain.Failure(
-				"GitRepository CR or name is empty",
-			), fmt.Errorf(
-				"ensure gitrepository: GitRepository CR or name is empty",
-			)
-	}
-
-	if err := spec.Validate(); err != nil {
-		p.recordEvent(cr, corev1.EventTypeWarning, "InvalidSpec", err.Error())
-		return domain.Failure(err.Error()), err
-	}
-
 	p.Log.Info(
 		"provider.ensure: starting orchestration",
 		"gitrepository",
@@ -350,44 +295,10 @@ func (p *GitHubProvider) Teardown(ctx context.Context, cr *sourcesv1alpha1.GitRe
 		return nil
 	}
 
-	gvk := obj.GetObjectKind().GroupVersionKind()
 	p.Log.Info(
-		"github.apply: applying (ssa)",
-		"gvk", gvk,
-		"name", obj.GetName(),
-	)
-
-	// Marshal to Unstructured so the SSA Patch does not require the typed
-	// Go struct to be registered in the manager scheme. The api package
-	// registers its own scheme but the manager scheme has the upjet-github
-	// types registered — they share the same GVK but are different Go types,
-	// causing "no kind is registered" on the typed Patch path.
-	raw, err := json.Marshal(obj)
-	if err != nil {
-		return fmt.Errorf("apply object %s: marshal: %w", obj.GetName(), err)
-	}
-	u := &unstructured.Unstructured{}
-	if err := json.Unmarshal(raw, &u.Object); err != nil {
-		return fmt.Errorf("apply object %s: unmarshal to unstructured: %w", obj.GetName(), err)
-	}
-	u.SetGroupVersionKind(gvk)
-	u.SetManagedFields(nil)
-
-	// Owner refs are only valid when owner and controlled share a namespace.
-	// Crossplane Repository/RepositoryWebhook are cluster-scoped (no namespace)
-	// so skip — labels provide the back-link; Teardown() handles cleanup.
-	if cr != nil && u.GetNamespace() != "" {
-		if err := controllerutil.SetControllerReference(cr, u, p.Scheme); err != nil {
-			return fmt.Errorf("set controller reference: %w", err)
-		}
-	}
-
-	return p.Client.Patch(
-		ctx,
-		u,
-		ctrlclient.Apply, //nolint:staticcheck
-		ctrlclient.ForceOwnership,
-		ctrlclient.FieldOwner(fieldOwner),
+		"provider.teardown: starting teardown",
+		"gitrepository",
+		client.ObjectKeyFromObject(cr).String(),
 	)
 
 	// ------------------------------------------------
@@ -398,24 +309,8 @@ func (p *GitHubProvider) Teardown(ctx context.Context, cr *sourcesv1alpha1.GitRe
 			Name: cr.Name + "-webhook",
 		},
 	}
-	p.Recorder.Eventf(cr, nil, eventType, reason, reason, note)
-}
-
-func (p *GitHubProvider) deleteIfExists(ctx context.Context, obj ctrlclient.Object) error {
-	// Convert to Unstructured to avoid "no kind registered" scheme errors —
-	// same reason as apply(): api.Repository/RepositoryWebhook are not in
-	// the manager scheme.
-	raw, err := json.Marshal(obj)
-	if err != nil {
-		return fmt.Errorf("deleteIfExists marshal: %w", err)
-	}
-	u := &unstructured.Unstructured{}
-	if err := json.Unmarshal(raw, &u.Object); err != nil {
-		return fmt.Errorf("deleteIfExists unmarshal: %w", err)
-	}
-	u.SetGroupVersionKind(obj.GetObjectKind().GroupVersionKind())
-	if err := p.Client.Delete(ctx, u); err != nil && !apierrors.IsNotFound(err) {
-		return err
+	if err := p.Client.Delete(ctx, webhook); err != nil && !apierrors.IsNotFound(err) {
+		return fmt.Errorf("delete repository webhook %s: %w", webhook.Name, err)
 	}
 
 	// ------------------------------------------------
