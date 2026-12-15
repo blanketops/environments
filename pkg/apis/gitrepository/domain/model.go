@@ -78,6 +78,9 @@ type GitRepositorySpec struct {
 // field by the StatusWriter and read by downstream automation.
 // Matches BuildStatus pattern.
 type GitRepositoryStatus struct {
+	// Phase is the current lifecycle phase of the realization.
+	// Matches the .status.contract.phase print column on the CRD.
+	Phase string `json:"phase,omitempty"`
 	// Ready indicates that the repository and all required webhooks
 	// are realized and match desired intent.
 	Ready bool `json:"ready"`

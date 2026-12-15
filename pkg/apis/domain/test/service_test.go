@@ -11,9 +11,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package application
+package test
 
 import (
+	application "github.com/blanketops/environments/pkg/apis/domain/application"
 	"context"
 	"errors"
 	"testing"
@@ -64,8 +65,8 @@ func testResolvedDomain(
 
 func TestDomainService_Teardown_DispatchesToKnativeProvider(t *testing.T) {
 	knative := &fakeProvider{}
-	selector := NewBackendSelector(knative)
-	svc := NewDomainService(NewMapper(), nil, selector)
+	selector := application.NewBackendSelector(knative)
+	svc := application.NewDomainService(application.NewMapper(), nil, selector)
 
 	resolved := testResolvedDomain(t, domainResolution.TLSStrategyPlatform)
 
@@ -83,8 +84,8 @@ func TestDomainService_Teardown_DispatchesToKnativeProvider(t *testing.T) {
 
 func TestDomainService_Teardown_UnknownStrategyReturnsSelectorError(t *testing.T) {
 	knative := &fakeProvider{}
-	selector := NewBackendSelector(knative)
-	svc := NewDomainService(NewMapper(), nil, selector)
+	selector := application.NewBackendSelector(knative)
+	svc := application.NewDomainService(application.NewMapper(), nil, selector)
 
 	resolved := testResolvedDomain(t, domainResolution.TLSStrategy("mystery-strategy"))
 
@@ -100,8 +101,8 @@ func TestDomainService_Teardown_UnknownStrategyReturnsSelectorError(t *testing.T
 func TestDomainService_Teardown_PropagatesProviderError(t *testing.T) {
 	wantErr := context.DeadlineExceeded
 	knative := &fakeProvider{teardownErr: wantErr}
-	selector := NewBackendSelector(knative)
-	svc := NewDomainService(NewMapper(), nil, selector)
+	selector := application.NewBackendSelector(knative)
+	svc := application.NewDomainService(application.NewMapper(), nil, selector)
 
 	resolved := testResolvedDomain(t, domainResolution.TLSStrategyCustom)
 

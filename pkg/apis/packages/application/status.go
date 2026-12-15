@@ -14,11 +14,30 @@ limitations under the License.
 */
 
 /*
-Package application writes PackageResult back onto Package CR status.contract and merges Conditions.
+Package application writes PackageResult back onto Package CR status.contract
+and merges Conditions.
+
+Four named conditions reflect the kapp-controller App lifecycle:
+
+  - PackageFailed      (ConditionFalse)   — execution error or failed App phase
+  - PackageApplied     (ConditionTrue)    — kapp App reconcile succeeded
+  - PackageReconciling (ConditionUnknown) — App dispatched, outcome pending
+  - PackagePending     (ConditionFalse)   — not yet started (no result, no error)
+
+Superseded semantics (mirrors deployment):
+  - Failure clears all positive states.
+  - Applied clears all other states.
+  - Reconciling clears failure and pending but preserves PackageApplied —
+    the last known good state stays visible while a new kapp cycle runs.
+  - Pending clears failure only.
+
+buildCondition and setContract are package-level (not on PackageService)
+because the kapp-controller App observer bypasses the service and calls
+Write directly.
 
 See also:
-  - ./pkg/apis/packages/api/provider.go — Provider interface implemented here
-  - ./pkg/apis/packages/domain/model.go — domain types consumed here
+  - ./pkg/apis/packages/api/provider.go — Provider interface
+  - ./pkg/apis/packages/domain/model.go — domain types
 */
 package application
 
@@ -46,42 +65,122 @@ type StatusWriter struct {
 }
 
 // NewStatusWriter constructs a StatusWriter.
-func NewStatusWriter(
-	c client.Client,
-	log logr.Logger,
-) *StatusWriter {
+func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 	return &StatusWriter{
 		Client: c,
 		Log:    log.WithName("package-status-writer"),
 	}
 }
 
-// Write derives PackageStatus from result/runErr and persists it on the
-// Package's status subresource.
+// Write derives contract status and a condition from result/runErr, sets the
+// contract on pkg in memory, then re-fetches and persists via RetryOnConflict.
 //
-// The Package is re-fetched and the write retried on conflict, so status
-// written by another reconciler since pkg was read is not overwritten.
+// A provider that fails may return no result — Write handles nil result safely.
+// Called by both PackageService and the kapp-controller App observer.
 func (w *StatusWriter) Write(
 	ctx context.Context,
 	pkg *env1alpha1.Package,
 	result *domain.PackageResult,
 	runErr error,
 ) error {
-	// A provider that fails may return no result.
+	cond, superseded, ok := buildCondition(result, runErr)
+	if !ok {
+		return nil
+	}
+
+	setContract(pkg, result, runErr)
+
+	log := w.Log.WithValues("package", pkg.Name, "namespace", pkg.Namespace)
+	log.Info("condition derived", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
+
+	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		latest := &env1alpha1.Package{}
+		if err := w.Client.Get(ctx, client.ObjectKeyFromObject(pkg), latest); err != nil {
+			log.Error(err, "failed to re-fetch package before status write")
+			return err
+		}
+
+		// Re-apply contract on every retry attempt.
+		latest.Status.Contract = pkg.Status.Contract
+
+		// Remove superseded condition types, then merge the new one.
+		for _, condType := range superseded {
+			latest.Status.Conditions = removeCondition(latest.Status.Conditions, condType)
+		}
+		latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
+
+		if err := w.Client.Status().Update(ctx, latest); err != nil {
+			log.Error(err, "failed to persist package status")
+			return err
+		}
+
+		log.Info("package status persisted successfully")
+		return nil
+	})
+}
+
+// buildCondition derives the single condition for a package reconcile pass,
+// the condition types it supersedes, and whether anything should be written.
+//
+// Returns (zero, nil, false) when both result and runErr are nil — there is
+// nothing meaningful to persist.
+//
+// Package-level so the kapp-controller App observer can call Write without
+// going through the service.
+func buildCondition(result *domain.PackageResult, runErr error) (metav1.Condition, []string, bool) {
+	now := metav1.NewTime(time.Now())
+	switch {
+	case runErr != nil:
+		return metav1.Condition{
+			Type:               "PackageFailed",
+			Status:             metav1.ConditionFalse,
+			Reason:             "PackageFailed",
+			Message:            runErr.Error(),
+			LastTransitionTime: now,
+		}, []string{"PackageApplied", "PackageReconciling", "PackagePending"}, true
+
+	case result != nil && result.Phase == domain.PackagePhaseSucceeded:
+		return metav1.Condition{
+			Type:               "PackageApplied",
+			Status:             metav1.ConditionTrue,
+			Reason:             "PackageApplied",
+			Message:            result.Message,
+			LastTransitionTime: now,
+		}, []string{"PackageFailed", "PackageReconciling", "PackagePending"}, true
+
+	case result != nil && result.Phase == domain.PackagePhaseFailed:
+		return metav1.Condition{
+			Type:               "PackageFailed",
+			Status:             metav1.ConditionFalse,
+			Reason:             "PackageFailed",
+			Message:            result.Message,
+			LastTransitionTime: now,
+		}, []string{"PackageApplied", "PackageReconciling", "PackagePending"}, true
+
+	case result != nil:
+		// Covers Pending, Reconciling, Deploying, Applied, Drifted, Unknown,
+		// and the kapp Executed-but-not-finished in-progress state.
+		return metav1.Condition{
+			Type:               "PackageReconciling",
+			Status:             metav1.ConditionUnknown,
+			Reason:             "PackageReconciling",
+			Message:            result.Message,
+			LastTransitionTime: now,
+		}, []string{"PackageFailed", "PackagePending"}, true
+
+	default:
+		// nil result + nil error: nothing to write.
+		return metav1.Condition{}, nil, false
+	}
+}
+
+// setContract marshals a PackageStatus derived from result/runErr into
+// pkg.Status.Contract. If result is nil a zero PackageStatus is used as the
+// base before the runErr override is applied.
+func setContract(pkg *env1alpha1.Package, result *domain.PackageResult, runErr error) {
 	if result == nil {
 		result = &domain.PackageResult{Phase: domain.PackagePhaseUnknown}
 	}
-
-	log := w.Log.WithValues(
-		"package", pkg.Name,
-		"namespace", pkg.Namespace,
-		"phase", result.Phase,
-		"desiredCommit", result.DesiredCommit,
-	)
-
-	// ---------------------------------------------------------------------
-	// 1. CONTRACT STATUS (authoritative, user-facing)
-	// ---------------------------------------------------------------------
 
 	contractStatus := domain.PackageStatus{
 		Phase:         result.Phase,
@@ -95,7 +194,6 @@ func (w *StatusWriter) Write(
 		StartedAt:     result.StartedAt,
 		FinishedAt:    result.FinishedAt,
 	}
-
 	if runErr != nil {
 		contractStatus.Phase = domain.PackagePhaseFailed
 		contractStatus.Success = false
@@ -103,124 +201,26 @@ func (w *StatusWriter) Write(
 	}
 
 	raw, err := json.Marshal(contractStatus)
-	if err != nil {
-		log.Error(err, "failed to marshal package contract status")
-		return err
+	if err == nil {
+		pkg.Status.Contract = runtime.RawExtension{Raw: raw}
 	}
-
-	pkg.Status.Contract = runtime.RawExtension{Raw: raw}
-
-	log.Info(
-		"contract status written",
-		"success", contractStatus.Success,
-		"phase", contractStatus.Phase,
-		"action", contractStatus.KappAction,
-	)
-
-	// ---------------------------------------------------------------------
-	// 2. CONDITIONS (kubectl describe alignment)
-	// ---------------------------------------------------------------------
-
-	now := metav1.NewTime(time.Now())
-	var condition metav1.Condition
-
-	switch {
-	case result.Kapp.Executed && !result.Kapp.DeployFinished:
-		condition = metav1.Condition{
-			Type:               "Running",
-			Status:             metav1.ConditionTrue,
-			Reason:             "PackageDeploying",
-			Message:            "Package deployment in progress",
-			LastTransitionTime: now,
-		}
-		log.Info("package deployment started")
-
-	case runErr != nil:
-		condition = metav1.Condition{
-			Type:               "Succeeded",
-			Status:             metav1.ConditionFalse,
-			Reason:             "PackageFailed",
-			Message:            runErr.Error(),
-			LastTransitionTime: now,
-		}
-		log.Info("package failed", "error", runErr.Error())
-
-	case result.Success:
-		condition = metav1.Condition{
-			Type:               "Succeeded",
-			Status:             metav1.ConditionTrue,
-			Reason:             "PackageApplied",
-			Message:            result.Message,
-			LastTransitionTime: now,
-		}
-		log.Info("package succeeded", "message", result.Message)
-
-	case result.Phase == domain.PackagePhasePending || result.Phase == domain.PackagePhaseUnknown:
-		// The outcome is not known yet. That is not a failure.
-		condition = metav1.Condition{
-			Type:               "Succeeded",
-			Status:             metav1.ConditionUnknown,
-			Reason:             "PackagePending",
-			Message:            "Package is being applied",
-			LastTransitionTime: now,
-		}
-		log.Info("package pending")
-
-	default:
-		condition = metav1.Condition{
-			Type:               "Succeeded",
-			Status:             metav1.ConditionFalse,
-			Reason:             "PackageFailed",
-			Message:            result.Message,
-			LastTransitionTime: now,
-		}
-		log.Info("package failed", "message", result.Message)
-	}
-
-	pkg.Status.Conditions = mergeCondition(
-		pkg.Status.Conditions,
-		condition,
-	)
-
-	log.Info(
-		"condition updated",
-		"type", condition.Type,
-		"status", condition.Status,
-		"reason", condition.Reason,
-	)
-
-	// ---------------------------------------------------------------------
-	// 3. Persist
-	// ---------------------------------------------------------------------
-
-	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
-		latest := &env1alpha1.Package{}
-		if err := w.Client.Get(ctx, client.ObjectKeyFromObject(pkg), latest); err != nil {
-			log.Error(err, "failed to re-fetch package before status write")
-			return err
-		}
-
-		latest.Status.Contract = pkg.Status.Contract
-		latest.Status.Conditions = mergeCondition(latest.Status.Conditions, condition)
-
-		if err := w.Client.Status().Update(ctx, latest); err != nil {
-			log.Error(err, "failed to persist package status")
-			return err
-		}
-
-		log.Info("package status persisted successfully")
-		return nil
-	})
 }
 
 // -----------------------------------------------------------------------------
 // helpers
 // -----------------------------------------------------------------------------
 
-func mergeCondition(
-	conds []metav1.Condition,
-	newCond metav1.Condition,
-) []metav1.Condition {
+func mergeCondition(conds []metav1.Condition, newCond metav1.Condition) []metav1.Condition {
 	conditions.Merge(&conds, newCond)
 	return conds
+}
+
+func removeCondition(conds []metav1.Condition, condType string) []metav1.Condition {
+	kept := conds[:0:0]
+	for _, c := range conds {
+		if c.Type != condType {
+			kept = append(kept, c)
+		}
+	}
+	return kept
 }

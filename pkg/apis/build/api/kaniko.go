@@ -61,12 +61,7 @@ import (
 	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
 )
 
-const (
-	triggerTypeAnnotation   = "build.blanketops.dev/trigger-type"
-	triggerRefAnnotation    = "build.blanketops.dev/trigger-ref"
-	triggerSHAAnnotation    = "build.blanketops.dev/trigger-sha"
-	triggerSourceAnnotation = "build.blanketops.dev/trigger-source"
-)
+
 
 // KanikoProvider orchestrates Shipwright Build and BuildRun resources on
 // behalf of the BlanketOps build domain. It is the only component in the
@@ -284,7 +279,7 @@ func (p *KanikoProvider) Run(ctx context.Context, build *buildResolution.Resolve
 
 	result.Triggered = true
 	result.ExecutionRef = buildRun.Name
-	result.Message = "BuildRun " + buildRun.Name + "created"
+	result.Message = "BuildRun " + buildRun.Name + " created"
 
 	p.Log.Info(
 		"provider.run: orchestration complete",

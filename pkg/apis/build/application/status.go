@@ -30,6 +30,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/core/conditions"
 )
 
 // StatusWriter persists Build conditions to the CR status.
@@ -113,19 +114,10 @@ func (w *StatusWriter) WriteReplacing(
 	return nil
 }
 
-// mergeCondition upserts newCond into conds by Type — replace on match,
-// append otherwise. The replacement is unconditional: newCond is written
-// as given, including its LastTransitionTime, even when Status is
-// unchanged from the existing condition. Transition-time preservation is
-// the condition producer's responsibility, not this writer's.
+// mergeCondition upserts newCond into conds by Type; delegates to core conditions.Merge.
 func mergeCondition(conds []metav1.Condition, newCond metav1.Condition) []metav1.Condition {
-	for i, c := range conds {
-		if c.Type == newCond.Type {
-			conds[i] = newCond
-			return conds
-		}
-	}
-	return append(conds, newCond)
+	conditions.Merge(&conds, newCond)
+	return conds
 }
 
 // removeCondition returns conds without the condition of the given type.

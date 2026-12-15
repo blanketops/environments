@@ -13,9 +13,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package query
+package test
 
 import (
+	query "github.com/blanketops/environments/pkg/apis/serviceunit/query"
 	"context"
 	"encoding/json"
 	"errors"
@@ -130,9 +131,9 @@ func TestBuildKey(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := BuildKey(tt.su)
+			got, ok := query.BuildKey(tt.su)
 			if ok != tt.wantOK || got != tt.want {
-				t.Errorf("BuildKey = %v, %v; want %v, %v", got, ok, tt.want, tt.wantOK)
+				t.Errorf("query.BuildKey = %v, %v; want %v, %v", got, ok, tt.want, tt.wantOK)
 			}
 		})
 	}
@@ -159,15 +160,15 @@ func TestBuildImage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := BuildImage(tt.build)
+			got, err := query.BuildImage(tt.build)
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
-					t.Fatalf("BuildImage error = %v, want it to contain %q", err, tt.wantErr)
+					t.Fatalf("query.BuildImage error = %v, want it to contain %q", err, tt.wantErr)
 				}
 				return
 			}
 			if err != nil || got != tt.want {
-				t.Errorf("BuildImage = %q, %v; want %q", got, err, tt.want)
+				t.Errorf("query.BuildImage = %q, %v; want %q", got, err, tt.want)
 			}
 		})
 	}
@@ -183,8 +184,8 @@ func TestInjectBuildImage(t *testing.T) {
 			WithObjects(newBuild(t, "default", pushedImage)).
 			Build()
 		su := buildUnit("")
-		if err := InjectBuildImage(ctx, c, su); err != nil {
-			t.Fatalf("InjectBuildImage: %v", err)
+		if err := query.InjectBuildImage(ctx, c, su); err != nil {
+			t.Fatalf("query.InjectBuildImage: %v", err)
 		}
 		if su.Spec.Image != pushedImage {
 			t.Errorf("image = %q, want %q", su.Spec.Image, pushedImage)
@@ -202,8 +203,8 @@ func TestInjectBuildImage(t *testing.T) {
 		)
 		c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(b).Build()
 		su := buildUnit("")
-		if err := InjectBuildImage(ctx, c, su); err != nil {
-			t.Fatalf("InjectBuildImage: %v", err)
+		if err := query.InjectBuildImage(ctx, c, su); err != nil {
+			t.Fatalf("query.InjectBuildImage: %v", err)
 		}
 		if su.Spec.Image != pushedImage || su.Spec.ImagePullSecret != "" {
 			t.Errorf(
@@ -218,9 +219,9 @@ func TestInjectBuildImage(t *testing.T) {
 		b := newBuild(t, "default", pushedImage)
 		b.Spec.Contract.Raw = []byte(`{"image":"ghcr.io/example-org/app:main"}`)
 		c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(b).Build()
-		if err := InjectBuildImage(ctx, c, buildUnit("")); err == nil ||
+		if err := query.InjectBuildImage(ctx, c, buildUnit("")); err == nil ||
 			!strings.Contains(err.Error(), "resolve build default/app") {
-			t.Fatalf("InjectBuildImage = %v, want the build resolution error", err)
+			t.Fatalf("query.InjectBuildImage = %v, want the build resolution error", err)
 		}
 	})
 
@@ -232,9 +233,9 @@ func TestInjectBuildImage(t *testing.T) {
 			WithObjects(newBuild(t, "builds", pushedImage)).
 			Build()
 		su := buildUnit("builds")
-		err := InjectBuildImage(ctx, c, su)
-		if !errors.Is(err, ErrBuildInOtherNamespace) {
-			t.Fatalf("InjectBuildImage = %v, want ErrBuildInOtherNamespace", err)
+		err := query.InjectBuildImage(ctx, c, su)
+		if !errors.Is(err, query.ErrBuildInOtherNamespace) {
+			t.Fatalf("query.InjectBuildImage = %v, want ErrBuildInOtherNamespace", err)
 		}
 		if su.Spec.Image != "" || su.Spec.ImagePullSecret != "" {
 			t.Errorf(
@@ -251,8 +252,8 @@ func TestInjectBuildImage(t *testing.T) {
 			WithObjects(newBuild(t, "default", pushedImage)).
 			Build()
 		su := buildUnit("default")
-		if err := InjectBuildImage(ctx, c, su); err != nil {
-			t.Fatalf("InjectBuildImage: %v", err)
+		if err := query.InjectBuildImage(ctx, c, su); err != nil {
+			t.Fatalf("query.InjectBuildImage: %v", err)
 		}
 		if su.Spec.Image != pushedImage {
 			t.Errorf("image = %q, want %q", su.Spec.Image, pushedImage)
@@ -266,8 +267,8 @@ func TestInjectBuildImage(t *testing.T) {
 			WithObjects(newBuild(t, "default", "")).
 			Build()
 		su := buildUnit("")
-		if err := InjectBuildImage(ctx, c, su); err != nil {
-			t.Fatalf("InjectBuildImage: %v", err)
+		if err := query.InjectBuildImage(ctx, c, su); err != nil {
+			t.Fatalf("query.InjectBuildImage: %v", err)
 		}
 		if su.Spec.Image != "" || su.Spec.ImagePullSecret != "" {
 			t.Errorf(
@@ -280,9 +281,9 @@ func TestInjectBuildImage(t *testing.T) {
 
 	t.Run("build does not exist", func(t *testing.T) {
 		c := fake.NewClientBuilder().WithScheme(scheme).Build()
-		err := InjectBuildImage(ctx, c, buildUnit(""))
+		err := query.InjectBuildImage(ctx, c, buildUnit(""))
 		if !apierrors.IsNotFound(err) {
-			t.Fatalf("InjectBuildImage = %v, want a not found error", err)
+			t.Fatalf("query.InjectBuildImage = %v, want a not found error", err)
 		}
 	})
 
@@ -290,8 +291,8 @@ func TestInjectBuildImage(t *testing.T) {
 		broken := newBuild(t, "default", "")
 		broken.Status.Contract.Raw = []byte(`{"Image":7}`)
 		c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(broken).Build()
-		if err := InjectBuildImage(ctx, c, buildUnit("")); err == nil {
-			t.Fatal("InjectBuildImage = nil, want an error")
+		if err := query.InjectBuildImage(ctx, c, buildUnit("")); err == nil {
+			t.Fatal("query.InjectBuildImage = nil, want an error")
 		}
 	})
 
@@ -299,8 +300,8 @@ func TestInjectBuildImage(t *testing.T) {
 	t.Run("static serviceunit is left as it is", func(t *testing.T) {
 		var c client.Reader = fake.NewClientBuilder().WithScheme(scheme).Build()
 		su := staticUnit()
-		if err := InjectBuildImage(ctx, c, su); err != nil {
-			t.Fatalf("InjectBuildImage: %v", err)
+		if err := query.InjectBuildImage(ctx, c, su); err != nil {
+			t.Fatalf("query.InjectBuildImage: %v", err)
 		}
 		if su.Spec.Image != "ghcr.io/example-org/app:static" {
 			t.Errorf("image = %q, want it unchanged", su.Spec.Image)

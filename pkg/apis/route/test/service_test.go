@@ -13,9 +13,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package application
+package test
 
 import (
+	application "github.com/blanketops/environments/pkg/apis/route/application"
 	"context"
 	"errors"
 	"testing"
@@ -70,8 +71,8 @@ func testResolvedRoute(
 func TestRouteService_Teardown_DispatchesToSelectedProvider(t *testing.T) {
 	knative := &fakeProvider{}
 	ingress := &fakeProvider{}
-	selector := NewBackendSelector(knative, ingress)
-	svc := NewRouteService(NewMapper(), nil, selector)
+	selector := application.NewBackendSelector(knative, ingress)
+	svc := application.NewRouteService(application.NewMapper(), nil, selector)
 
 	resolved := testResolvedRoute(t, routeResolution.RuntimeKnativeService)
 
@@ -93,8 +94,8 @@ func TestRouteService_Teardown_DispatchesToSelectedProvider(t *testing.T) {
 func TestRouteService_Teardown_UnknownRuntimeReturnsSelectorError(t *testing.T) {
 	knative := &fakeProvider{}
 	ingress := &fakeProvider{}
-	selector := NewBackendSelector(knative, ingress)
-	svc := NewRouteService(NewMapper(), nil, selector)
+	selector := application.NewBackendSelector(knative, ingress)
+	svc := application.NewRouteService(application.NewMapper(), nil, selector)
 
 	resolved := testResolvedRoute(t, routeResolution.Runtime("mystery-runtime"))
 
@@ -111,8 +112,8 @@ func TestRouteService_Teardown_PropagatesProviderError(t *testing.T) {
 	wantErr := context.DeadlineExceeded
 	knative := &fakeProvider{teardownErr: wantErr}
 	ingress := &fakeProvider{}
-	selector := NewBackendSelector(knative, ingress)
-	svc := NewRouteService(NewMapper(), nil, selector)
+	selector := application.NewBackendSelector(knative, ingress)
+	svc := application.NewRouteService(application.NewMapper(), nil, selector)
 
 	resolved := testResolvedRoute(t, routeResolution.RuntimeKnativeService)
 

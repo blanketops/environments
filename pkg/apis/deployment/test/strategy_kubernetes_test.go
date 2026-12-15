@@ -13,9 +13,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package strategy
+package test
 
 import (
+	strategy "github.com/blanketops/environments/pkg/apis/deployment/strategy"
 	"context"
 	"strings"
 	"sync"
@@ -80,7 +81,7 @@ func TestK8SStrategy_Execute_StrategyDispatch(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			sink := &capturingSink{}
 			log := logr.New(sink)
-			s := NewK8SStrategy(&api.K8SProvider{Log: log}, log)
+			s := strategy.NewK8SStrategy(&api.K8SProvider{Log: log}, log)
 
 			// Empty ServiceUnits — avoids needing a fake client for
 			// Patch/Get, since the point of this test is the strategy

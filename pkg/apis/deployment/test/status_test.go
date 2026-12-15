@@ -13,9 +13,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package application
+package test
 
 import (
+	application "github.com/blanketops/environments/pkg/apis/deployment/application"
 	"context"
 	"errors"
 	"testing"
@@ -49,44 +50,44 @@ func TestStatusWriter_WriteDeploymentResult(t *testing.T) {
 		wantStatus metav1.ConditionStatus
 	}{
 		{
-			name:       "run error yields a False Ready condition",
+			name:       "run error yields a DeploymentFailed condition",
 			result:     nil,
 			runErr:     errors.New("boom"),
 			wantWrite:  true,
-			wantType:   "Ready",
+			wantType:   "DeploymentFailed",
 			wantStatus: metav1.ConditionFalse,
 		},
 		{
-			name: "ready phase yields a True Ready condition",
+			name: "ready phase yields a DeploymentReady condition",
 			result: &domain.DeploymentResult{
-				Phase:   domain.DeploymentPhase("Ready"),
+				Phase:   domain.DeploymentPhaseReady,
 				Message: "all good",
 			},
 			runErr:     nil,
 			wantWrite:  true,
-			wantType:   "Ready",
+			wantType:   "DeploymentReady",
 			wantStatus: metav1.ConditionTrue,
 		},
 		{
-			name: "failed phase yields a False Ready condition",
+			name: "failed phase yields a DeploymentFailed condition",
 			result: &domain.DeploymentResult{
-				Phase:   domain.DeploymentPhase("Failed"),
+				Phase:   domain.DeploymentPhaseFailed,
 				Message: "failed",
 			},
 			runErr:     nil,
 			wantWrite:  true,
-			wantType:   "Ready",
+			wantType:   "DeploymentFailed",
 			wantStatus: metav1.ConditionFalse,
 		},
 		{
-			name: "other phase yields an Unknown Ready condition",
+			name: "other phase yields a DeploymentReconciling condition",
 			result: &domain.DeploymentResult{
-				Phase:   domain.DeploymentPhase("Deploying"),
+				Phase:   domain.DeploymentPhaseDeploying,
 				Message: "in progress",
 			},
 			runErr:     nil,
 			wantWrite:  true,
-			wantType:   "Ready",
+			wantType:   "DeploymentReconciling",
 			wantStatus: metav1.ConditionUnknown,
 		},
 		{
@@ -109,7 +110,7 @@ func TestStatusWriter_WriteDeploymentResult(t *testing.T) {
 				WithStatusSubresource(&environmentv1alpha1.Deployment{}).
 				Build()
 
-			w := NewStatusWriter(c, logr.Discard())
+			w := application.NewStatusWriter(c, logr.Discard())
 			if err := w.WriteDeploymentResult(
 				context.Background(),
 				depl,
@@ -160,12 +161,14 @@ func TestStatusWriter_WriteDeploymentResult_MergesExistingCondition(t *testing.T
 		Status: environmentv1alpha1.DeploymentStatus{
 			Conditions: []metav1.Condition{
 				{
-					Type:               "Ready",
+					// A prior failure condition — superseded when DeploymentReady is written.
+					Type:               "DeploymentFailed",
 					Status:             metav1.ConditionFalse,
-					Reason:             "Stale",
+					Reason:             "DeploymentFailed",
 					LastTransitionTime: metav1.Now(),
 				},
 				{
+					// An unrelated condition — must be preserved by the write.
 					Type:               "SomeOtherCondition",
 					Status:             metav1.ConditionTrue,
 					Reason:             "Unrelated",
@@ -180,8 +183,8 @@ func TestStatusWriter_WriteDeploymentResult_MergesExistingCondition(t *testing.T
 		WithStatusSubresource(&environmentv1alpha1.Deployment{}).
 		Build()
 
-	w := NewStatusWriter(c, logr.Discard())
-	result := &domain.DeploymentResult{Phase: domain.DeploymentPhase("Ready"), Message: "done"}
+	w := application.NewStatusWriter(c, logr.Discard())
+	result := &domain.DeploymentResult{Phase: domain.DeploymentPhaseReady, Message: "done"}
 	if err := w.WriteDeploymentResult(context.Background(), depl, result, nil); err != nil {
 		t.Fatalf("WriteDeploymentResult: %v", err)
 	}
@@ -192,14 +195,14 @@ func TestStatusWriter_WriteDeploymentResult_MergesExistingCondition(t *testing.T
 	}
 	if len(got.Status.Conditions) != 2 {
 		t.Fatalf(
-			"len(conditions) = %d, want 2 (Ready updated in place, SomeOtherCondition preserved): %+v",
+			"len(conditions) = %d, want 2 (DeploymentReady updated in place, SomeOtherCondition preserved): %+v",
 			len(got.Status.Conditions),
 			got.Status.Conditions,
 		)
 	}
 	for _, cond := range got.Status.Conditions {
-		if cond.Type == "Ready" && cond.Status != metav1.ConditionTrue {
-			t.Errorf("Ready condition not updated in place: %+v", cond)
+		if cond.Type == "DeploymentReady" && cond.Status != metav1.ConditionTrue {
+			t.Errorf("DeploymentReady condition not updated in place: %+v", cond)
 		}
 	}
 }

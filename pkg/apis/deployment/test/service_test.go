@@ -13,9 +13,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package application
+package test
 
 import (
+	application "github.com/blanketops/environments/pkg/apis/deployment/application"
 	"context"
 	"errors"
 	"strings"
@@ -62,12 +63,12 @@ func newTestDeploymentService(
 	t *testing.T,
 	c client.Client,
 	scheme *runtime.Scheme,
-) *DeploymentService {
+) *application.DeploymentService {
 	t.Helper()
 	log := logr.Discard()
-	return NewDeploymentService(
+	return application.NewDeploymentService(
 		intent.NewIntentBuilder(),
-		NewStatusWriter(c, log),
+		application.NewStatusWriter(c, log),
 		reconcile.NewReconciliationExecutor(
 			strategy.NewRuntimeProvider(c, scheme, log, nil),
 			api.NewKustomizeStrategyProvider(c, scheme, log),
@@ -305,18 +306,18 @@ func TestDeploymentService_Reconcile_ReturnsAndRecordsAFailedApply(t *testing.T)
 	if err := c.Get(context.Background(), client.ObjectKeyFromObject(depl), &got); err != nil {
 		t.Fatalf("Get Deployment CR: %v", err)
 	}
-	ready := apimeta.FindStatusCondition(got.Status.Conditions, "Ready")
+	ready := apimeta.FindStatusCondition(got.Status.Conditions, "DeploymentFailed")
 	if ready == nil || ready.Status != metav1.ConditionFalse ||
 		ready.Reason != "DeploymentFailed" ||
 		!strings.Contains(ready.Message, "forbidden") {
-		t.Errorf("Ready = %+v, want False with reason DeploymentFailed and the cause", ready)
+		t.Errorf("DeploymentFailed = %+v, want False with reason DeploymentFailed and the cause", ready)
 	}
 	if reconciling := apimeta.FindStatusCondition(
 		got.Status.Conditions,
-		"Reconciling",
+		"DeploymentReconciling",
 	); reconciling != nil {
 		t.Errorf(
-			"Reconciling = %+v, a failed deployment must not be reported as reconciling",
+			"DeploymentReconciling = %+v, a failed deployment must not be reported as reconciling",
 			reconciling,
 		)
 	}

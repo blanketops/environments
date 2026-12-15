@@ -13,26 +13,30 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package domain
+package test
+
+import (
+	domain "github.com/blanketops/environments/pkg/apis/serviceunit/domain"
+)
 
 import "testing"
 
 func TestResult_Ready(t *testing.T) {
 	tests := []struct {
 		name  string
-		phase Phase
+		phase domain.Phase
 		want  bool
 	}{
-		{"ready", PhaseReady, true},
-		{"pending", PhasePending, false},
-		{"deploying", PhaseDeploying, false},
-		{"failed", PhaseFailed, false},
+		{"ready", domain.PhaseReady, true},
+		{"pending", domain.PhasePending, false},
+		{"deploying", domain.PhaseDeploying, false},
+		{"failed", domain.PhaseFailed, false},
 		{"zero value", "", false},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := Result{Phase: tt.phase}
+			r := domain.Result{Phase: tt.phase}
 			if got := r.Ready(); got != tt.want {
 				t.Errorf("Ready() = %v, want %v", got, tt.want)
 			}

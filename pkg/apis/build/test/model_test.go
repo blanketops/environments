@@ -13,9 +13,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package domain
+package test
 
 import (
+	domain "github.com/blanketops/environments/pkg/apis/build/domain"
 	"encoding/json"
 	"testing"
 )
@@ -69,8 +70,8 @@ func TestImageWithDigest(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := ImageWithDigest(tt.image, tt.digest); got != tt.want {
-				t.Errorf("ImageWithDigest(%q, %q) = %q, want %q", tt.image, tt.digest, got, tt.want)
+			if got := domain.ImageWithDigest(tt.image, tt.digest); got != tt.want {
+				t.Errorf("domain.ImageWithDigest(%q, %q) = %q, want %q", tt.image, tt.digest, got, tt.want)
 			}
 		})
 	}
@@ -79,7 +80,7 @@ func TestImageWithDigest(t *testing.T) {
 // TestBuildStatus_ImageRoundTrips locks in the serialised key: status.contract
 // is written and read back as JSON by separate reconcilers.
 func TestBuildStatus_ImageRoundTrips(t *testing.T) {
-	in := BuildStatus{
+	in := domain.BuildStatus{
 		Triggered:    true,
 		Success:      true,
 		ExecutionRef: "run-1",
@@ -94,11 +95,11 @@ func TestBuildStatus_ImageRoundTrips(t *testing.T) {
 	if err := json.Unmarshal(raw, &asMap); err != nil {
 		t.Fatalf("Unmarshal into map: %v", err)
 	}
-	if asMap["Image"] != in.Image {
-		t.Errorf("serialised Image = %v, want %q", asMap["Image"], in.Image)
+	if asMap["image"] != in.Image {
+		t.Errorf("serialised Image = %v, want %q", asMap["image"], in.Image)
 	}
 
-	var out BuildStatus
+	var out domain.BuildStatus
 	if err := json.Unmarshal(raw, &out); err != nil {
 		t.Fatalf("Unmarshal: %v", err)
 	}
@@ -107,7 +108,7 @@ func TestBuildStatus_ImageRoundTrips(t *testing.T) {
 	}
 
 	// A contract written before the field existed still decodes.
-	var legacy BuildStatus
+	var legacy domain.BuildStatus
 	if err := json.Unmarshal(
 		[]byte(`{"Triggered":true,"Success":false,"ExecutionRef":"run-0"}`),
 		&legacy,

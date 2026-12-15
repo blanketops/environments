@@ -31,6 +31,15 @@ import (
 	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 )
 
+// Trigger annotation keys written by the GitHubEvent reconciler and read by
+// all build providers when constructing the execution identity.
+const (
+	triggerTypeAnnotation   = "build.blanketops.dev/trigger-type"
+	triggerRefAnnotation    = "build.blanketops.dev/trigger-ref"
+	triggerSHAAnnotation    = "build.blanketops.dev/trigger-sha"
+	triggerSourceAnnotation = "build.blanketops.dev/trigger-source"
+)
+
 // secretRef returns a reference to the named Secret, or nil when the
 // contract declares none.
 func secretRef(name string) *corev1.LocalObjectReference {

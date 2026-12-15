@@ -13,9 +13,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package reconcile
+package test
 
 import (
+	reconcile "github.com/blanketops/environments/pkg/apis/deployment/reconcile"
 	"context"
 	"testing"
 
@@ -60,7 +61,7 @@ func TestReconciliationExecutor_Execute(t *testing.T) {
 	t.Run("nil intent returns an error", func(t *testing.T) {
 		scheme := newTestScheme(t)
 		c := fake.NewClientBuilder().WithScheme(scheme).Build()
-		exec := NewReconciliationExecutor(
+		exec := reconcile.NewReconciliationExecutor(
 			strategy.NewRuntimeProvider(c, scheme, logr.Discard(), nil),
 			nil,
 			logr.Discard(),
@@ -77,7 +78,7 @@ func TestReconciliationExecutor_Execute(t *testing.T) {
 		func(t *testing.T) {
 			scheme := newTestScheme(t)
 			c := fake.NewClientBuilder().WithScheme(scheme).Build()
-			exec := NewReconciliationExecutor(
+			exec := reconcile.NewReconciliationExecutor(
 				strategy.NewRuntimeProvider(c, scheme, logr.Discard(), nil),
 				nil,
 				logr.Discard(),
@@ -110,7 +111,7 @@ func TestReconciliationExecutor_Execute(t *testing.T) {
 	t.Run("gitops mode with helm strategy is rejected as not implemented", func(t *testing.T) {
 		scheme := newTestScheme(t)
 		c := fake.NewClientBuilder().WithScheme(scheme).Build()
-		exec := NewReconciliationExecutor(
+		exec := reconcile.NewReconciliationExecutor(
 			strategy.NewRuntimeProvider(c, scheme, logr.Discard(), nil),
 			nil, // Kustomizer unused on this branch — Helm returns before touching it.
 			logr.Discard(),
@@ -132,7 +133,7 @@ func TestReconciliationExecutor_Execute(t *testing.T) {
 	t.Run("gitops mode with an unsupported strategy is rejected", func(t *testing.T) {
 		scheme := newTestScheme(t)
 		c := fake.NewClientBuilder().WithScheme(scheme).Build()
-		exec := NewReconciliationExecutor(
+		exec := reconcile.NewReconciliationExecutor(
 			strategy.NewRuntimeProvider(c, scheme, logr.Discard(), nil),
 			nil,
 			logr.Discard(),
@@ -156,7 +157,7 @@ func TestReconciliationExecutor_Teardown(t *testing.T) {
 	t.Run("nil intent returns an error", func(t *testing.T) {
 		scheme := newTestScheme(t)
 		c := fake.NewClientBuilder().WithScheme(scheme).Build()
-		exec := NewReconciliationExecutor(
+		exec := reconcile.NewReconciliationExecutor(
 			strategy.NewRuntimeProvider(c, scheme, logr.Discard(), nil),
 			nil,
 			logr.Discard(),
@@ -176,7 +177,7 @@ func TestReconciliationExecutor_Teardown(t *testing.T) {
 		func(t *testing.T) {
 			scheme := newTestScheme(t)
 			c := fake.NewClientBuilder().WithScheme(scheme).Build()
-			exec := NewReconciliationExecutor(
+			exec := reconcile.NewReconciliationExecutor(
 				strategy.NewRuntimeProvider(c, scheme, logr.Discard(), nil),
 				nil,
 				logr.Discard(),
@@ -233,7 +234,7 @@ func TestReconciliationExecutor_Teardown(t *testing.T) {
 				Name: "web-source", Namespace: "default",
 			}
 			c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(kust, gitRepo).Build()
-			exec := NewReconciliationExecutor(
+			exec := reconcile.NewReconciliationExecutor(
 				strategy.NewRuntimeProvider(c, scheme, logr.Discard(), nil),
 				api.NewKustomizeStrategyProvider(c, scheme, logr.Discard()),
 				logr.Discard(),
@@ -280,7 +281,7 @@ func TestReconciliationExecutor_Teardown(t *testing.T) {
 	t.Run("gitops mode with helm strategy is rejected as not implemented", func(t *testing.T) {
 		scheme := newTestScheme(t)
 		c := fake.NewClientBuilder().WithScheme(scheme).Build()
-		exec := NewReconciliationExecutor(
+		exec := reconcile.NewReconciliationExecutor(
 			strategy.NewRuntimeProvider(c, scheme, logr.Discard(), nil),
 			nil,
 			logr.Discard(),

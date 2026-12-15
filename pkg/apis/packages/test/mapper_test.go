@@ -13,9 +13,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package application
+package test
 
 import (
+	application "github.com/blanketops/environments/pkg/apis/packages/application"
 	"context"
 	"encoding/json"
 	"errors"
@@ -46,7 +47,7 @@ func TestMapResolvedToDomain_NilStateRepository_DefaultsToPlainYAML(t *testing.T
 		},
 	}
 
-	got, err := Mapper{}.MapResolvedToDomain(rp)
+	got, err := application.Mapper{}.MapResolvedToDomain(rp)
 	if err != nil {
 		t.Fatalf("MapResolvedToDomain: %v", err)
 	}
@@ -82,7 +83,7 @@ func (p *teardownRecorder) Teardown(_ context.Context, id domain.PackageID) erro
 
 func TestPackageService_TeardownReachesTheProvider(t *testing.T) {
 	provider := &teardownRecorder{}
-	svc := NewPackageService(NewMapper(), NewBackendSelector(provider), nil)
+	svc := application.NewPackageService(application.NewMapper(), application.NewBackendSelector(provider), nil)
 
 	id := domain.PackageID{Namespace: "default", Name: "app-package"}
 	if err := svc.Teardown(context.Background(), id); err != nil {
@@ -119,7 +120,7 @@ func resolvedForMapper(
 }
 
 func TestMapResolvedToDomain_MapsWhatTheContractDeclares(t *testing.T) {
-	got, err := NewMapper().MapResolvedToDomain(resolvedForMapper(nil))
+	got, err := application.NewMapper().MapResolvedToDomain(resolvedForMapper(nil))
 	if err != nil {
 		t.Fatalf("MapResolvedToDomain: %v", err)
 	}
@@ -177,7 +178,7 @@ func TestMapResolvedToDomain_InvalidIsAnError(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := NewMapper().MapResolvedToDomain(tt.resolved)
+			_, err := application.NewMapper().MapResolvedToDomain(tt.resolved)
 			if _, ok := errors.AsType[domain.InvalidSpecError](err); !ok {
 				t.Fatalf("MapResolvedToDomain error = %v, want an InvalidSpecError", err)
 			}
@@ -235,28 +236,31 @@ func readPackageStatus(t *testing.T, c client.Client) (domain.PackageStatus, []m
 // reported as failed.
 func TestPackageService_ReconcileOutcomes(t *testing.T) {
 	tests := []struct {
-		name       string
-		result     *domain.PackageResult
-		runErr     error
-		wantStatus metav1.ConditionStatus
-		wantReason string
-		wantPhase  domain.PackagePhase
-		wantOK     bool
+		name         string
+		result       *domain.PackageResult
+		runErr       error
+		wantStatus   metav1.ConditionStatus
+		wantReason   string
+		wantCondType string
+		wantPhase    domain.PackagePhase
+		wantOK       bool
 	}{
 		{
-			name:       "applied",
-			result:     &domain.PackageResult{Success: true, Phase: domain.PackagePhaseSucceeded},
-			wantStatus: metav1.ConditionTrue,
-			wantReason: "PackageApplied",
-			wantPhase:  domain.PackagePhaseSucceeded,
-			wantOK:     true,
+			name:         "applied",
+			result:       &domain.PackageResult{Success: true, Phase: domain.PackagePhaseSucceeded},
+			wantStatus:   metav1.ConditionTrue,
+			wantReason:   "PackageApplied",
+			wantCondType: "PackageApplied",
+			wantPhase:    domain.PackagePhaseSucceeded,
+			wantOK:       true,
 		},
 		{
-			name:       "still being applied",
-			result:     &domain.PackageResult{Phase: domain.PackagePhasePending},
-			wantStatus: metav1.ConditionUnknown,
-			wantReason: "PackagePending",
-			wantPhase:  domain.PackagePhasePending,
+			name:         "still being applied",
+			result:       &domain.PackageResult{Phase: domain.PackagePhasePending},
+			wantStatus:   metav1.ConditionUnknown,
+			wantReason:   "PackageReconciling",
+			wantCondType: "PackageReconciling",
+			wantPhase:    domain.PackagePhasePending,
 		},
 		{
 			name: "app reports failure",
@@ -264,24 +268,27 @@ func TestPackageService_ReconcileOutcomes(t *testing.T) {
 				Phase:   domain.PackagePhaseFailed,
 				Message: "fetch failed",
 			},
-			wantStatus: metav1.ConditionFalse,
-			wantReason: "PackageFailed",
-			wantPhase:  domain.PackagePhaseFailed,
+			wantStatus:   metav1.ConditionFalse,
+			wantReason:   "PackageFailed",
+			wantCondType: "PackageFailed",
+			wantPhase:    domain.PackagePhaseFailed,
 		},
 		{
-			name:       "provider error",
-			result:     &domain.PackageResult{Phase: domain.PackagePhasePending},
-			runErr:     errors.New("apply rejected"),
-			wantStatus: metav1.ConditionFalse,
-			wantReason: "PackageFailed",
-			wantPhase:  domain.PackagePhaseFailed,
+			name:         "provider error",
+			result:       &domain.PackageResult{Phase: domain.PackagePhasePending},
+			runErr:       errors.New("apply rejected"),
+			wantStatus:   metav1.ConditionFalse,
+			wantReason:   "PackageFailed",
+			wantCondType: "PackageFailed",
+			wantPhase:    domain.PackagePhaseFailed,
 		},
 		{
-			name:       "provider error without a result",
-			runErr:     errors.New("apply rejected"),
-			wantStatus: metav1.ConditionFalse,
-			wantReason: "PackageFailed",
-			wantPhase:  domain.PackagePhaseFailed,
+			name:         "provider error without a result",
+			runErr:       errors.New("apply rejected"),
+			wantStatus:   metav1.ConditionFalse,
+			wantReason:   "PackageFailed",
+			wantCondType: "PackageFailed",
+			wantPhase:    domain.PackagePhaseFailed,
 		},
 	}
 
@@ -304,10 +311,10 @@ func TestPackageService_ReconcileOutcomes(t *testing.T) {
 				WithStatusSubresource(resolved.Package).
 				Build()
 			provider := &scriptedProvider{result: tt.result, err: tt.runErr}
-			svc := NewPackageService(
-				NewMapper(),
-				NewBackendSelector(provider),
-				NewStatusWriter(c, logr.Discard()),
+			svc := application.NewPackageService(
+				application.NewMapper(),
+				application.NewBackendSelector(provider),
+				application.NewStatusWriter(c, logr.Discard()),
 			)
 
 			// The caller's copy is stale: it has no conditions.
@@ -327,10 +334,10 @@ func TestPackageService_ReconcileOutcomes(t *testing.T) {
 			if st.Phase != tt.wantPhase || st.Success != tt.wantOK {
 				t.Errorf("contract = %+v, want phase %s success %v", st, tt.wantPhase, tt.wantOK)
 			}
-			succeeded := apimeta.FindStatusCondition(conds, "Succeeded")
-			if succeeded == nil || succeeded.Status != tt.wantStatus ||
-				succeeded.Reason != tt.wantReason {
-				t.Errorf("Succeeded = %+v, want %s/%s", succeeded, tt.wantStatus, tt.wantReason)
+			got := apimeta.FindStatusCondition(conds, tt.wantCondType)
+			if got == nil || got.Status != tt.wantStatus ||
+				got.Reason != tt.wantReason {
+				t.Errorf("%s = %+v, want %s/%s", tt.wantCondType, got, tt.wantStatus, tt.wantReason)
 			}
 			if !apimeta.IsStatusConditionTrue(conds, "PackageResolved") {
 				t.Errorf("a condition written earlier was lost: %+v", conds)
@@ -343,7 +350,7 @@ func TestPackageService_RefusesWhatItCannotRun(t *testing.T) {
 	resolved := resolvedForMapper(nil)
 	intent := &pkgintent.PackageIntent{}
 
-	noProvider := NewPackageService(NewMapper(), NewBackendSelector(nil), nil)
+	noProvider := application.NewPackageService(application.NewMapper(), application.NewBackendSelector(nil), nil)
 	if err := noProvider.Reconcile(context.Background(), resolved, intent); err == nil {
 		t.Error("Reconcile without a provider: want an error")
 	}
@@ -351,7 +358,7 @@ func TestPackageService_RefusesWhatItCannotRun(t *testing.T) {
 		t.Error("Teardown without a provider: want an error")
 	}
 
-	svc := NewPackageService(NewMapper(), NewBackendSelector(&scriptedProvider{}), nil)
+	svc := application.NewPackageService(application.NewMapper(), application.NewBackendSelector(&scriptedProvider{}), nil)
 	for name, call := range map[string]func() error{
 		"nil resolved": func() error { return svc.Reconcile(context.Background(), nil, intent) },
 		"nil intent":   func() error { return svc.Reconcile(context.Background(), resolved, nil) },

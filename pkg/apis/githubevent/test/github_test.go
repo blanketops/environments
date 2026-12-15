@@ -13,9 +13,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package api
+package test
 
 import (
+	api "github.com/blanketops/environments/pkg/apis/githubevent/api"
 	"context"
 	"encoding/json"
 	"testing"
@@ -34,6 +35,21 @@ import (
 	"github.com/blanketops/environments/pkg/apis/githubevent/domain"
 	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
 )
+
+// Local mirrors of unexported constants from api/github.go.
+// These values are stable — changing them in production is a breaking change.
+const (
+	argoEventsNamespace          = "argo-events"
+	githubSensorServiceAccount   = "github-sensor-sa"
+	githubEventWriterRole        = "githubevent-writer"
+	githubEventWriterRoleBinding = "argo-events-githubevent-writer"
+)
+
+// sensorNameForCR mirrors the naming convention in api/github.go.
+func sensorNameForCR(crName string) string { return "github-sensor-" + crName }
+
+// eventSourceKey mirrors the naming convention in api/github.go.
+func eventSourceKey(crName string) string { return "repo-" + crName }
 
 func newGitHubEventTestScheme(t *testing.T) *runtime.Scheme {
 	t.Helper()
@@ -54,7 +70,7 @@ func newGitHubEventTestScheme(t *testing.T) *runtime.Scheme {
 func TestGitHubProvider_Ensure_SetsNoOwnerReferences(t *testing.T) {
 	scheme := newGitHubEventTestScheme(t)
 	c := fake.NewClientBuilder().WithScheme(scheme).Build()
-	p := NewGitHubProvider(c, scheme, logr.Discard(), nil)
+	p := api.NewGitHubProvider(c, scheme, logr.Discard(), nil)
 
 	cr := &eventsv1alpha1.GitHubEvent{
 		ObjectMeta: metav1.ObjectMeta{
@@ -139,7 +155,7 @@ func TestGitHubProvider_Ensure_SetsNoOwnerReferences(t *testing.T) {
 func TestGitHubProvider_Ensure_SensorPayloadHasEnvironmentLabelAndTargetNamespace(t *testing.T) {
 	scheme := newGitHubEventTestScheme(t)
 	c := fake.NewClientBuilder().WithScheme(scheme).Build()
-	p := NewGitHubProvider(c, scheme, logr.Discard(), nil)
+	p := api.NewGitHubProvider(c, scheme, logr.Discard(), nil)
 
 	cr := &eventsv1alpha1.GitHubEvent{
 		ObjectMeta: metav1.ObjectMeta{
@@ -205,7 +221,7 @@ func TestGitHubProvider_Ensure_SensorPayloadHasEnvironmentLabelAndTargetNamespac
 func TestGitHubProvider_Ensure_PreservesExistingEventSourceEntries(t *testing.T) {
 	scheme := newGitHubEventTestScheme(t)
 	c := fake.NewClientBuilder().WithScheme(scheme).Build()
-	p := NewGitHubProvider(c, scheme, logr.Discard(), nil)
+	p := api.NewGitHubProvider(c, scheme, logr.Discard(), nil)
 
 	cr1 := &eventsv1alpha1.GitHubEvent{
 		ObjectMeta: metav1.ObjectMeta{Name: "push-main", Namespace: "ns-a"},
@@ -254,7 +270,7 @@ func TestGitHubProvider_Ensure_PreservesExistingEventSourceEntries(t *testing.T)
 func TestGitHubProvider_Teardown_DeletesSensorIdempotently(t *testing.T) {
 	scheme := newGitHubEventTestScheme(t)
 	c := fake.NewClientBuilder().WithScheme(scheme).Build()
-	p := NewGitHubProvider(c, scheme, logr.Discard(), nil)
+	p := api.NewGitHubProvider(c, scheme, logr.Discard(), nil)
 
 	cr := &eventsv1alpha1.GitHubEvent{
 		ObjectMeta: metav1.ObjectMeta{Name: "my-event", Namespace: "default"},

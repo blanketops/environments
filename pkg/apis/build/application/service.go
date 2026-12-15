@@ -60,26 +60,15 @@ func NewBuildService(mapper *Mapper, status *StatusWriter, backend *BackendSelec
 }
 
 // Reconcile executes the full build pipeline for a resolved Build CR.
-// It maps, selects, executes, writes contract+conditions, and persists.
 func (s *BuildService) Reconcile(ctx context.Context, resolved *bldResolution.ResolvedBuild) error {
 	spec, err := s.mapper.MapResolvedToDomain(resolved)
 	if err != nil {
 		return err
 	}
-	provider := s.backend.ForSpec(spec)
-	result, err := provider.Run(ctx, resolved, spec)
-
-	// Write contract into the Build CR before persisting — mirrors the
-	// gitrepository service pattern. The domain owns the initial contract
-	// write; the buildrun observer merges the terminal outcome on top.
-	s.setContract(resolved, result, err)
-
-	conditions := s.buildConditions(result, err)
-	superseded := []string{"BuildFailed", "BuildPending"}
-	if len(conditions) == 1 && conditions[0].Type == "BuildFailed" {
-		superseded = []string{"BuildSuccess", "BuildReady", "BuildPending"}
-	}
-	return s.status.WriteReplacing(ctx, resolved.Build, superseded, conditions...)
+	result, runErr := s.backend.ForSpec(spec).Run(ctx, resolved, spec)
+	s.setContract(resolved, result, runErr)
+	cond, superseded := s.buildCondition(result, runErr)
+	return s.status.WriteReplacing(ctx, resolved.Build, superseded, cond)
 }
 
 // setContract marshals a BuildStatus derived from the provider result into
@@ -135,45 +124,48 @@ func (s *BuildService) Teardown(ctx context.Context, resolved *bldResolution.Res
 	return provider.Teardown(ctx, resolved)
 }
 
-// buildConditions derives conditions from the provider result.
-func (s *BuildService) buildConditions(result domain.BuildResult, runErr error) []metav1.Condition {
+// buildCondition derives the single condition for this reconcile pass and the
+// condition types it supersedes. The condition and what it displaces travel
+// together — callers never compute superseded independently.
+//
+// Superseded semantics:
+//   - failure clears all positive states (success, ready, pending)
+//   - success/dispatched clear failure and pending; they coexist intentionally
+//     (BuildReady marks dispatch, BuildSuccess marks completion)
+func (s *BuildService) buildCondition(result domain.BuildResult, runErr error) (metav1.Condition, []string) {
 	now := metav1.NewTime(time.Now())
-
-	var cond metav1.Condition
 	switch {
 	case runErr != nil:
-		cond = metav1.Condition{
+		return metav1.Condition{
 			Type:               "BuildFailed",
 			Status:             metav1.ConditionFalse,
 			Reason:             "BuildFailed",
 			Message:            runErr.Error(),
 			LastTransitionTime: now,
-		}
+		}, []string{"BuildSuccess", "BuildReady", "BuildPending"}
 	case result.Success:
-		cond = metav1.Condition{
+		return metav1.Condition{
 			Type:               "BuildSuccess",
 			Status:             metav1.ConditionTrue,
 			Reason:             "BuildSucceeded",
 			Message:            result.Message,
 			LastTransitionTime: now,
-		}
+		}, []string{"BuildFailed", "BuildPending"}
 	case result.Triggered:
-		cond = metav1.Condition{
+		return metav1.Condition{
 			Type:               "BuildReady",
 			Status:             metav1.ConditionTrue,
 			Reason:             "BuildReady",
 			Message:            "Build dispatched",
 			LastTransitionTime: now,
-		}
+		}, []string{"BuildFailed", "BuildPending"}
 	default:
-		cond = metav1.Condition{
+		return metav1.Condition{
 			Type:               "BuildPending",
 			Status:             metav1.ConditionFalse,
 			Reason:             "BuildPending",
 			Message:            result.Message,
 			LastTransitionTime: now,
-		}
+		}, []string{"BuildFailed"}
 	}
-
-	return []metav1.Condition{cond}
 }
