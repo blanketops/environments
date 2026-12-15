@@ -92,13 +92,6 @@ func (p *BuildpacksProvider) CreateBuildSpec(spec domain.BuildSpec, build *build
 	// If a webhook delivered a commit SHA, build that exact commit
 	// and tag the image with it instead of the static spec value.
 	// ------------------------------------------------
-	if spec.SourceURL == "" {
-		return nil, fmt.Errorf("missing source URL")
-	}
-	if spec.Image == "" {
-		return nil, fmt.Errorf("missing image target")
-	}
-
 	image := spec.Image
 	revision := spec.Revision
 	if sha := build.Build.Annotations[triggerSHAAnnotation]; sha != "" {
