@@ -24,21 +24,15 @@ package application
 
 import (
 	"context"
-	"encoding/json"
-	"time"
-
-	"k8s.io/apimachinery/pkg/api/meta"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
 
 	"github.com/blanketops/environments/pkg/apis/gitrepository/domain"
 	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 
-// GitRepositoryService orchestrates GitRepository reconciliation.
+// GitRepositoryService orchestrates GitRepository realization: selects backend, executes.
+// Status persistence is owned by the domain layer.
 type GitRepositoryService struct {
 	mapper  *Mapper
-	status  *StatusWriter
 	backend *BackendSelector
 }
 
@@ -46,88 +40,24 @@ type GitRepositoryService struct {
 // collaborators.
 func NewGitRepositoryService(
 	mapper *Mapper,
-	status *StatusWriter,
 	backend *BackendSelector,
 ) *GitRepositoryService {
 	return &GitRepositoryService{
 		mapper:  mapper,
-		status:  status,
 		backend: backend,
 	}
 }
 
 // Reconcile reconciles a resolved GitRepository declaratively.
+// Returns the domain Result and any provider error — the caller (domain)
+// is responsible for deriving conditions and persisting status.
 func (s *GitRepositoryService) Reconcile(
 	ctx context.Context,
 	resolved *gitrepoResolution.ResolvedGitRepository,
-) error {
-	// ------------------------------------------------
-	// 1. Map resolved → domain
-	// ------------------------------------------------
+) (domain.Result, error) {
 	domainRepo := s.mapper.MapResolvedToDomain(resolved)
-
-	// ------------------------------------------------
-	// 2. Select backend (github, gitlab, etc)
-	// ------------------------------------------------
 	provider := s.backend.ForRepository(domainRepo)
-
-	// ------------------------------------------------
-	// 3. Ensure external state
-	// ------------------------------------------------
-	result, err := provider.Ensure(ctx, resolved.Repository, domainRepo)
-
-	// ------------------------------------------------
-	// 4. Derive Ready condition in-memory, then persist.
-	// ------------------------------------------------
-	writeReadyCondition(&resolved.Repository.Status.Conditions, result, err)
-
-	// Mark RepositoryReconciled on the contract when Ensure succeeded —
-	// the observer reads and preserves this field across its own writes.
-	if err == nil {
-		var current domain.GitRepositoryStatus
-		if len(resolved.Repository.Status.Contract.Raw) > 0 {
-			_ = json.Unmarshal(resolved.Repository.Status.Contract.Raw, &current)
-		}
-		current.RepositoryReconciled = true
-		if raw, merr := json.Marshal(current); merr == nil {
-			resolved.Repository.Status.Contract = runtime.RawExtension{Raw: raw}
-		}
-	}
-
-	return s.status.Write(ctx, resolved.Repository)
-}
-
-// writeReadyCondition is called by Reconcile to mutate cr.Status.Conditions
-// before delegation to StatusWriter.
-func writeReadyCondition(
-	conditions *[]metav1.Condition,
-	result domain.Result,
-	runErr error,
-) {
-	now := metav1.NewTime(time.Now())
-	cond := metav1.Condition{
-		Type:               "Ready",
-		LastTransitionTime: now,
-	}
-	switch {
-	case runErr != nil:
-		cond.Status = metav1.ConditionFalse
-		cond.Reason = "Error"
-		cond.Message = runErr.Error()
-	case result.State == domain.StateReady:
-		cond.Status = metav1.ConditionTrue
-		cond.Reason = "Ready"
-		cond.Message = result.Reason
-	case result.State == domain.StatePending:
-		cond.Status = metav1.ConditionFalse
-		cond.Reason = "Pending"
-		cond.Message = result.Reason
-	default:
-		cond.Status = metav1.ConditionFalse
-		cond.Reason = "Error"
-		cond.Message = result.Reason
-	}
-	meta.SetStatusCondition(conditions, cond)
+	return provider.Ensure(ctx, resolved.Repository, domainRepo)
 }
 
 // Teardown removes the external resources backing a resolved GitRepository.
