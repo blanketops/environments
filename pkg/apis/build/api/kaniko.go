@@ -51,14 +51,10 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
-	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
-	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/build/domain"
 	"github.com/blanketops/environments/pkg/utils"
 	buildContract "github.com/blanketops/environments/resolution/build/contract"
 	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
-	githubeventContract "github.com/blanketops/environments/resolution/githubevent/contract"
-	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
 )
 
 const (
@@ -80,12 +76,7 @@ type KanikoProvider struct {
 
 // NewKanikoProvider constructs a KanikoProvider with the given dependencies.
 // rec may be nil — the provider does not emit events directly.
-func NewKanikoProvider(
-	client client.Client,
-	scheme *runtime.Scheme,
-	log logr.Logger,
-	recorder events.EventRecorder,
-) *KanikoProvider {
+func NewKanikoProvider(client client.Client, scheme *runtime.Scheme, log logr.Logger, recorder events.EventRecorder) *KanikoProvider {
 	return &KanikoProvider{Client: client, Scheme: scheme, Log: log, Recorder: recorder}
 }
 
@@ -103,16 +94,7 @@ func NewKanikoProvider(
 //
 // Timeout is intentionally omitted from the Shipwright BuildSpec — timeout
 // policy is enforced at the BuildRun level by Shipwright's own machinery.
-func (p *KanikoProvider) CreateBuildSpec(
-	spec domain.BuildSpec,
-	build *buildResolution.ResolvedBuild,
-) (*shipwrightv1alpha1.Build, error) {
-	if spec.SourceURL == "" {
-		return nil, fmt.Errorf("missing source URL")
-	}
-	if spec.Image == "" {
-		return nil, fmt.Errorf("missing image target")
-	}
+func (p *KanikoProvider) CreateBuildSpec(spec domain.BuildSpec, build *buildResolution.ResolvedBuild) (*shipwrightv1alpha1.Build, error) {
 
 	strategyKind := shipwrightv1alpha1.BuildStrategyKind(spec.StrategyKind)
 
@@ -174,11 +156,7 @@ func replaceImageTag(image, tag string) string {
 // Labels carry the execution identity for the buildrun observer to resolve
 // the owning Build CR and for retry counting (list by build name + hash).
 // The full hash is preserved in an annotation for audit purposes.
-func (p *KanikoProvider) CreateBuildRunSpec(
-	build *buildResolution.ResolvedBuild,
-	shipwrightBuild *shipwrightv1alpha1.Build,
-	fullHash string,
-) *shipwrightv1alpha1.BuildRun {
+func (p *KanikoProvider) CreateBuildRunSpec(build *buildResolution.ResolvedBuild, shipwrightBuild *shipwrightv1alpha1.Build, fullHash string) *shipwrightv1alpha1.BuildRun {
 	short := utils.ShortHash(fullHash)
 	return &shipwrightv1alpha1.BuildRun{
 		Name:      fmt.Sprintf("%s-%s", build.Build.Name, short),
@@ -214,11 +192,7 @@ func (p *KanikoProvider) CreateBuildRunSpec(
 // created if no run for the current execution hash exists — a hash collision
 // (same spec + same trigger context) is treated as "already triggered" and
 // the existing run is reused.
-func (p *KanikoProvider) Run(
-	ctx context.Context,
-	build *buildResolution.ResolvedBuild,
-	spec domain.BuildSpec,
-) (domain.BuildResult, error) {
+func (p *KanikoProvider) Run(ctx context.Context, build *buildResolution.ResolvedBuild, spec domain.BuildSpec) (domain.BuildResult, error) {
 	res := domain.BuildResult{
 		Success: false,
 		Message: "",
@@ -318,76 +292,6 @@ func (p *KanikoProvider) Run(
 		spec.Image,
 	)
 	return res, nil
-}
-
-// PatchBuildTriggerFromGitHubEvent looks up the latest push GitHubEvent for
-// the given Build's repository and patches the Build's annotations with the
-// trigger metadata. No-op if no matching event with payload exists.
-//
-// This is called by the provider before creating the BuildRun so the
-// execution hash includes the correct commit SHA.
-func PatchBuildTriggerFromGitHubEvent(
-	ctx context.Context,
-	c client.Client,
-	build *buildv1.Build,
-) error {
-	appName := build.Labels["environments.blanketops.dev/name"]
-	if appName == "" {
-		return nil
-	}
-
-	var events eventsv1alpha1.GitHubEventList
-	if err := c.List(ctx, &events,
-		client.MatchingLabels{"environments.blanketops.dev/name": appName},
-	); err != nil {
-		return fmt.Errorf("list githubevents: %w", err)
-	}
-
-	var latestEvent *eventsv1alpha1.GitHubEvent
-	var latestResolved *githubeventResolution.ResolvedGitHubEvent
-
-	for i := range events.Items {
-		ev := &events.Items[i]
-
-		resolved, err := githubeventResolution.ResolveGitHubEvent(ev)
-		if err != nil {
-			continue
-		}
-
-		contract := githubeventContract.ToGitHubEventContract(resolved.Spec)
-		if contract.GetEventId() == "" {
-			continue
-		}
-		if contract.GetEventType().String() != "push" {
-			continue
-		}
-
-		if latestEvent == nil || ev.CreationTimestamp.After(latestEvent.CreationTimestamp.Time) {
-			latestEvent = ev
-			latestResolved = resolved
-		}
-	}
-
-	if latestResolved == nil {
-		return nil
-	}
-
-	original := build.DeepCopy()
-	if build.Annotations == nil {
-		build.Annotations = map[string]string{}
-	}
-
-	ghContract := githubeventContract.ToGitHubEventContract(latestResolved.Spec)
-	build.Annotations[triggerTypeAnnotation] = string(ghContract.GetEventType().Type)
-	build.Annotations[triggerRefAnnotation] = ghContract.GetRef()
-	build.Annotations[triggerSHAAnnotation] = string(ghContract.GetCommitSha())
-	build.Annotations[triggerSourceAnnotation] = "github"
-
-	if err := c.Patch(ctx, build, client.MergeFrom(original)); err != nil {
-		return fmt.Errorf("patch build trigger annotations: %w", err)
-	}
-
-	return nil
 }
 
 // Teardown deletes the Shipwright Build and all BuildRuns this provider
