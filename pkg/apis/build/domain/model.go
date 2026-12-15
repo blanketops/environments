@@ -84,6 +84,9 @@ type RetryPolicy struct {
 // serialised into the Build CR's status.contract field by the StatusWriter
 // and read by downstream automation (BuildTrigger, SupplyChain observers).
 type BuildStatus struct {
+	// Phase is the current lifecycle phase of the build.
+	// Matches the .status.contract.phase print column on the CRD.
+	Phase string `json:"phase,omitempty"`
 	// Triggered indicates that a BuildRun was dispatched.
 	Triggered bool `json:"triggered"`
 	// Success indicates that the BuildRun completed successfully.
@@ -103,6 +106,9 @@ type BuildStatus struct {
 	// LastFailureAt is the timestamp of the most recent failure.
 	// Optional — populated by the buildrun observer for observability only.
 	LastFailureAt *metav1.Time `json:"lastFailureAt,omitempty"`
+	// LastUpdated is the timestamp of the most recent status write.
+	// Matches the .status.contract.lastUpdated print column on the CRD.
+	LastUpdated *metav1.Time `json:"lastUpdated,omitempty"`
 	// Image is the fully qualified reference of the last image this Build
 	// pushed, including its digest (see ImageWithDigest). Populated by the
 	// buildrun observer when a BuildRun succeeds; a later failed run does

@@ -32,9 +32,11 @@ package application
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 
 	"github.com/blanketops/environments/pkg/apis/build/domain"
 	bldResolution "github.com/blanketops/environments/resolution/build/resolve"
@@ -58,36 +60,69 @@ func NewBuildService(mapper *Mapper, status *StatusWriter, backend *BackendSelec
 }
 
 // Reconcile executes the full build pipeline for a resolved Build CR.
-// It maps, selects, executes, sets conditions/Contract on the Build, and persists.
+// It maps, selects, executes, writes contract+conditions, and persists.
 func (s *BuildService) Reconcile(ctx context.Context, resolved *bldResolution.ResolvedBuild) error {
-
-	// ------------------------------------------------
-	// 1. Map resolved → domain
-	// ------------------------------------------------
 	spec, err := s.mapper.MapResolvedToDomain(resolved)
 	if err != nil {
 		return err
 	}
-	// ------------------------------------------------
-	// 2. Select backend (github, gitlab, etc)
-	// ------------------------------------------------
 	provider := s.backend.ForSpec(spec)
-
-	// ------------------------------------------------
-	// 3. Ensure external state
-	// ------------------------------------------------
 	result, err := provider.Run(ctx, resolved, spec)
 
-	conditions := s.buildConditions(result, err)
+	// Write contract into the Build CR before persisting — mirrors the
+	// gitrepository service pattern. The domain owns the initial contract
+	// write; the buildrun observer merges the terminal outcome on top.
+	s.setContract(resolved, result, err)
 
-	// Pass clean conditions to the dumb writer.
-	// Every outcome supersedes the opposite one. A failed or newly dispatched
-	// run must not leave an earlier success (or failure) standing beside it.
+	conditions := s.buildConditions(result, err)
 	superseded := []string{"BuildFailed", "BuildPending"}
 	if len(conditions) == 1 && conditions[0].Type == "BuildFailed" {
 		superseded = []string{"BuildSuccess", "BuildReady", "BuildPending"}
 	}
 	return s.status.WriteReplacing(ctx, resolved.Build, superseded, conditions...)
+}
+
+// setContract marshals a BuildStatus derived from the provider result into
+// resolved.Build.Status.Contract so the StatusWriter's re-fetch+merge path
+// carries it through to the API server. The buildrun observer will later
+// merge terminal outcome fields (Success, Image, Phase) on top.
+func (s *BuildService) setContract(resolved *bldResolution.ResolvedBuild, result domain.BuildResult, runErr error) {
+	now := metav1.NewTime(time.Now())
+
+	// Preserve fields already on the contract (image, buildHash from a
+	// previous run) by reading the existing value first.
+	var current domain.BuildStatus
+	if len(resolved.Build.Status.Contract.Raw) > 0 {
+		_ = json.Unmarshal(resolved.Build.Status.Contract.Raw, &current)
+	}
+
+	phase := "BUILD_PHASE_PENDING"
+	if runErr != nil {
+		phase = "BUILD_PHASE_FAILED"
+	} else if result.Triggered {
+		phase = "BUILD_PHASE_RUNNING"
+	}
+
+	contract := domain.BuildStatus{
+		Phase:        phase,
+		Triggered:    result.Triggered,
+		Success:      result.Success,
+		Message:      result.Message,
+		ExecutionRef: result.ExecutionRef,
+		BuildHash:    result.BuildHash,
+		OnFailure:    result.OnFailure,
+		LastUpdated:  &now,
+		Image:        current.Image, // preserve last successful image
+	}
+	if runErr != nil {
+		contract.Message = runErr.Error()
+		contract.LastFailureAt = &now
+	}
+
+	raw, err := json.Marshal(contract)
+	if err == nil {
+		resolved.Build.Status.Contract = runtime.RawExtension{Raw: raw}
+	}
 }
 
 // Teardown reverses Reconcile — maps the resolved Build, selects the same
