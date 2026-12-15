@@ -33,13 +33,12 @@ import (
 	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
 )
 
-// Trigger annotation keys — mirrors the unexported consts in api/declared.go.
-// Defined locally so the test package can reference them without coupling
-// to production unexported symbols.
+// Trigger annotation keys — use the exported constants from api/declared.go
+// directly rather than redefining them locally.
 const (
-	triggerTypeAnnotation = "build.blanketops.dev/trigger-type"
-	triggerRefAnnotation  = "build.blanketops.dev/trigger-ref"
-	triggerSHAAnnotation  = "build.blanketops.dev/trigger-sha"
+	triggerTypeAnnotation = buildapi.TriggerTypeAnnotation
+	triggerRefAnnotation  = buildapi.TriggerRefAnnotation
+	triggerSHAAnnotation  = buildapi.TriggerSHAAnnotation
 )
 
 type createBuildSpecFunc func(domain.BuildSpec, *buildResolution.ResolvedBuild) (*shipwrightv1alpha1.Build, error)
@@ -164,7 +163,7 @@ func TestCreateBuildSpec_RequiresSourceAndImage(t *testing.T) {
 // attempt reuses the existing one.
 // -----------------------------------------------------------------------------
 
-const retryAttemptAnnotation = "build.blanketops.dev/retry-attempt"
+const retryAttemptAnnotation = buildapi.RetryAttemptAnnotation
 
 func newRunScheme(t *testing.T) *runtime.Scheme {
 	t.Helper()

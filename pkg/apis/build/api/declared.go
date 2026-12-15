@@ -33,11 +33,23 @@ import (
 
 // Trigger annotation keys written by the GitHubEvent reconciler and read by
 // all build providers when constructing the execution identity.
+// Exported so external packages (controller observers, test helpers) can
+// reference the same keys without redefining them.
 const (
-	triggerTypeAnnotation   = "build.blanketops.dev/trigger-type"
-	triggerRefAnnotation    = "build.blanketops.dev/trigger-ref"
-	triggerSHAAnnotation    = "build.blanketops.dev/trigger-sha"
-	triggerSourceAnnotation = "build.blanketops.dev/trigger-source"
+	TriggerTypeAnnotation   = "build.blanketops.dev/trigger-type"
+	TriggerRefAnnotation    = "build.blanketops.dev/trigger-ref"
+	TriggerSHAAnnotation    = "build.blanketops.dev/trigger-sha"
+	TriggerSourceAnnotation = "build.blanketops.dev/trigger-source"
+	RetryAttemptAnnotation  = "build.blanketops.dev/retry-attempt"
+)
+
+// unexported aliases kept for internal provider use — no need to qualify within
+// the api package.
+const (
+	triggerTypeAnnotation   = TriggerTypeAnnotation
+	triggerRefAnnotation    = TriggerRefAnnotation
+	triggerSHAAnnotation    = TriggerSHAAnnotation
+	triggerSourceAnnotation = TriggerSourceAnnotation
 )
 
 // secretRef returns a reference to the named Secret, or nil when the
