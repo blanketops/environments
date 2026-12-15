@@ -87,6 +87,11 @@ type GitRepositoryStatus struct {
 	// its current state (e.g. "RepositoryReady", "WebhookNotReady").
 	Reason string `json:"reason,omitempty"`
 
+	// RepositoryReconciled is true when the domain has successfully applied the
+	// Crossplane Repository and RepositoryWebhook resources. Set by the domain
+	// reconciler; preserved by the observer across status writes.
+	RepositoryReconciled bool `json:"repositoryReconciled,omitempty"`
+
 	// LastUpdated is the timestamp of the most recent status write.
 	// +optional
 	LastUpdated *metav1.Time `json:"lastUpdated,omitempty"`
