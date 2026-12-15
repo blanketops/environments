@@ -85,29 +85,29 @@ type RetryPolicy struct {
 // and read by downstream automation (BuildTrigger, SupplyChain observers).
 type BuildStatus struct {
 	// Triggered indicates that a BuildRun was dispatched.
-	Triggered bool
+	Triggered bool `json:"triggered"`
 	// Success indicates that the BuildRun completed successfully.
 	// False when Triggered=true — the build has been dispatched but not yet
 	// confirmed. The buildrun observer sets Success=true on completion.
-	Success bool
+	Success bool `json:"success"`
 	// Message is a human-readable summary of the current state.
-	Message string
+	Message string `json:"message,omitempty"`
 	// ExecutionRef is the name of the Shipwright BuildRun created for this
 	// execution cycle.
-	ExecutionRef string
+	ExecutionRef string `json:"executionRef,omitempty"`
 	// BuildHash is the deterministic execution identity computed from the
 	// resolved spec and trigger context. Used for BuildRun deduplication.
-	BuildHash string
+	BuildHash string `json:"buildHash,omitempty"`
 	// OnFailure mirrors the retry policy for observer-layer retry decisions.
-	OnFailure bool
+	OnFailure bool `json:"onFailure"`
 	// LastFailureAt is the timestamp of the most recent failure.
 	// Optional — populated by the buildrun observer for observability only.
-	LastFailureAt *metav1.Time
+	LastFailureAt *metav1.Time `json:"lastFailureAt,omitempty"`
 	// Image is the fully qualified reference of the last image this Build
 	// pushed, including its digest (see ImageWithDigest). Populated by the
 	// buildrun observer when a BuildRun succeeds; a later failed run does
 	// not clear it, so consumers keep the last artifact that exists.
-	Image string
+	Image string `json:"image,omitempty"`
 }
 
 // ImageWithDigest pins an image reference to the digest the registry
