@@ -52,6 +52,7 @@ BlanketOps replaces that with typed domain primitives:
 # 1. Install the CLI (Linux amd64; other platforms: see the CLI repo)
 curl -LO https://github.com/blanketops/environments-cli/releases/latest/download/bops-env-static
 chmod +x bops-env-static && sudo mv bops-env-static /usr/local/bin/bops-env
+```
 
 ## Quick start
 
@@ -66,7 +67,7 @@ See [Install the CLI](#install-the-cli) below.
 ### 2. Bootstrap the cluster
 
 ```bash
-bops install
+bops-env install
 ```
 
 This installs what Environments delegates to: Crossplane, External Secrets, Knative and Kourier, and Shipwright, plus the Environments controller. Re-running it is safe.
@@ -93,7 +94,7 @@ That's the model. You declare it, and it converges.
 
 ## Install the CLI
 
-`bops` is the BlanketOps CLI. It installs and manages Environments on a cluster. It's a single Go binary.
+`bops-env` is the BlanketOps CLI. It installs and manages Environments on a cluster. It's a single Go binary.
 
 <!-- TODO: replace the placeholders below with the real release asset names and checksum steps. -->
 
@@ -101,11 +102,11 @@ That's the model. You declare it, and it converges.
 
 ```bash
 # Download the latest release for your platform
-curl -fsSL -o bops \
-  https://github.com/blanketops/environments-cli/releases/latest/download/bops_<os>_<arch>
+curl -fsSL -o bops-env \
+  https://github.com/blanketops/environments-cli/releases/latest/download/bops-env_<os>_<arch>
 
 chmod +x bops
-sudo mv bops /usr/local/bin/
+sudo mv bops-env /usr/local/bin/
 ```
 
 **Windows**
@@ -128,9 +129,9 @@ mage build
 
 | Command | What it does |
 |---------|--------------|
-| `bops install` | Bootstrap a cluster with Environments and its dependencies |
-| `bops version` | Print the CLI version |
-| `bops --help` | List all commands |
+| `bops-env install` | Bootstrap a cluster with Environments and its dependencies |
+| `bops-env version` | Print the CLI version |
+| `bops-env --help` | List all commands |
 
 <!-- TODO: add uninstall and any other subcommands you want documented at 1.0. -->
 
