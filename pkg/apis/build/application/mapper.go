@@ -52,6 +52,11 @@ func NewMapper() *Mapper {
 // StrategyKind is translated from the contract's spelling to the Shipwright
 // kind the providers write: a namespaced strategy is a Shipwright
 // "BuildStrategy".
+//
+// Teardown contract: a zero BuildSpec{} is valid input to provider.Teardown —
+// every provider tears down by name and label, not by spec fields. Callers
+// that cannot map (e.g. corrupted spec during delete) may pass domain.BuildSpec{}
+// to Teardown without branching on the error.
 func (Mapper) MapResolvedToDomain(rb *bldResolution.ResolvedBuild) (domain.BuildSpec, error) {
 	if rb == nil || rb.Build == nil || rb.Spec == nil {
 		return domain.BuildSpec{}, fmt.Errorf("%w: no resolved build", domain.ErrInvalidBuild)
