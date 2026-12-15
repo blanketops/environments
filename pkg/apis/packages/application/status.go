@@ -34,6 +34,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	env1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/core/conditions"
 	"github.com/blanketops/environments/pkg/apis/packages/domain"
 )
 
@@ -220,11 +221,6 @@ func mergeCondition(
 	conds []metav1.Condition,
 	newCond metav1.Condition,
 ) []metav1.Condition {
-	for i, c := range conds {
-		if c.Type == newCond.Type {
-			conds[i] = newCond
-			return conds
-		}
-	}
-	return append(conds, newCond)
+	conditions.Merge(&conds, newCond)
+	return conds
 }

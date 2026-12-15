@@ -23,6 +23,7 @@ package domain
 
 import "errors"
 
+// Sentinel errors for domain validation.
 var (
 	ErrMissingProvider   = errors.New("missing provider")
 	ErrInvalidRepository = errors.New("invalid repository identity")

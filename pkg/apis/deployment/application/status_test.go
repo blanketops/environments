@@ -68,15 +68,26 @@ func TestStatusWriter_WriteDeploymentResult(t *testing.T) {
 			wantStatus: metav1.ConditionTrue,
 		},
 		{
-			name: "other phase yields a True Reconciling condition",
+			name: "failed phase yields a False Ready condition",
+			result: &domain.DeploymentResult{
+				Phase:   domain.DeploymentPhase("Failed"),
+				Message: "failed",
+			},
+			runErr:     nil,
+			wantWrite:  true,
+			wantType:   "Ready",
+			wantStatus: metav1.ConditionFalse,
+		},
+		{
+			name: "other phase yields an Unknown Ready condition",
 			result: &domain.DeploymentResult{
 				Phase:   domain.DeploymentPhase("Deploying"),
 				Message: "in progress",
 			},
 			runErr:     nil,
 			wantWrite:  true,
-			wantType:   "Reconciling",
-			wantStatus: metav1.ConditionTrue,
+			wantType:   "Ready",
+			wantStatus: metav1.ConditionUnknown,
 		},
 		{
 			name:      "nil result and nil error writes nothing",

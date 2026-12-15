@@ -27,8 +27,10 @@ EventRecorder abstracts over two client-go recorder APIs:
     v1 Events API. More expressive but less commonly wired at setup time.
 
 Both are supported transparently — the caller uses the same Normal/Warn/Info
-surface regardless of which recorder was injected. A nil or empty recorder is
-always safe; all methods guard against nil receivers and nil objects.
+surface regardless of which recorder was injected, and an optional legacy
+recordv1 recorder can also be attached via WithLegacy for consumers such as
+Octant that read core/v1 timestamp and count fields. A nil or empty recorder
+is always safe; all methods guard against nil receivers and nil objects.
 */
 package events
 
@@ -42,7 +44,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
-// EventRecorder wraps both client-go recorder APIs behind a unified interface.
+// EventRecorder wraps client-go recorder APIs behind a unified interface.
 // Domains call Normal, Warn, Info, FromError — never the underlying recorders
 // directly. This keeps domain code decoupled from the recorder implementation
 // and safe against nil recorders at setup time.
@@ -53,6 +55,9 @@ type EventRecorder struct {
 	// eventsRecorder is the structured client-go/tools/events recorder.
 	// Populated when NewEventRecorder receives an eventsv1.EventRecorder.
 	eventsRecorder eventsv1.EventRecorder
+	// legacyRecorder is an optional client-go/tools/record recorder emitted
+	// alongside eventsRecorder so legacy consumers see core/v1 fields.
+	legacyRecorder recordv1.EventRecorder
 }
 
 // NewEventRecorder constructs an EventRecorder from either recorder type.
@@ -69,8 +74,19 @@ func NewEventRecorder(rec any) *EventRecorder {
 	return &EventRecorder{}
 }
 
+// WithLegacy attaches an optional legacy recordv1.EventRecorder so events are
+// also recorded using the core/v1 Event API. Safe on a nil receiver.
+func (er *EventRecorder) WithLegacy(rec recordv1.EventRecorder) *EventRecorder {
+	if er == nil {
+		return &EventRecorder{legacyRecorder: rec}
+	}
+	er.legacyRecorder = rec
+	return er
+}
+
 // Event emits a Kubernetes event on obj with the given eventType, reason, and
-// formatted message. Dispatches to whichever underlying recorder is populated.
+// formatted message. Dispatches to whichever underlying recorder is populated,
+// and also emits to legacyRecorder if configured.
 //
 // Safe to call with a nil receiver or nil obj — both are no-ops.
 // Domains should prefer Normal, Warn, Info, and FromError over calling
@@ -91,6 +107,8 @@ func (er *EventRecorder) Event(
 		message = fmt.Sprintf(msg, args...)
 	}
 
+	emittedPrimary := false
+
 	// ------------------------------------------------
 	// Legacy recorder (client-go/tools/record).
 	//
@@ -100,10 +118,10 @@ func (er *EventRecorder) Event(
 	if er.recordRecorder != nil {
 		if len(args) > 0 {
 			er.recordRecorder.Eventf(obj, eventType, reason, msg, args...)
-			return
+		} else {
+			er.recordRecorder.Event(obj, eventType, reason, message)
 		}
-		er.recordRecorder.Event(obj, eventType, reason, message)
-		return
+		emittedPrimary = true
 	}
 
 	// ------------------------------------------------
@@ -121,16 +139,26 @@ func (er *EventRecorder) Event(
 	// once; when absent, pass message via "%s" so it's substituted verbatim
 	// instead of being re-parsed for format verbs.
 	// ------------------------------------------------
-	if er.eventsRecorder != nil {
-		runtimeObj, ok := obj.(runtime.Object)
-		if !ok {
-			return
+	if !emittedPrimary && er.eventsRecorder != nil {
+		if runtimeObj, ok := obj.(runtime.Object); ok {
+			if len(args) > 0 {
+				er.eventsRecorder.Eventf(runtimeObj, nil, eventType, reason, reason, msg, args...)
+			} else {
+				er.eventsRecorder.Eventf(runtimeObj, nil, eventType, reason, reason, "%s", message)
+			}
 		}
+	}
+
+	// ------------------------------------------------
+	// Optional sidecar legacy recorder for core/v1 consumers (e.g. Octant).
+	// Skip if recordRecorder already handled this event as primary.
+	// ------------------------------------------------
+	if !emittedPrimary && er.legacyRecorder != nil {
 		if len(args) > 0 {
-			er.eventsRecorder.Eventf(runtimeObj, nil, eventType, reason, reason, msg, args...)
-			return
+			er.legacyRecorder.Eventf(obj, eventType, reason, msg, args...)
+		} else {
+			er.legacyRecorder.Event(obj, eventType, reason, message)
 		}
-		er.eventsRecorder.Eventf(runtimeObj, nil, eventType, reason, reason, "%s", message)
 	}
 }
 
