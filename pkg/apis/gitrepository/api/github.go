@@ -321,8 +321,11 @@ func (p *GitHubProvider) apply(ctx context.Context, cr *sourcesv1alpha1.GitRepos
 	}
 	patchObj.SetManagedFields(nil)
 
-	// Set ownerReference so Kubernetes GC cleans up if Teardown isn't called
-	if cr != nil {
+	// Set ownerReference so Kubernetes GC cleans up if Teardown isn't called.
+	// Skip for cluster-scoped objects (namespace == "") — Kubernetes forbids a
+	// namespace-scoped owner on a cluster-scoped resource. Labels provide the
+	// back-link; Teardown() handles explicit cleanup.
+	if cr != nil && patchObj.GetNamespace() != "" {
 		if err := controllerutil.SetControllerReference(cr, patchObj, p.Scheme); err != nil {
 			return fmt.Errorf("set controller reference: %w", err)
 		}
