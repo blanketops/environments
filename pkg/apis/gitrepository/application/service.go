@@ -24,13 +24,15 @@ package application
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 
-	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 	"github.com/blanketops/environments/pkg/apis/gitrepository/domain"
+	gitrepoResolution "github.com/blanketops/environments/resolution/gitrepository/resolve"
 )
 
 // GitRepositoryService orchestrates GitRepository reconciliation.
@@ -78,6 +80,20 @@ func (s *GitRepositoryService) Reconcile(
 	// 4. Derive Ready condition in-memory, then persist.
 	// ------------------------------------------------
 	writeReadyCondition(&resolved.Repository.Status.Conditions, result, err)
+
+	// Mark RepositoryReconciled on the contract when Ensure succeeded —
+	// the observer reads and preserves this field across its own writes.
+	if err == nil {
+		var current domain.GitRepositoryStatus
+		if len(resolved.Repository.Status.Contract.Raw) > 0 {
+			_ = json.Unmarshal(resolved.Repository.Status.Contract.Raw, &current)
+		}
+		current.RepositoryReconciled = true
+		if raw, merr := json.Marshal(current); merr == nil {
+			resolved.Repository.Status.Contract = runtime.RawExtension{Raw: raw}
+		}
+	}
+
 	return s.status.Write(ctx, resolved.Repository)
 }
 
