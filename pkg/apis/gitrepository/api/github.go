@@ -90,8 +90,10 @@ func targetRepoName(cr *sourcesv1alpha1.GitRepository, spec domain.GitRepository
 
 func baseLabels(cr *sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec) map[string]string {
 	labels := map[string]string{
-		"sources.blanketops.dev/gitrepository": cr.Name,
-		"sources.blanketops.dev/provider":      string(spec.Provider),
+		"sources.blanketops.dev/gitrepository":           cr.Name,
+		"sources.blanketops.dev/gitrepository-name":      cr.Name,
+		"sources.blanketops.dev/gitrepository-namespace": cr.Namespace,
+		"sources.blanketops.dev/provider":                string(spec.Provider),
 	}
 	if appName := cr.Labels["environments.blanketops.dev/name"]; appName != "" {
 		labels["environments.blanketops.dev/name"] = appName

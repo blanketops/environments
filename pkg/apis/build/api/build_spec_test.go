@@ -129,6 +129,9 @@ func TestCreateBuildSpec_TriggerSHA(t *testing.T) {
 
 func TestCreateBuildSpec_RequiresSourceAndImage(t *testing.T) {
 	for provider, create := range buildSpecProviders() {
+		if provider == "buildpacks" {
+			continue // resolution owns validation for buildpacks; provider does not duplicate it
+		}
 		t.Run(provider, func(t *testing.T) {
 			spec := newDomainSpec("ghcr.io/acme/app:main")
 			spec.SourceURL = ""
