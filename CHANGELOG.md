@@ -1,3 +1,74 @@
+## [1.5.0] - 2026-12-16
+
+### 🚀 Features
+
+- *(gitrepository)* Add GitRepositoryStatus, dumb StatusWriter, dedup PatchBuildTrigger (#722)
+
+### 🐛 Bug Fixes
+
+- *(gitrepository)* Use Unstructured for SSA patch to avoid scheme conflict (#724)
+- *(gitrepository)* Add gitrepository-name/namespace labels for observer routing (#726)
+- *(gitrepository)* Gofmt, add RepositoryReconciled to GitRepositoryStatus (#727)
+- *(gitrepository)* Use Unstructured in deleteIfExists to avoid scheme conflict (#728)
+- *(pkgs)* Fixes to gitrepository and build apis (#711)
+- Resolve merge conflict debris from #711
+- *(deployment)* Add Ready phase case to deriveCondition
+- *(gitrepository)* Align service.go with mapper's 2-return MapResolvedToDomain on release branch (#740)
+- *(gitrepository)* Add JSON tags to GitRepositoryStatus; add EnvironmentStatusContract type
+- *(build)* Add JSON tags to BuildStatus
+- *(build)* Domain owns contract write; add phase/lastUpdated to BuildStatus
+- *(gitrepository)* Align service.go with mapper's 2-return MapResolvedToDomain on release branch (#740)
+- *(lint)* Gofmt formatting in pkg/apis build and deployment
+- *(lint)* Gofmt import order across all pkg/apis test files
+- *(lint)* Goimports import order across all test files; errorlint in errors_test
+- *(ci)* Exclude test-only dirs from gomarkdoc in finalize-release (#796)
+- *(ci)* Keep ./ prefix in gomarkdoc exclude-dirs
+
+### 📚 Documentation
+
+- Auto-generate code documentation [skip ci] (#801)
+
+### 🚜 Refactor
+
+- *(gitrepository,build)* Move status persistence to domain; strip RetryOnConflict from build (#731)
+- *(build)* Remove branch from service.Teardown; policy in mapper contract (#734)
+- *(pkg/apis)* Harden CR service layer — 4 conditions, setContract, standard pipeline
+- *(build/api)* Export trigger + retry annotation constants
+- *(pkg/apis)* Remove RetryOnConflict from domain, route, serviceunit, build status writers
+
+### 🧪 Testing
+
+- *(pkg/apis)* Add co-located tests — build domain + build/deployment application
+- *(pkg/apis)* Wave 2 — domain layers, application status, query coverage
+
+### ⚙️ Miscellaneous Tasks
+
+- Add magefile, retire staticcheck, fix README observer model
+- *(magefile)* Add Fmt target, helper section, targets-first layout
+- Bump test-helper to v0.1.2
+- Add .gomarkdoc.yml to exclude test-only packages
+
+### 💼 Other
+
+- Merge release/v1.5.0 into main
+- Merge release/v1.5.0 into main
+- Merge release/v1.5.0 into main
+- Merge release/v1.5.0 into main
+## [1.4.0] - 2026-12-15
+
+### 💼 Other
+
+- V1.4.0 (#735)
+## [1.3.0] - 2026-12-15
+
+### ⚙️ Miscellaneous Tasks
+
+- Sync develop with main after release/v1.2.0
+
+### 💼 Other
+
+- *(mod)* Update mod dependencies
+- V1.3.0 (#729)
 ## [1.2.0] - 2026-12-10
 
 ### 🚀 Features
@@ -12,6 +83,10 @@
 ### 🎨 Styling
 
 - Fix gofmt and staticcheck issues
+
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* Update changelog for v1.2.0 (#709)
 
 ### 💼 Other
 
