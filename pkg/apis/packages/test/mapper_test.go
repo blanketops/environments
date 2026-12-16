@@ -16,10 +16,10 @@ limitations under the License.
 package test
 
 import (
-	application "github.com/blanketops/environments/pkg/apis/packages/application"
 	"context"
 	"encoding/json"
 	"errors"
+	application "github.com/blanketops/environments/pkg/apis/packages/application"
 	"testing"
 
 	"github.com/go-logr/logr"

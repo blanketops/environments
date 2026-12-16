@@ -16,8 +16,8 @@ limitations under the License.
 package test
 
 import (
-	api "github.com/blanketops/environments/pkg/apis/deployment/api"
 	"context"
+	api "github.com/blanketops/environments/pkg/apis/deployment/api"
 	"testing"
 
 	"github.com/blanketops/environments/pkg/apis/deployment/domain"

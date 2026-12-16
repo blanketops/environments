@@ -16,9 +16,9 @@ limitations under the License.
 package test
 
 import (
-	api "github.com/blanketops/environments/pkg/apis/githubevent/api"
 	"context"
 	"encoding/json"
+	api "github.com/blanketops/environments/pkg/apis/githubevent/api"
 	"testing"
 
 	argoeventsv1alpha1 "github.com/argoproj/argo-events/pkg/apis/events/v1alpha1"

@@ -16,9 +16,9 @@ limitations under the License.
 package test
 
 import (
-	application "github.com/blanketops/environments/pkg/apis/route/application"
 	"context"
 	"errors"
+	application "github.com/blanketops/environments/pkg/apis/route/application"
 	"testing"
 
 	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"

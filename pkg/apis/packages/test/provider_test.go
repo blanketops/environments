@@ -16,9 +16,9 @@ limitations under the License.
 package test
 
 import (
-	api "github.com/blanketops/environments/pkg/apis/packages/api"
 	"context"
 	"errors"
+	api "github.com/blanketops/environments/pkg/apis/packages/api"
 	"testing"
 
 	kappctrlv1alpha1 "carvel.dev/kapp-controller/pkg/apis/kappctrl/v1alpha1"

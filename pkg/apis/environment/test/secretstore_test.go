@@ -16,8 +16,8 @@ limitations under the License.
 package test
 
 import (
-	envapi "github.com/blanketops/environments/pkg/apis/environment/api"
 	"context"
+	envapi "github.com/blanketops/environments/pkg/apis/environment/api"
 	"strings"
 	"testing"
 

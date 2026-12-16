@@ -16,8 +16,8 @@ limitations under the License.
 package test
 
 import (
-	strategy "github.com/blanketops/environments/pkg/apis/deployment/strategy"
 	"context"
+	strategy "github.com/blanketops/environments/pkg/apis/deployment/strategy"
 	"strings"
 	"sync"
 	"testing"

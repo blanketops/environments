@@ -16,8 +16,8 @@ limitations under the License.
 package test
 
 import (
-	reconcile "github.com/blanketops/environments/pkg/apis/deployment/reconcile"
 	"context"
+	reconcile "github.com/blanketops/environments/pkg/apis/deployment/reconcile"
 	"testing"
 
 	kustomizev1 "github.com/fluxcd/kustomize-controller/api/v1"

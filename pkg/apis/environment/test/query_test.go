@@ -14,8 +14,8 @@ limitations under the License.
 package test
 
 import (
-	query "github.com/blanketops/environments/pkg/apis/environment/query"
 	"context"
+	query "github.com/blanketops/environments/pkg/apis/environment/query"
 	"testing"
 
 	"k8s.io/apimachinery/pkg/runtime"

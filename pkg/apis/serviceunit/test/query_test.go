@@ -16,10 +16,10 @@ limitations under the License.
 package test
 
 import (
-	query "github.com/blanketops/environments/pkg/apis/serviceunit/query"
 	"context"
 	"encoding/json"
 	"errors"
+	query "github.com/blanketops/environments/pkg/apis/serviceunit/query"
 	"strings"
 	"testing"
 
