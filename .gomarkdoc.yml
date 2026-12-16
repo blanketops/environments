@@ -1,0 +1,14 @@
+# .gomarkdoc.yml — gomarkdoc configuration for BlanketOps Environments
+#
+# Excludes test-only packages that contain no exportable source (only
+# *_test.go files). gomarkdoc cannot generate docs for these directories
+# and exits 1 if it encounters them without an exclusion.
+exclude-dirs:
+  - ./pkg/apis/build/test
+  - ./pkg/apis/deployment/test
+  - ./pkg/apis/domain/test
+  - ./pkg/apis/environment/test
+  - ./pkg/apis/githubevent/test
+  - ./pkg/apis/packages/test
+  - ./pkg/apis/route/test
+  - ./pkg/apis/serviceunit/test
