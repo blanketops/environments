@@ -95,10 +95,6 @@ type BuildResult struct {
     // Message is a human-readable summary set by the provider or observer.
     Message string
 
-    // Logs captures any provider-level log lines. Optional — most providers
-    // rely on Shipwright's own log streaming.
-    Logs []string
-
     // ExecutionRef is the name of the Shipwright BuildRun created for this
     // execution cycle.
     ExecutionRef string
@@ -111,11 +107,6 @@ type BuildResult struct {
     // including digest when available. Populated by the buildrun observer after
     // successful completion.
     ArtifactRef string
-
-    // ShipwrightBuild and ShipwrightBuildRun carry the live Shipwright objects
-    // for callers that need to inspect them directly. Both are optional.
-    ShipwrightBuild    *shipwrightvbeta1.Build
-    ShipwrightBuildRun *shipwrightvbeta1.BuildRun
 
     // OnFailure mirrors the retry policy for observer-layer retry decisions.
     OnFailure bool
@@ -169,30 +160,36 @@ BuildStatus is the internal domain status for a build execution. It is serialise
 
 ```go
 type BuildStatus struct {
+    // Phase is the current lifecycle phase of the build.
+    // Matches the .status.contract.phase print column on the CRD.
+    Phase string `json:"phase,omitempty"`
     // Triggered indicates that a BuildRun was dispatched.
-    Triggered bool
+    Triggered bool `json:"triggered"`
     // Success indicates that the BuildRun completed successfully.
     // False when Triggered=true — the build has been dispatched but not yet
     // confirmed. The buildrun observer sets Success=true on completion.
-    Success bool
+    Success bool `json:"success"`
     // Message is a human-readable summary of the current state.
-    Message string
+    Message string `json:"message,omitempty"`
     // ExecutionRef is the name of the Shipwright BuildRun created for this
     // execution cycle.
-    ExecutionRef string
+    ExecutionRef string `json:"executionRef,omitempty"`
     // BuildHash is the deterministic execution identity computed from the
     // resolved spec and trigger context. Used for BuildRun deduplication.
-    BuildHash string
+    BuildHash string `json:"buildHash,omitempty"`
     // OnFailure mirrors the retry policy for observer-layer retry decisions.
-    OnFailure bool
+    OnFailure bool `json:"onFailure"`
     // LastFailureAt is the timestamp of the most recent failure.
     // Optional — populated by the buildrun observer for observability only.
-    LastFailureAt *metav1.Time
+    LastFailureAt *metav1.Time `json:"lastFailureAt,omitempty"`
+    // LastUpdated is the timestamp of the most recent status write.
+    // Matches the .status.contract.lastUpdated print column on the CRD.
+    LastUpdated *metav1.Time `json:"lastUpdated,omitempty"`
     // Image is the fully qualified reference of the last image this Build
     // pushed, including its digest (see ImageWithDigest). Populated by the
     // buildrun observer when a BuildRun succeeds; a later failed run does
     // not clear it, so consumers keep the last artifact that exists.
-    Image string
+    Image string `json:"image,omitempty"`
 }
 ```
 
@@ -203,11 +200,9 @@ type BuildStatus struct {
 func (s BuildStatus) IsTerminal() bool
 ```
 
-IsTerminal reports whether the build execution has reached a terminal state.
+IsTerminal reports whether the build execution has entered the pipeline.
 
-A build is terminal once an execution has been triggered and the controller has recorded an outcome \(success or failure\). Untriggered builds are never terminal — they have not entered the execution pipeline yet.
-
-Intermediate progress \(running, queued\) is tracked by the buildrun observer, not by the domain model.
+A build is terminal once an execution has been triggered — meaning a BuildRun has been dispatched. The domain model does not track the in\-progress state: once triggered, the buildrun observer owns the outcome. Untriggered builds are never terminal — they have not entered the execution pipeline yet.
 
 <a name="RetryPolicy"></a>
 ## type RetryPolicy

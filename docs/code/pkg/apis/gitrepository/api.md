@@ -6,11 +6,11 @@
 import "github.com/blanketops/environments/pkg/apis/gitrepository/api"
 ```
 
-Package api provisions GitHub webhook and repository registration via Crossplane upjet\-github.
+Package api implements the GitRepository provider layer for BlanketOps Environments.
 
-See also:
+This file owns the GitHub provider — mirroring the Kaniko provider layout to construct Crossplane Repository and RepositoryWebhook specs from the resolved GitRepository spec and reconcile them idempotently.
 
-- ./pkg/apis/gitrepository/application/service.go — orchestrates reconciliation using this provider
+Because Crossplane Repository and RepositoryWebhook resources are cluster\-scoped while GitRepository is namespaced, ownership is tracked via labels rather than controller owner references, and Teardown deletes the webhook before the repository and waits until both are gone before releasing the finalizer.
 
 Package api defines the Provider interface for GitRepository realization backends.
 
@@ -18,107 +18,25 @@ See also:
 
 - ./pkg/apis/gitrepository/application/service.go — orchestrates reconciliation using this provider
 
-Package api defines Crossplane upjet\-github managed resource types for repository and webhook.
-
-See also:
-
-- ./pkg/apis/gitrepository/application/service.go — orchestrates reconciliation using this provider
-
 ## Index
 
-- [Variables](<#variables>)
-- [type DeployKey](<#DeployKey>)
-  - [func \(d \*DeployKey\) DeepCopyObject\(\) runtime.Object](<#DeployKey.DeepCopyObject>)
-- [type DeployKeyParameters](<#DeployKeyParameters>)
-- [type DeployKeySpec](<#DeployKeySpec>)
 - [type GitHubProvider](<#GitHubProvider>)
-  - [func NewGitHubProvider\(c ctrlclient.Client, scheme \*runtime.Scheme, log logr.Logger, rec events.EventRecorder\) \*GitHubProvider](<#NewGitHubProvider>)
-  - [func \(p \*GitHubProvider\) Ensure\(ctx context.Context, cr \*sourcesv1alpha1.GitRepository, spec domain.GitRepository\) \(domain.Result, error\)](<#GitHubProvider.Ensure>)
-  - [func \(p \*GitHubProvider\) Teardown\(ctx context.Context, cr \*sourcesv1alpha1.GitRepository, spec domain.GitRepository\) error](<#GitHubProvider.Teardown>)
+  - [func NewGitHubProvider\(client client.Client, scheme \*runtime.Scheme, log logr.Logger, recorder events.EventRecorder\) \*GitHubProvider](<#NewGitHubProvider>)
+  - [func \(p \*GitHubProvider\) CreateRepositorySpec\(cr \*sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec\) \*repov1alpha1.Repository](<#GitHubProvider.CreateRepositorySpec>)
+  - [func \(p \*GitHubProvider\) CreateRepositoryWebhookSpec\(cr \*sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec\) \*repov1alpha1.RepositoryWebhook](<#GitHubProvider.CreateRepositoryWebhookSpec>)
+  - [func \(p \*GitHubProvider\) Ensure\(ctx context.Context, cr \*sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec\) \(domain.GitRepositoryResult, error\)](<#GitHubProvider.Ensure>)
+  - [func \(p \*GitHubProvider\) Teardown\(ctx context.Context, cr \*sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec\) error](<#GitHubProvider.Teardown>)
 - [type Provider](<#Provider>)
-- [type ProviderConfigRef](<#ProviderConfigRef>)
-- [type Repository](<#Repository>)
-  - [func \(r \*Repository\) DeepCopyObject\(\) runtime.Object](<#Repository.DeepCopyObject>)
-- [type RepositoryParameters](<#RepositoryParameters>)
-- [type RepositorySpec](<#RepositorySpec>)
-- [type RepositoryWebhook](<#RepositoryWebhook>)
-  - [func \(r \*RepositoryWebhook\) DeepCopyObject\(\) runtime.Object](<#RepositoryWebhook.DeepCopyObject>)
-- [type RepositoryWebhookConfigurationParameters](<#RepositoryWebhookConfigurationParameters>)
-- [type RepositoryWebhookParameters](<#RepositoryWebhookParameters>)
-- [type RepositoryWebhookSpec](<#RepositoryWebhookSpec>)
-- [type SecretKeyRef](<#SecretKeyRef>)
 
-
-## Variables
-
-<a name="SchemeGroupVersion"></a>SchemeGroupVersion mirrors the upjet\-github provider CRD API group installed in the cluster. upbound/provider\-github does not ship importable Go types — these structs own the schema locally.
-
-```go
-var (
-    SchemeGroupVersion = schema.GroupVersion{
-        Group:   "repo.github.upbound.io",
-        Version: "v1alpha1",
-    }
-    AddToScheme = schemeBuilder.AddToScheme
-)
-```
-
-<a name="DeployKey"></a>
-## type DeployKey
-
-DeployKey mirrors the upjet\-github provider's DeployKey CRD.
-
-```go
-type DeployKey struct {
-    metav1.TypeMeta   `json:",inline"`
-    metav1.ObjectMeta `json:"metadata,omitempty"`
-    Spec              DeployKeySpec `json:"spec"`
-}
-```
-
-<a name="DeployKey.DeepCopyObject"></a>
-### func \(\*DeployKey\) DeepCopyObject
-
-```go
-func (d *DeployKey) DeepCopyObject() runtime.Object
-```
-
-
-
-<a name="DeployKeyParameters"></a>
-## type DeployKeyParameters
-
-DeployKeyParameters are the upjet\-github Terraform parameters for a DeployKey.
-
-```go
-type DeployKeyParameters struct {
-    Title      *string `json:"title"`
-    Key        *string `json:"key"`
-    ReadOnly   *bool   `json:"readOnly"`
-    Repository *string `json:"repository"`
-}
-```
-
-<a name="DeployKeySpec"></a>
-## type DeployKeySpec
-
-DeployKeySpec is the spec of a DeployKey resource.
-
-```go
-type DeployKeySpec struct {
-    ProviderConfigRef ProviderConfigRef   `json:"providerConfigRef"`
-    ForProvider       DeployKeyParameters `json:"forProvider"`
-}
-```
 
 <a name="GitHubProvider"></a>
 ## type GitHubProvider
 
-GitHubProvider implements Provider against the upjet\-github Crossplane provider, ensuring the Repository and RepositoryWebhook resources that back a GitRepository CR.
+GitHubProvider orchestrates Crossplane Repository and RepositoryWebhook resources on behalf of the BlanketOps gitrepository domain.
 
 ```go
 type GitHubProvider struct {
-    Client   ctrlclient.Client
+    Client   client.Client
     Scheme   *runtime.Scheme
     Log      logr.Logger
     Recorder events.EventRecorder
@@ -129,28 +47,48 @@ type GitHubProvider struct {
 ### func NewGitHubProvider
 
 ```go
-func NewGitHubProvider(c ctrlclient.Client, scheme *runtime.Scheme, log logr.Logger, rec events.EventRecorder) *GitHubProvider
+func NewGitHubProvider(client client.Client, scheme *runtime.Scheme, log logr.Logger, recorder events.EventRecorder) *GitHubProvider
 ```
 
-NewGitHubProvider constructs a GitHubProvider.
+NewGitHubProvider constructs a GitHubProvider with the given dependencies.
+
+<a name="GitHubProvider.CreateRepositorySpec"></a>
+### func \(\*GitHubProvider\) CreateRepositorySpec
+
+```go
+func (p *GitHubProvider) CreateRepositorySpec(cr *sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec) *repov1alpha1.Repository
+```
+
+CreateRepositorySpec translates a GitRepository CR and domain.GitRepository spec into a Crossplane Repository resource.
+
+<a name="GitHubProvider.CreateRepositoryWebhookSpec"></a>
+### func \(\*GitHubProvider\) CreateRepositoryWebhookSpec
+
+```go
+func (p *GitHubProvider) CreateRepositoryWebhookSpec(cr *sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec) *repov1alpha1.RepositoryWebhook
+```
+
+CreateRepositoryWebhookSpec translates a GitRepository CR and domain.GitRepository spec into a Crossplane RepositoryWebhook resource.
 
 <a name="GitHubProvider.Ensure"></a>
 ### func \(\*GitHubProvider\) Ensure
 
 ```go
-func (p *GitHubProvider) Ensure(ctx context.Context, cr *sourcesv1alpha1.GitRepository, spec domain.GitRepository) (domain.Result, error)
+func (p *GitHubProvider) Ensure(ctx context.Context, cr *sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec) (domain.GitRepositoryResult, error)
 ```
 
-Ensure reconciles the upjet\-github Repository \(and, if webhooks are declared, RepositoryWebhook\) resources backing cr against spec.
+Ensure reconciles the Crossplane Repository and RepositoryWebhook resources backing cr against spec. Returns a GitRepositoryResult indicating the outcome. No validation is performed here — validation happens at resolution time.
 
 <a name="GitHubProvider.Teardown"></a>
 ### func \(\*GitHubProvider\) Teardown
 
 ```go
-func (p *GitHubProvider) Teardown(ctx context.Context, cr *sourcesv1alpha1.GitRepository, spec domain.GitRepository) error
+func (p *GitHubProvider) Teardown(ctx context.Context, cr *sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec) error
 ```
 
-Teardown deletes the Crossplane Repository, RepositoryWebhook, and DeployKey this provider created. Resources now use ownerReferences for Kubernetes GC safety.
+Teardown deletes the Crossplane RepositoryWebhook first and then the Crossplane Repository created for cr, and waits until both are gone.
+
+Idempotent — missing resources are ignored.
 
 <a name="Provider"></a>
 ## type Provider
@@ -165,150 +103,11 @@ The BackendSelector resolves the correct Provider from spec.contract.provider.
 
 ```go
 type Provider interface {
-    Ensure(
-        ctx context.Context,
-        cr *sourcesv1alpha1.GitRepository,
-        spec domain.GitRepository,
-    ) (domain.Result, error)
+    Ensure(ctx context.Context, cr *sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec) (domain.GitRepositoryResult, error)
     // Teardown removes the provider-specific resources backing cr (the
     // Crossplane Repository and RepositoryWebhook). Idempotent — a missing
     // resource is not an error.
-    Teardown(
-        ctx context.Context,
-        cr *sourcesv1alpha1.GitRepository,
-        spec domain.GitRepository,
-    ) error
-}
-```
-
-<a name="ProviderConfigRef"></a>
-## type ProviderConfigRef
-
-ProviderConfigRef identifies the Crossplane ProviderConfig to use.
-
-```go
-type ProviderConfigRef struct {
-    Name string `json:"name"`
-}
-```
-
-<a name="Repository"></a>
-## type Repository
-
-Repository mirrors the upjet\-github provider's Repository CRD. upbound/provider\-github does not ship importable Go types, so this struct owns the schema locally.
-
-```go
-type Repository struct {
-    metav1.TypeMeta   `               json:",inline"`
-    metav1.ObjectMeta `               json:"metadata,omitempty"`
-    Spec              RepositorySpec `json:"spec"`
-}
-```
-
-<a name="Repository.DeepCopyObject"></a>
-### func \(\*Repository\) DeepCopyObject
-
-```go
-func (r *Repository) DeepCopyObject() runtime.Object
-```
-
-
-
-<a name="RepositoryParameters"></a>
-## type RepositoryParameters
-
-RepositoryParameters are the upjet\-github Terraform parameters for a Repository.
-
-```go
-type RepositoryParameters struct {
-    Name       *string `json:"name"`
-    Visibility *string `json:"visibility"`
-}
-```
-
-<a name="RepositorySpec"></a>
-## type RepositorySpec
-
-RepositorySpec is the spec of a Repository resource.
-
-```go
-type RepositorySpec struct {
-    ProviderConfigRef ProviderConfigRef    `json:"providerConfigRef"`
-    ForProvider       RepositoryParameters `json:"forProvider"`
-}
-```
-
-<a name="RepositoryWebhook"></a>
-## type RepositoryWebhook
-
-RepositoryWebhook mirrors the upjet\-github provider's RepositoryWebhook CRD. See Repository for why this is defined locally.
-
-```go
-type RepositoryWebhook struct {
-    metav1.TypeMeta   `                      json:",inline"`
-    metav1.ObjectMeta `                      json:"metadata,omitempty"`
-    Spec              RepositoryWebhookSpec `json:"spec"`
-}
-```
-
-<a name="RepositoryWebhook.DeepCopyObject"></a>
-### func \(\*RepositoryWebhook\) DeepCopyObject
-
-```go
-func (r *RepositoryWebhook) DeepCopyObject() runtime.Object
-```
-
-
-
-<a name="RepositoryWebhookConfigurationParameters"></a>
-## type RepositoryWebhookConfigurationParameters
-
-RepositoryWebhookConfigurationParameters mirrors the Terraform configuration block. URLSecretRef sources the hook URL from a Secret — Crossplane's native pattern for sensitive fields. ContentType selects the webhook payload encoding \("json" so Argo Events can address body.\* fields as top\-level JSON; the GitHub default "form" wraps the payload and breaks that\). SecretSecretRef sources the HMAC secret GitHub signs deliveries with; without it GitHub sends no X\-Hub\-Signature and a secret\-configured Argo Events eventsource rejects the delivery as "missing signature".
-
-```go
-type RepositoryWebhookConfigurationParameters struct {
-    URLSecretRef    SecretKeyRef  `json:"urlSecretRef"`
-    ContentType     *string       `json:"contentType,omitempty"`
-    SecretSecretRef *SecretKeyRef `json:"secretSecretRef,omitempty"`
-}
-```
-
-<a name="RepositoryWebhookParameters"></a>
-## type RepositoryWebhookParameters
-
-RepositoryWebhookParameters are the upjet\-github Terraform parameters for a RepositoryWebhook.
-
-```go
-type RepositoryWebhookParameters struct {
-    Active        *bool                                      `json:"active"`
-    Events        []*string                                  `json:"events"`
-    Repository    *string                                    `json:"repository"`
-    Configuration []RepositoryWebhookConfigurationParameters `json:"configuration"`
-}
-```
-
-<a name="RepositoryWebhookSpec"></a>
-## type RepositoryWebhookSpec
-
-RepositoryWebhookSpec is the spec of a RepositoryWebhook resource.
-
-```go
-type RepositoryWebhookSpec struct {
-    ProviderConfigRef ProviderConfigRef           `json:"providerConfigRef"`
-    ForProvider       RepositoryWebhookParameters `json:"forProvider"`
-}
-```
-
-<a name="SecretKeyRef"></a>
-## type SecretKeyRef
-
-SecretKeyRef is a reference to a key within a Kubernetes Secret.
-
-```go
-type SecretKeyRef struct {
-    Name      string `json:"name"`
-    Namespace string `json:"namespace"`
-    Key       string `json:"key"`
+    Teardown(ctx context.Context, cr *sourcesv1alpha1.GitRepository, spec domain.GitRepositorySpec) error
 }
 ```
 

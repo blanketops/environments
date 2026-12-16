@@ -12,17 +12,17 @@ See also:
 
 - ./pkg/apis/gitrepository/application/mapper.go — maps resolved contracts to this domain model
 
-Package domain defines the pure domain model: Provider, EventType, RepositoryID, WebhookSpec, GitRepository.
+Package domain defines the pure domain model for the GitRepository domain: Provider, EventType, RepositoryID, WebhookSpec, GitRepository, GitRepositoryStatus, Result, State.
 
-See also:
+These types are the canonical semantic input and output of GitRepository realization. They are NOT the CRD shape. The Mapper \(pkg/apis/gitrepository/application/mapper.go\) translates the resolved GitRepository contract into a domain GitRepository; the StatusWriter serialises GitRepositoryStatus back into the CR.
 
-- ./pkg/apis/gitrepository/application/mapper.go — maps resolved contracts to this domain model
+All types are fully resolved and immutable at runtime — no defaults are applied after construction. Validation happens at resolution time.
 
-Package domain defines Result with State/Reason and Success/Pending/Failure constructors.
+This file owns Result — the unified return type from every GitRepository provider.
 
-See also:
+Result is provider\-agnostic: GitHub, GitLab, Bitbucket all return the same type. The StatusWriter \(pkg/apis/gitrepository/application/status.go\) consumes it to write contract status and conditions to the GitRepository CR.
 
-- ./pkg/apis/gitrepository/application/mapper.go — maps resolved contracts to this domain model
+Triggered=true, Success=false is the normal post\-dispatch state — the realization has been handed off but has not yet completed.
 
 Package domain defines State enum \(Pending, Ready, Error\) with IsTerminal predicate.
 
@@ -33,25 +33,23 @@ See also:
 ## Index
 
 - [Variables](<#variables>)
+- [func ExternalRepositoryURLFromID\(provider Provider, repoID string\) string](<#ExternalRepositoryURLFromID>)
 - [type EventType](<#EventType>)
-- [type GitRepository](<#GitRepository>)
-  - [func \(g GitRepository\) Validate\(\) error](<#GitRepository.Validate>)
+- [type GitRepositoryResult](<#GitRepositoryResult>)
+- [type GitRepositorySpec](<#GitRepositorySpec>)
+- [type GitRepositoryStatus](<#GitRepositoryStatus>)
 - [type Provider](<#Provider>)
 - [type RepositoryID](<#RepositoryID>)
-  - [func \(r RepositoryID\) IsValid\(\) bool](<#RepositoryID.IsValid>)
-- [type Result](<#Result>)
-  - [func Failure\(reason string\) Result](<#Failure>)
-  - [func Pending\(reason string\) Result](<#Pending>)
-  - [func Success\(\) Result](<#Success>)
+  - [func \(r RepositoryID\) String\(\) string](<#RepositoryID.String>)
 - [type State](<#State>)
   - [func \(s State\) IsTerminal\(\) bool](<#State.IsTerminal>)
-- [type WebhookSpec](<#WebhookSpec>)
-  - [func \(w WebhookSpec\) IsValid\(\) bool](<#WebhookSpec.IsValid>)
+- [type Webhook](<#Webhook>)
+  - [func \(w Webhook\) String\(\) string](<#Webhook.String>)
 
 
 ## Variables
 
-<a name="ErrMissingProvider"></a>
+<a name="ErrMissingProvider"></a>Sentinel errors for domain validation.
 
 ```go
 var (
@@ -60,6 +58,15 @@ var (
     ErrInvalidWebhook    = errors.New("invalid webhook specification")
 )
 ```
+
+<a name="ExternalRepositoryURLFromID"></a>
+## func ExternalRepositoryURLFromID
+
+```go
+func ExternalRepositoryURLFromID(provider Provider, repoID string) string
+```
+
+ExternalRepositoryURLFromID constructs the provider URL from the repository ID. Currently only supports GitHub.
 
 <a name="EventType"></a>
 ## type EventType
@@ -79,27 +86,97 @@ const (
 )
 ```
 
-<a name="GitRepository"></a>
-## type GitRepository
+<a name="GitRepositoryResult"></a>
+## type GitRepositoryResult
 
-GitRepository is the domain model representing a registered source repository.
+Result is the unified return type from every GitRepository provider. Result is provider\-agnostic: GitHub, GitLab, Bitbucket all return the same type. The StatusWriter \(pkg/apis/gitrepository/application/status.go\) consumes it to write contract status and conditions to the GitRepository CR.
+
+Triggered=true, Success=false is the normal post\-dispatch state — the realization has been handed off but has not yet completed.
 
 ```go
-type GitRepository struct {
-    Provider   Provider
-    Repository RepositoryID
-    Webhooks   []WebhookSpec
+type GitRepositoryResult struct {
+    // Success is true only when the realization completed successfully.
+    // False when Triggered=true — the realization has been dispatched but not confirmed.
+    Success bool
+
+    // Triggered is true when a realization was initiated.
+    Triggered bool
+
+    // Message is a human-readable summary set by the provider or observer.
+    Message string
+
+    // ExternalRepositoryID is the provider's external ID for the repository.
+    ExternalRepositoryID string
+
+    // ExternalWebhookIDs maps webhook event types to their provider IDs.
+    ExternalWebhookIDs map[EventType]string
+
+    // ExternalRepositoryURL is the provider's URL for the repository.
+    ExternalRepositoryURL string
+
+    // OnFailure mirrors the retry policy for observer-layer retry decisions.
+    OnFailure bool
+
+    // LastFailureAt is the timestamp of the most recent failure.
+    // Populated by the observer for observability only.
+    LastFailureAt *metav1.Time
 }
 ```
 
-<a name="GitRepository.Validate"></a>
-### func \(GitRepository\) Validate
+<a name="GitRepositorySpec"></a>
+## type GitRepositorySpec
+
+GitRepository is the domain model representing a registered source repository. It is the canonical semantic input to GitRepository realization. Matches Build pattern: fields directly on the struct.
 
 ```go
-func (g GitRepository) Validate() error
+type GitRepositorySpec struct {
+    Provider   Provider
+    Repository RepositoryID
+    Webhooks   []Webhook
+}
 ```
 
-Validate enforces domain invariants.
+<a name="GitRepositoryStatus"></a>
+## type GitRepositoryStatus
+
+GitRepositoryStatus is the internal domain status for a GitRepository realization. It is serialised into the GitRepository CR's status.contract field by the StatusWriter and read by downstream automation. Matches BuildStatus pattern.
+
+```go
+type GitRepositoryStatus struct {
+    // Phase is the current lifecycle phase of the realization.
+    // Matches the .status.contract.phase print column on the CRD.
+    Phase string `json:"phase,omitempty"`
+    // Ready indicates that the repository and all required webhooks
+    // are realized and match desired intent.
+    Ready bool `json:"ready"`
+    // Success indicates that the realization completed successfully.
+    // False when the realization has been dispatched but not yet
+    // confirmed. The observer sets Success=true on completion.
+    Success bool `json:"success"`
+    // Message is a human-readable summary of the current state.
+    Message string `json:"message,omitempty"`
+    // Reason is a machine-readable single word summarising the current state.
+    // Matches the .status.contract.reason print column on the CRD.
+    Reason string `json:"reason,omitempty"`
+    // LastUpdated is the timestamp of the most recent status write.
+    // Matches the .status.contract.lastUpdated print column on the CRD.
+    LastUpdated *metav1.Time `json:"lastUpdated,omitempty"`
+    // RepositoryReconciled indicates that the Crossplane Repository
+    // resource was successfully created/updated.
+    RepositoryReconciled bool `json:"repositoryReconciled"`
+    // GitRepositoryReady indicates the GitRepository is ready for use.
+    GitRepositoryReady bool `json:"gitRepositoryReady"`
+    // ExternalRepositoryID is the provider's external ID for the repository.
+    ExternalRepositoryID string `json:"externalRepositoryID,omitempty"`
+    // ExternalWebhookIDs maps webhook event types to their provider IDs.
+    ExternalWebhookIDs map[EventType]string `json:"externalWebhookIDs,omitempty"`
+    // LastFailureAt is the timestamp of the most recent failure.
+    // Optional — populated by the observer for observability only.
+    LastFailureAt *metav1.Time `json:"lastFailureAt,omitempty"`
+    // ExternalRepositoryURL is the provider's URL for the repository.
+    ExternalRepositoryURL string `json:"externalRepositoryURL,omitempty"`
+}
+```
 
 <a name="Provider"></a>
 ## type Provider
@@ -130,58 +207,19 @@ type RepositoryID struct {
 }
 ```
 
-<a name="RepositoryID.IsValid"></a>
-### func \(RepositoryID\) IsValid
+<a name="RepositoryID.String"></a>
+### func \(RepositoryID\) String
 
 ```go
-func (r RepositoryID) IsValid() bool
+func (r RepositoryID) String() string
 ```
 
-IsValid validates the repository identity.
-
-<a name="Result"></a>
-## type Result
-
-Result represents the outcome of attempting to realize a GitRepository registration.
-
-```go
-type Result struct {
-    State  State
-    Reason string
-}
-```
-
-<a name="Failure"></a>
-### func Failure
-
-```go
-func Failure(reason string) Result
-```
-
-Failure returns a failed realization result.
-
-<a name="Pending"></a>
-### func Pending
-
-```go
-func Pending(reason string) Result
-```
-
-Pending returns a pending realization result.
-
-<a name="Success"></a>
-### func Success
-
-```go
-func Success() Result
-```
-
-Success returns a successful realization result.
+RepositoryIDString returns the full "owner/name" string for the repository.
 
 <a name="State"></a>
 ## type State
 
-State represents the lifecycle state of a GitRepository registration.
+State represents the lifecycle state of a GitRepository registration. State represents the lifecycle state of a GitRepository registration.
 
 ```go
 type State string
@@ -213,24 +251,24 @@ func (s State) IsTerminal() bool
 
 IsTerminal indicates whether the state is terminal.
 
-<a name="WebhookSpec"></a>
-## type WebhookSpec
+<a name="Webhook"></a>
+## type Webhook
 
-WebhookSpec declares which events the repository should emit.
+Webhook declares which events the repository should emit.
 
 ```go
-type WebhookSpec struct {
+type Webhook struct {
     Events []EventType
 }
 ```
 
-<a name="WebhookSpec.IsValid"></a>
-### func \(WebhookSpec\) IsValid
+<a name="Webhook.String"></a>
+### func \(Webhook\) String
 
 ```go
-func (w WebhookSpec) IsValid() bool
+func (w Webhook) String() string
 ```
 
-IsValid validates the webhook specification.
+WebhookString returns a comma\-separated string of event types.
 
 Generated by [gomarkdoc](<https://github.com/princjef/gomarkdoc>)

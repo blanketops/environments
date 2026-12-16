@@ -136,34 +136,34 @@ type GitHubEvent struct {
 <a name="GitHubEventResult"></a>
 ## type GitHubEventResult
 
-GitHubEventResult is the unified return value for the GitHubEvent domain. It reflects both the infrastructure state \(from the Provider\) and the delivery state \(from the Observer\).
+GitHubEventResult is the unified return value for the GitHubEvent domain. It reflects the infrastructure provisioning state from the Provider.
 
 ```go
 type GitHubEventResult struct {
-    // Success is true only when the GitHubEvent completed successfully.
-    // False when Triggered=true — the build has been dispatched, not confirmed.
+    // Success is true when Argo Events infrastructure was confirmed provisioned.
     Success bool
 
-    // Triggered is true when a BuildRun was created or already existed for
-    // this execution hash.
+    // Triggered is true when infrastructure was dispatched.
     Triggered bool
 
-    PayloadRecieved bool
+    // PayloadReceived indicates a webhook delivery has been observed.
+    // Set by the observer, not the provider — always false from Provider.Ensure.
+    PayloadReceived bool
 
     // Phase represents the current lifecycle state of the GitHubEvent subscription.
-    // e.g., "IngressEnsured", "PayloadReceived", "Failed".
     Phase string
 
     // Message is a human-readable explanation of the current state.
     Message string
 
+    // Logs captures any provider-level log lines.
     Logs []string
+
     // LastPayloadRef is the name of the most recent ephemeral GitHubPayload CR
     // minted by the Argo Sensor for this subscription.
     LastPayloadRef string
 
     // LastFailureAt is the timestamp of the most recent failure.
-    // Populated by the buildrun observer for observability only.
     LastFailureAt *metav1.Time
 }
 ```
@@ -175,17 +175,21 @@ GitHubEventStatus is the internal domain status for a GitHubEvent decision. Seri
 
 ```go
 type GitHubEventStatus struct {
+    // Phase is the current lifecycle phase of the GitHubEvent subscription.
+    // Matches the .status.contract.phase print column on the CRD.
+    Phase string
+
     // Accepted indicates the event passed validation and was admitted.
     Accepted bool
 
-    // Success indicates that the BuildRun completed successfully.
-    // False when Triggered=true — the build has been dispatched but not yet
-    // confirmed. The buildrun observer sets Success=true on completion.
+    // Success indicates that infrastructure provisioning completed successfully.
     Success bool
-    // Triggered indicates the event caused downstream work to be dispatched.
+
+    // Triggered indicates the Argo Events infrastructure was dispatched.
     Triggered bool
 
-    PayloadRecieved bool
+    // PayloadReceived indicates a webhook delivery has been observed.
+    PayloadReceived bool
 
     // Message is a human-readable explanation of the outcome.
     Message string

@@ -203,10 +203,7 @@ type Provider interface {
     Supports(strategy intent.Strategy) bool
 
     // Execute reconciles the DeploymentIntent.
-    Execute(
-        ctx context.Context,
-        intent *intent.DeploymentIntent,
-    ) (*domain.DeploymentResult, error)
+    Execute(ctx context.Context, intent *intent.DeploymentIntent) (*domain.DeploymentResult, error)
 }
 ```
 
