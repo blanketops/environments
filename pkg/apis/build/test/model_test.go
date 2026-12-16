@@ -16,8 +16,8 @@ limitations under the License.
 package test
 
 import (
-	domain "github.com/blanketops/environments/pkg/apis/build/domain"
 	"encoding/json"
+	domain "github.com/blanketops/environments/pkg/apis/build/domain"
 	"testing"
 )
 

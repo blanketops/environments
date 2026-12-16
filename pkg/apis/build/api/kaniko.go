@@ -61,8 +61,6 @@ import (
 	githubeventResolution "github.com/blanketops/environments/resolution/githubevent/resolve"
 )
 
-
-
 // KanikoProvider orchestrates Shipwright Build and BuildRun resources on
 // behalf of the BlanketOps build domain. It is the only component in the
 // platform that writes Shipwright API objects directly.
