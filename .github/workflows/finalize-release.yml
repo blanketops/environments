@@ -132,8 +132,9 @@ jobs:
           mkdir -p docs/code
           # Build the exclude list dynamically — test-only directories (no
           # exportable source, only *_test.go files) make gomarkdoc exit 1.
+          # find outputs paths with ./ prefix; keep it — gomarkdoc requires it.
           EXCLUDE=$(find . -mindepth 2 -maxdepth 7 -type d -name test \
-            | grep -v vendor | sed 's|^\./||' | paste -sd, -)
+            | grep -v vendor | paste -sd, -)
           if [ -n "$EXCLUDE" ]; then
             gomarkdoc --exclude-dirs "$EXCLUDE" --output 'docs/code/{{.Dir}}.md' ./...
           else
