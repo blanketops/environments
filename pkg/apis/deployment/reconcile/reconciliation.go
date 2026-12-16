@@ -110,7 +110,7 @@ func (r *ReconciliationExecutor) Execute(
 		// So we return a synthetic DeploymentResult.
 
 		return &domain.DeploymentResult{
-			Phase:        domain.DeploymentPhase("Reconciling"),
+			Phase:        domain.DeploymentPhaseReconciling,
 			Runtime:      domain.Runtime(rIntent.Runtime),
 			Strategy:     domain.Strategy(rIntent.Strategy),
 			ServiceUnits: []domain.ServiceUnitResult{},

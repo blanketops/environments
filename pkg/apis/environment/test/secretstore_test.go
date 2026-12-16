@@ -13,12 +13,14 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package api
+package test
 
 import (
 	"context"
 	"strings"
 	"testing"
+
+	envapi "github.com/blanketops/environments/pkg/apis/environment/api"
 
 	"github.com/go-logr/logr"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -89,7 +91,7 @@ func storeExists(t *testing.T, c client.Client, kind, name, namespace string) bo
 	return false
 }
 
-func vaultContract() *environmentresolve.ResolvedEnvironmentContract {
+func vaultContractSecretStore() *environmentresolve.ResolvedEnvironmentContract {
 	return &environmentresolve.ResolvedEnvironmentContract{
 		SecretStore: environmentresolve.ResolvedSecretStore{
 			Provider: "vault",
@@ -106,7 +108,7 @@ func vaultContract() *environmentresolve.ResolvedEnvironmentContract {
 
 func TestSecretStoreReconciler_Reconcile_NilGuards(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(newScheme(t)).Build()
-	r := NewSecretStoreReconciler(c, logr.Discard())
+	r := envapi.NewSecretStoreReconciler(c, logr.Discard())
 
 	cases := []*environmentresolve.ResolvedEnvironment{
 		nil,
@@ -123,8 +125,8 @@ func TestSecretStoreReconciler_Reconcile_NilGuards(t *testing.T) {
 
 func TestSecretStoreReconciler_Reconcile_RejectsUnrecognizedKind(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(newScheme(t)).Build()
-	r := NewSecretStoreReconciler(c, logr.Discard())
-	env := newResolvedEnvironment("env1", "default", vaultContract())
+	r := envapi.NewSecretStoreReconciler(c, logr.Discard())
+	env := newResolvedEnvironment("env1", "default", vaultContractSecretStore())
 
 	if err := r.Reconcile(context.Background(), env, "NotAKind"); err == nil {
 		t.Fatal("expected error for unrecognized store kind")
@@ -133,7 +135,7 @@ func TestSecretStoreReconciler_Reconcile_RejectsUnrecognizedKind(t *testing.T) {
 
 func TestSecretStoreReconciler_Reconcile_NoopWhenProviderUnspecified(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(newScheme(t)).Build()
-	r := NewSecretStoreReconciler(c, logr.Discard())
+	r := envapi.NewSecretStoreReconciler(c, logr.Discard())
 	env := newResolvedEnvironment(
 		"env1",
 		"default",
@@ -147,14 +149,14 @@ func TestSecretStoreReconciler_Reconcile_NoopWhenProviderUnspecified(t *testing.
 
 func TestSecretStoreReconciler_Reconcile_CreatesVaultClusterSecretStore(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(newScheme(t)).Build()
-	r := NewSecretStoreReconciler(c, logr.Discard())
-	env := newResolvedEnvironment("env1", "default", vaultContract())
+	r := envapi.NewSecretStoreReconciler(c, logr.Discard())
+	env := newResolvedEnvironment("env1", "default", vaultContractSecretStore())
 
 	if err := r.Reconcile(context.Background(), env, "ClusterSecretStore"); err != nil {
 		t.Fatalf("Reconcile: %v", err)
 	}
 
-	store := getStore(t, c, "ClusterSecretStore", StoreVault, "")
+	store := getStore(t, c, "ClusterSecretStore", envapi.StoreVault, "")
 	if len(store.GetOwnerReferences()) != 0 {
 		t.Fatalf(
 			"expected no owner references on cluster-scoped store, got %+v",
@@ -181,14 +183,14 @@ func TestSecretStoreReconciler_Reconcile_CreatesVaultClusterSecretStore(t *testi
 
 func TestSecretStoreReconciler_Reconcile_CreatesSecretStoreWithOwnerRef(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(newScheme(t)).Build()
-	r := NewSecretStoreReconciler(c, logr.Discard())
-	env := newResolvedEnvironment("env1", "team-a", vaultContract())
+	r := envapi.NewSecretStoreReconciler(c, logr.Discard())
+	env := newResolvedEnvironment("env1", "team-a", vaultContractSecretStore())
 
 	if err := r.Reconcile(context.Background(), env, "SecretStore"); err != nil {
 		t.Fatalf("Reconcile: %v", err)
 	}
 
-	store := getStore(t, c, "SecretStore", StoreVault, "team-a")
+	store := getStore(t, c, "SecretStore", envapi.StoreVault, "team-a")
 	owners := store.GetOwnerReferences()
 	if len(owners) != 1 || owners[0].Name != "env1" {
 		t.Fatalf("expected owner reference to Environment env1, got %+v", owners)
@@ -197,8 +199,8 @@ func TestSecretStoreReconciler_Reconcile_CreatesSecretStoreWithOwnerRef(t *testi
 
 func TestSecretStoreReconciler_Reconcile_SetsServiceAccountRefWhenDeclared(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(newScheme(t)).Build()
-	r := NewSecretStoreReconciler(c, logr.Discard())
-	contract := vaultContract()
+	r := envapi.NewSecretStoreReconciler(c, logr.Discard())
+	contract := vaultContractSecretStore()
 	contract.SecretStore.Vault.ServiceAccountName = "external-secrets"
 	env := newResolvedEnvironment("env1", "default", contract)
 
@@ -206,7 +208,7 @@ func TestSecretStoreReconciler_Reconcile_SetsServiceAccountRefWhenDeclared(t *te
 		t.Fatalf("Reconcile: %v", err)
 	}
 
-	store := getStore(t, c, "ClusterSecretStore", StoreVault, "")
+	store := getStore(t, c, "ClusterSecretStore", envapi.StoreVault, "")
 	saName, _, _ := unstructured.NestedString(
 		store.Object,
 		"spec",
@@ -229,21 +231,21 @@ func TestSecretStoreReconciler_Reconcile_SetsServiceAccountRefWhenDeclared(t *te
 // updates the shared ClusterSecretStore rather than being silently ignored.
 func TestSecretStoreReconciler_Reconcile_ConvergesOnSubsequentCalls(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(newScheme(t)).Build()
-	r := NewSecretStoreReconciler(c, logr.Discard())
-	env := newResolvedEnvironment("env1", "default", vaultContract())
+	r := envapi.NewSecretStoreReconciler(c, logr.Discard())
+	env := newResolvedEnvironment("env1", "default", vaultContractSecretStore())
 
 	if err := r.Reconcile(context.Background(), env, "ClusterSecretStore"); err != nil {
 		t.Fatalf("initial Reconcile: %v", err)
 	}
 
-	updated := vaultContract()
+	updated := vaultContractSecretStore()
 	updated.SecretStore.Vault.Address = "https://different-vault:8200"
 	env2 := newResolvedEnvironment("env1", "default", updated)
 	if err := r.Reconcile(context.Background(), env2, "ClusterSecretStore"); err != nil {
 		t.Fatalf("second Reconcile: %v", err)
 	}
 
-	store := getStore(t, c, "ClusterSecretStore", StoreVault, "")
+	store := getStore(t, c, "ClusterSecretStore", envapi.StoreVault, "")
 	server, _, _ := unstructured.NestedString(store.Object, "spec", "provider", "vault", "server")
 	if server != "https://different-vault:8200" {
 		t.Fatalf("expected store to converge to updated address, got %q", server)
@@ -262,7 +264,7 @@ func TestSecretStoreReconciler_Reconcile_UnimplementedProvidersError(t *testing.
 	for _, tc := range cases {
 		t.Run(tc.provider, func(t *testing.T) {
 			c := fake.NewClientBuilder().WithScheme(newScheme(t)).Build()
-			r := NewSecretStoreReconciler(c, logr.Discard())
+			r := envapi.NewSecretStoreReconciler(c, logr.Discard())
 			env := newResolvedEnvironment(
 				"env1",
 				"default",
@@ -283,7 +285,7 @@ func TestSecretStoreReconciler_Reconcile_UnimplementedProvidersError(t *testing.
 
 func TestSecretStoreReconciler_Reconcile_VaultProviderMissingConfigErrors(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(newScheme(t)).Build()
-	r := NewSecretStoreReconciler(c, logr.Discard())
+	r := envapi.NewSecretStoreReconciler(c, logr.Discard())
 	env := newResolvedEnvironment(
 		"env1",
 		"default",
@@ -299,7 +301,7 @@ func TestSecretStoreReconciler_Reconcile_VaultProviderMissingConfigErrors(t *tes
 	if err := r.Reconcile(context.Background(), env, "ClusterSecretStore"); err == nil {
 		t.Fatal("expected error when provider is vault but Vault config is nil")
 	}
-	if storeExists(t, c, "ClusterSecretStore", StoreVault, "") {
+	if storeExists(t, c, "ClusterSecretStore", envapi.StoreVault, "") {
 		t.Fatal("expected no store to be created")
 	}
 }

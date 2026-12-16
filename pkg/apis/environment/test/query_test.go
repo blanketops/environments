@@ -11,11 +11,13 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package query
+package test
 
 import (
 	"context"
 	"testing"
+
+	query "github.com/blanketops/environments/pkg/apis/environment/query"
 
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -48,17 +50,17 @@ func newEnv(name, namespace, contract string) *environmentsv1alpha1.Environment 
 func composedLabels(name, envType string) map[string]string {
 	l := map[string]string{}
 	if name != "" {
-		l[LabelEnvironmentName] = name
+		l[query.LabelEnvironmentName] = name
 	}
 	if envType != "" {
-		l[LabelEnvironmentType] = envType
+		l[query.LabelEnvironmentType] = envType
 	}
 	return l
 }
 
 func TestLookup_MissingNameLabel_Errors(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(scheme(t)).Build()
-	if _, err := Lookup(
+	if _, err := query.Lookup(
 		context.Background(),
 		c,
 		"readiness",
@@ -70,7 +72,7 @@ func TestLookup_MissingNameLabel_Errors(t *testing.T) {
 
 func TestLookup_EnvironmentNotFound_Errors(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(scheme(t)).Build()
-	if _, err := Lookup(
+	if _, err := query.Lookup(
 		context.Background(),
 		c,
 		"readiness",
@@ -84,9 +86,9 @@ func TestLookup_Vault_DefaultsStoreNameAndKind(t *testing.T) {
 	env := newEnv("readiness-env", "readiness", vaultContract)
 	c := fake.NewClientBuilder().WithScheme(scheme(t)).WithObjects(env).Build()
 
-	ctx, err := Lookup(context.Background(), c, "readiness", composedLabels("readiness-env", "dev"))
+	ctx, err := query.Lookup(context.Background(), c, "readiness", composedLabels("readiness-env", "dev"))
 	if err != nil {
-		t.Fatalf("Lookup: %v", err)
+		t.Fatalf("query.Lookup: %v", err)
 	}
 	if ctx.Name != "readiness-env" {
 		t.Fatalf("Name = %q, want readiness-env", ctx.Name)
@@ -101,11 +103,11 @@ func TestLookup_Vault_DefaultsStoreNameAndKind(t *testing.T) {
 			environmentapi.StoreVault,
 		)
 	}
-	if ctx.StoreKind != StoreKindClusterSecretStore {
+	if ctx.StoreKind != query.StoreKindClusterSecretStore {
 		t.Fatalf(
 			"StoreKind = %q, want %q (platform default)",
 			ctx.StoreKind,
-			StoreKindClusterSecretStore,
+			query.StoreKindClusterSecretStore,
 		)
 	}
 }
@@ -115,9 +117,9 @@ func TestLookup_ExplicitStoreNameWins(t *testing.T) {
 	env := newEnv("readiness-env", "readiness", contract)
 	c := fake.NewClientBuilder().WithScheme(scheme(t)).WithObjects(env).Build()
 
-	ctx, err := Lookup(context.Background(), c, "readiness", composedLabels("readiness-env", "dev"))
+	ctx, err := query.Lookup(context.Background(), c, "readiness", composedLabels("readiness-env", "dev"))
 	if err != nil {
-		t.Fatalf("Lookup: %v", err)
+		t.Fatalf("query.Lookup: %v", err)
 	}
 	if ctx.StoreName != "team-a-store" {
 		t.Fatalf("StoreName = %q, want team-a-store (explicit contract override)", ctx.StoreName)

@@ -13,10 +13,12 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package builders
+package test
 
 import (
 	"testing"
+
+	builders "github.com/blanketops/environments/pkg/apis/deployment/render/builders"
 
 	corev1 "k8s.io/api/core/v1"
 
@@ -41,7 +43,7 @@ func testServiceUnit() *serviceunitIntent.ServiceUnitIntent {
 }
 
 func TestBuildDeployment(t *testing.T) {
-	d := BuildDeployment(testIntent(), testServiceUnit())
+	d := builders.BuildDeployment(testIntent(), testServiceUnit())
 
 	if d.Name != "api" {
 		t.Errorf("Name = %q, want %q", d.Name, "api")
@@ -72,7 +74,7 @@ func TestBuildDeployment(t *testing.T) {
 }
 
 func TestBuildService(t *testing.T) {
-	svc := BuildService(testIntent(), testServiceUnit())
+	svc := builders.BuildService(testIntent(), testServiceUnit())
 
 	if svc.Name != "api" {
 		t.Errorf("Name = %q, want %q", svc.Name, "api")

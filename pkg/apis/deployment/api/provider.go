@@ -45,10 +45,7 @@ type Provider interface {
 	Supports(strategy intent.Strategy) bool
 
 	// Execute reconciles the DeploymentIntent.
-	Execute(
-		ctx context.Context,
-		intent *intent.DeploymentIntent,
-	) (*domain.DeploymentResult, error)
+	Execute(ctx context.Context, intent *intent.DeploymentIntent) (*domain.DeploymentResult, error)
 }
 
 // ProviderRegistry resolves Providers by runtime.
@@ -76,9 +73,7 @@ func (r *ProviderRegistry) Register(provider Provider) {
 }
 
 // Resolve returns a provider for the given runtime.
-func (r *ProviderRegistry) Resolve(
-	runtime intent.Runtime,
-) (Provider, error) {
+func (r *ProviderRegistry) Resolve(runtime intent.Runtime) (Provider, error) {
 	p, ok := r.providers[runtime]
 	if !ok {
 		return nil, fmt.Errorf("unsupported runtime: %s", runtime)

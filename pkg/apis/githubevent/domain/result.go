@@ -28,34 +28,31 @@ import (
 )
 
 // GitHubEventResult is the unified return value for the GitHubEvent domain.
-// It reflects both the infrastructure state (from the Provider) and the
-// delivery state (from the Observer).
+// It reflects the infrastructure provisioning state from the Provider.
 type GitHubEventResult struct {
-	// Success is true only when the GitHubEvent completed successfully.
-	// False when Triggered=true — the build has been dispatched, not confirmed.
+	// Success is true when Argo Events infrastructure was confirmed provisioned.
 	Success bool
 
-	// Triggered is true when a BuildRun was created or already existed for
-	// this execution hash.
+	// Triggered is true when infrastructure was dispatched.
 	Triggered bool
 
-	// Rejected bool
-
-	PayloadRecieved bool
+	// PayloadReceived indicates a webhook delivery has been observed.
+	// Set by the observer, not the provider — always false from Provider.Ensure.
+	PayloadReceived bool
 
 	// Phase represents the current lifecycle state of the GitHubEvent subscription.
-	// e.g., "IngressEnsured", "PayloadReceived", "Failed".
 	Phase string
 
 	// Message is a human-readable explanation of the current state.
 	Message string
 
+	// Logs captures any provider-level log lines.
 	Logs []string
+
 	// LastPayloadRef is the name of the most recent ephemeral GitHubPayload CR
 	// minted by the Argo Sensor for this subscription.
 	LastPayloadRef string
 
 	// LastFailureAt is the timestamp of the most recent failure.
-	// Populated by the buildrun observer for observability only.
 	LastFailureAt *metav1.Time
 }

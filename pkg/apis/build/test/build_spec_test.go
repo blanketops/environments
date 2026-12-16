@@ -13,7 +13,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package api
+package test
 
 import (
 	"context"
@@ -28,8 +28,17 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	buildapi "github.com/blanketops/environments/pkg/apis/build/api"
 	"github.com/blanketops/environments/pkg/apis/build/domain"
 	buildResolution "github.com/blanketops/environments/resolution/build/resolve"
+)
+
+// Trigger annotation keys — use the exported constants from api/declared.go
+// directly rather than redefining them locally.
+const (
+	triggerTypeAnnotation = buildapi.TriggerTypeAnnotation
+	triggerRefAnnotation  = buildapi.TriggerRefAnnotation
+	triggerSHAAnnotation  = buildapi.TriggerSHAAnnotation
 )
 
 type createBuildSpecFunc func(domain.BuildSpec, *buildResolution.ResolvedBuild) (*shipwrightv1alpha1.Build, error)
@@ -39,9 +48,9 @@ type createBuildSpecFunc func(domain.BuildSpec, *buildResolution.ResolvedBuild) 
 func buildSpecProviders() map[string]createBuildSpecFunc {
 	log := logr.Discard()
 	return map[string]createBuildSpecFunc{
-		"buildah":    NewBuildahProvider(nil, nil, log, nil).CreateBuildSpec,
-		"kaniko":     NewKanikoProvider(nil, nil, log, nil).CreateBuildSpec,
-		"buildpacks": NewBuildpacksProvider(nil, nil, log, nil).CreateBuildSpec,
+		"buildah":    buildapi.NewBuildahProvider(nil, nil, log, nil).CreateBuildSpec,
+		"kaniko":     buildapi.NewKanikoProvider(nil, nil, log, nil).CreateBuildSpec,
+		"buildpacks": buildapi.NewBuildpacksProvider(nil, nil, log, nil).CreateBuildSpec,
 	}
 }
 
@@ -154,7 +163,7 @@ func TestCreateBuildSpec_RequiresSourceAndImage(t *testing.T) {
 // attempt reuses the existing one.
 // -----------------------------------------------------------------------------
 
-const retryAttemptAnnotation = "build.blanketops.dev/retry-attempt"
+const retryAttemptAnnotation = buildapi.RetryAttemptAnnotation
 
 func newRunScheme(t *testing.T) *runtime.Scheme {
 	t.Helper()
@@ -170,12 +179,12 @@ func newRunScheme(t *testing.T) *runtime.Scheme {
 
 // runProviders lists every Provider against the same client so retry
 // handling is asserted identically across backends.
-func runProviders(c client.Client, scheme *runtime.Scheme) map[string]Provider {
+func runProviders(c client.Client, scheme *runtime.Scheme) map[string]buildapi.Provider {
 	log := logr.Discard()
-	return map[string]Provider{
-		"buildah":    NewBuildahProvider(c, scheme, log, nil),
-		"kaniko":     NewKanikoProvider(c, scheme, log, nil),
-		"buildpacks": NewBuildpacksProvider(c, scheme, log, nil),
+	return map[string]buildapi.Provider{
+		"buildah":    buildapi.NewBuildahProvider(c, scheme, log, nil),
+		"kaniko":     buildapi.NewKanikoProvider(c, scheme, log, nil),
+		"buildpacks": buildapi.NewBuildpacksProvider(c, scheme, log, nil),
 	}
 }
 
@@ -228,7 +237,7 @@ func listRuns(
 	return runs.Items
 }
 
-func mustRun(t *testing.T, p Provider, rb *buildResolution.ResolvedBuild) domain.BuildResult {
+func mustRun(t *testing.T, p buildapi.Provider, rb *buildResolution.ResolvedBuild) domain.BuildResult {
 	t.Helper()
 	res, err := p.Run(context.Background(), rb, newDomainSpec(rb.Spec.Image))
 	if err != nil {
@@ -279,7 +288,7 @@ func TestExtractTriggerContext_RetryAttempt(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := ExtractTriggerContext(newResolvedBuild(tt.annotations).Build)
+			got := buildapi.ExtractTriggerContext(newResolvedBuild(tt.annotations).Build)
 			if got != tt.want {
 				t.Errorf("ExtractTriggerContext() = %+v, want %+v", got, tt.want)
 			}

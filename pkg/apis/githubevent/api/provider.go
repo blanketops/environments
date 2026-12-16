@@ -38,18 +38,11 @@ type Provider interface {
 	// Ensure creates or reconciles the infrastructure required to receive
 	// webhook deliveries for the given GitHubEvent. Returns Accepted on
 	// success and Rejected on failure.
-	Ensure(
-		ctx context.Context,
-		resolved *githubeventResolution.ResolvedGitHubEvent,
-		event domain.GitHubEvent,
-	) (domain.GitHubEventResult, error)
+	Ensure(ctx context.Context, resolved *githubeventResolution.ResolvedGitHubEvent, event domain.GitHubEvent) (domain.GitHubEventResult, error)
 
 	// Teardown removes the per-CR infrastructure this provider created for
 	// the given GitHubEvent (the Sensor). Shared infrastructure (EventBus,
 	// EventSource, ServiceAccount, RBAC) is intentionally left intact.
 	// Idempotent: a missing resource is treated as success.
-	Teardown(
-		ctx context.Context,
-		resolved *githubeventResolution.ResolvedGitHubEvent,
-	) error
+	Teardown(ctx context.Context, resolved *githubeventResolution.ResolvedGitHubEvent) error
 }

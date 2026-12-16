@@ -68,12 +68,7 @@ type BuildahProvider struct {
 
 // NewBuildahProvider constructs a BuildahProvider with the given dependencies.
 // rec may be nil — the provider does not emit events directly.
-func NewBuildahProvider(
-	client client.Client,
-	scheme *runtime.Scheme,
-	log logr.Logger,
-	recorder events.EventRecorder,
-) *BuildahProvider {
+func NewBuildahProvider(client client.Client, scheme *runtime.Scheme, log logr.Logger, recorder events.EventRecorder) *BuildahProvider {
 	return &BuildahProvider{Client: client, Scheme: scheme, Log: log, Recorder: recorder}
 }
 
@@ -275,7 +270,7 @@ func (p *BuildahProvider) Run(ctx context.Context, build *buildResolution.Resolv
 	// ------------------------------------------------
 	result.Triggered = true
 	result.ExecutionRef = buildRun.Name
-	result.Message = "BuildRun " + buildRun.Name + "created"
+	result.Message = "BuildRun " + buildRun.Name + " created"
 
 	p.Log.Info(
 		"provider.run: orchestration complete",

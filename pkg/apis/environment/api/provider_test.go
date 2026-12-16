@@ -13,28 +13,31 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package domain
+package api
 
 import "testing"
 
-func TestResult_Ready(t *testing.T) {
+func TestResolveStoreName(t *testing.T) {
 	tests := []struct {
-		name  string
-		phase Phase
-		want  bool
+		provider string
+		want     string
 	}{
-		{"ready", PhaseReady, true},
-		{"pending", PhasePending, false},
-		{"deploying", PhaseDeploying, false},
-		{"failed", PhaseFailed, false},
-		{"zero value", "", false},
+		{"aws", StoreAWS},
+		{"SECRET_STORE_PROVIDER_AWS", StoreAWS},
+		{"vault", StoreVault},
+		{"SECRET_STORE_PROVIDER_VAULT", StoreVault},
+		{"gcp", StoreGCP},
+		{"SECRET_STORE_PROVIDER_GCP", StoreGCP},
+		{"azure", StoreAzure},
+		{"SECRET_STORE_PROVIDER_AZURE", StoreAzure},
+		{"", StoreFake},
+		{"unknown", StoreFake},
+		{"fake", StoreFake},
 	}
-
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := Result{Phase: tt.phase}
-			if got := r.Ready(); got != tt.want {
-				t.Errorf("Ready() = %v, want %v", got, tt.want)
+		t.Run(tt.provider, func(t *testing.T) {
+			if got := ResolveStoreName(tt.provider); got != tt.want {
+				t.Errorf("ResolveStoreName(%q) = %q, want %q", tt.provider, got, tt.want)
 			}
 		})
 	}

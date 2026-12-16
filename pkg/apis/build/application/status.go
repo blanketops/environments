@@ -30,6 +30,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	buildv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
+	"github.com/blanketops/environments/core/conditions"
 )
 
 // StatusWriter persists Build conditions to the CR status.
@@ -51,10 +52,8 @@ func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 }
 
 // Write merges the provided conditions into the Build CR status and persists.
-// Uses RetryOnConflict + re-fetch on each attempt — the buildrun-observer
-// writes BuildSuccess concurrently which bumps resourceVersion between the
-// reconciler's initial fetch and this write, causing conflicts. Re-fetching
-// on every retry attempt guarantees we always write to the latest version.
+// Single-attempt dumb write — if it conflicts the error surfaces to the
+// controller and the runtime requeues against a fresh resourceVersion.
 //
 // The caller's Build object is used only as a lookup key for its conditions
 // — its local status is NOT refreshed from the re-fetched latest version.
@@ -113,19 +112,10 @@ func (w *StatusWriter) WriteReplacing(
 	return nil
 }
 
-// mergeCondition upserts newCond into conds by Type — replace on match,
-// append otherwise. The replacement is unconditional: newCond is written
-// as given, including its LastTransitionTime, even when Status is
-// unchanged from the existing condition. Transition-time preservation is
-// the condition producer's responsibility, not this writer's.
+// mergeCondition upserts newCond into conds by Type; delegates to core conditions.Merge.
 func mergeCondition(conds []metav1.Condition, newCond metav1.Condition) []metav1.Condition {
-	for i, c := range conds {
-		if c.Type == newCond.Type {
-			conds[i] = newCond
-			return conds
-		}
-	}
-	return append(conds, newCond)
+	conditions.Merge(&conds, newCond)
+	return conds
 }
 
 // removeCondition returns conds without the condition of the given type.

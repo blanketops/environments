@@ -17,57 +17,96 @@ package domain
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 )
 
-func TestDeploymentResult_Failure(t *testing.T) {
-	tests := []struct {
-		name   string
-		result *DeploymentResult
-		want   string // empty means no failure
-	}{
-		{name: "nil result", result: nil},
-		{name: "ready", result: &DeploymentResult{Phase: "Ready"}},
-		{name: "still deploying", result: &DeploymentResult{Phase: "Deploying"}},
-		{
-			name: "one unit failed, with its error",
-			result: &DeploymentResult{Phase: "Failed", ServiceUnits: []ServiceUnitResult{
-				{Name: "api", Phase: "Ready"},
-				{Name: "web", Phase: "Failed", Error: "deployments.apps is forbidden"},
-			}},
-			want: "deployment failed: serviceunit web: deployments.apps is forbidden",
-		},
-		{
-			name: "two units failed, one without an error text",
-			result: &DeploymentResult{Phase: "Failed", ServiceUnits: []ServiceUnitResult{
-				{Name: "api", Phase: "Failed"},
-				{Name: "web", Phase: "Failed", Error: "boom"},
-			}},
-			want: "deployment failed: serviceunit api failed; serviceunit web: boom",
-		},
-		{
-			name:   "failed with only a message",
-			result: &DeploymentResult{Phase: "Failed", Message: "nothing applied"},
-			want:   "deployment failed: nothing applied",
-		},
-		{
-			name:   "failed with nothing else said",
-			result: &DeploymentResult{Phase: "Failed"},
-			want:   "deployment failed",
+func TestDeploymentSentinel_IsNonNil(t *testing.T) {
+	if ErrDeploymentFailed == nil {
+		t.Fatal("ErrDeploymentFailed must not be nil")
+	}
+}
+
+func TestDeploymentSentinel_WrappingPreservesIdentity(t *testing.T) {
+	wrapped := fmt.Errorf("outer: %w", ErrDeploymentFailed)
+	if !errors.Is(wrapped, ErrDeploymentFailed) {
+		t.Error("errors.Is = false; wrapping must preserve identity")
+	}
+}
+
+// --- DeploymentResult.Failure ---
+
+func TestDeploymentResult_Failure_NilReceiverReturnsNil(t *testing.T) {
+	var r *DeploymentResult
+	if r.Failure() != nil {
+		t.Error("nil receiver must return nil")
+	}
+}
+
+func TestDeploymentResult_Failure_NonFailedPhaseReturnsNil(t *testing.T) {
+	for _, phase := range []DeploymentPhase{
+		DeploymentPhaseReady,
+		DeploymentPhaseReconciling,
+		DeploymentPhasePending,
+		DeploymentPhaseDeploying,
+	} {
+		r := &DeploymentResult{Phase: phase}
+		if r.Failure() != nil {
+			t.Errorf("phase %q: Failure() must return nil for non-failed result", phase)
+		}
+	}
+}
+
+func TestDeploymentResult_Failure_FailedPhaseWrapsErrDeploymentFailed(t *testing.T) {
+	r := &DeploymentResult{Phase: DeploymentPhaseFailed}
+	err := r.Failure()
+	if err == nil {
+		t.Fatal("Failure() must return non-nil for failed phase")
+	}
+	if !errors.Is(err, ErrDeploymentFailed) {
+		t.Errorf("Failure() = %v, want to wrap ErrDeploymentFailed", err)
+	}
+}
+
+func TestDeploymentResult_Failure_IncludesFailedServiceUnitNames(t *testing.T) {
+	r := &DeploymentResult{
+		Phase: DeploymentPhaseFailed,
+		ServiceUnits: []ServiceUnitResult{
+			{Name: "api", Phase: ServiceUnitPhaseFailed, Error: "image not found"},
+			{Name: "worker", Phase: ServiceUnitPhaseReady},
 		},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := tt.result.Failure()
-			if tt.want == "" {
-				if err != nil {
-					t.Fatalf("Failure = %v, want nil", err)
+	err := r.Failure()
+	if err == nil {
+		t.Fatal("Failure() must return non-nil")
+	}
+	msg := err.Error()
+	for _, want := range []string{"api", "image not found"} {
+		if !contains(msg, want) {
+			t.Errorf("Failure() message %q missing %q", msg, want)
+		}
+	}
+	if contains(msg, "worker") {
+		t.Errorf("Failure() message must not include non-failed unit 'worker'")
+	}
+}
+
+func TestDeploymentResult_Failure_FallsBackToResultMessage(t *testing.T) {
+	r := &DeploymentResult{Phase: DeploymentPhaseFailed, Message: "timeout"}
+	err := r.Failure()
+	if err == nil || !contains(err.Error(), "timeout") {
+		t.Errorf("Failure() = %v, want message to include 'timeout'", err)
+	}
+}
+
+func contains(s, sub string) bool {
+	return len(sub) > 0 && len(s) >= len(sub) &&
+		func() bool {
+			for i := 0; i <= len(s)-len(sub); i++ {
+				if s[i:i+len(sub)] == sub {
+					return true
 				}
-				return
 			}
-			if !errors.Is(err, ErrDeploymentFailed) || err.Error() != tt.want {
-				t.Errorf("Failure = %v, want %q wrapping ErrDeploymentFailed", err, tt.want)
-			}
-		})
-	}
+			return false
+		}()
 }

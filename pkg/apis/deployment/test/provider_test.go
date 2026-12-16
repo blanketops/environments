@@ -13,11 +13,13 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package api
+package test
 
 import (
 	"context"
 	"testing"
+
+	api "github.com/blanketops/environments/pkg/apis/deployment/api"
 
 	"github.com/blanketops/environments/pkg/apis/deployment/domain"
 	intent "github.com/blanketops/environments/pkg/intent/deployment"
@@ -39,13 +41,13 @@ func (f *fakeProvider) Execute(
 
 func TestProviderRegistry_ResolveAndRegister(t *testing.T) {
 	k8s := &fakeProvider{runtime: intent.RuntimeKubernetes}
-	reg := NewProviderRegistry(k8s)
+	reg := api.NewProviderRegistry(k8s)
 
 	got, err := reg.Resolve(intent.RuntimeKubernetes)
 	if err != nil {
 		t.Fatalf("Resolve: unexpected error: %v", err)
 	}
-	if got != Provider(k8s) {
+	if got != api.Provider(k8s) {
 		t.Errorf("Resolve returned %+v, want the registered kubernetes provider", got)
 	}
 
@@ -59,7 +61,7 @@ func TestProviderRegistry_ResolveAndRegister(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve after Register: unexpected error: %v", err)
 	}
-	if got != Provider(ecs) {
+	if got != api.Provider(ecs) {
 		t.Errorf("Resolve after Register returned %+v, want the newly registered ecs provider", got)
 	}
 }

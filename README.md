@@ -19,7 +19,7 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#install-the-cli">Install the CLI</a> ·
-  <a href="#see-it-reconverge">See it reconverge</a> ·
+  <a href="#the-environment-as-observer">The Environment as observer</a> ·
   <a href="https://blanketops-environments.netlify.app">Docs</a> ·
   <a href="#community">Community</a>
 </p>
@@ -46,12 +46,13 @@ BlanketOps replaces that with typed domain primitives:
 | **Observable** | Every phase is a typed condition, not a log line. |
 | **Governed** | Domain boundaries are enforced structurally, not by convention. |
 | **Composable** | Primitives chain together without tight coupling. |
-| **Self-healing** | Break it and it reconverges to what you declared. The cluster is the truth. |
+| **Self-healing** | Each primitive reconciles its own concern. Break infrastructure underneath and the responsible controller converges it back. The Environment observes; the primitives act. |
 
 ```bash
 # 1. Install the CLI (Linux amd64; other platforms: see the CLI repo)
 curl -LO https://github.com/blanketops/environments-cli/releases/latest/download/bops-env-static
 chmod +x bops-env-static && sudo mv bops-env-static /usr/local/bin/bops-env
+```
 
 ## Quick start
 
@@ -66,7 +67,7 @@ See [Install the CLI](#install-the-cli) below.
 ### 2. Bootstrap the cluster
 
 ```bash
-bops install
+bops-env install
 ```
 
 This installs what Environments delegates to: Crossplane, External Secrets, Knative and Kourier, and Shipwright, plus the Environments controller. Re-running it is safe.
@@ -93,7 +94,7 @@ That's the model. You declare it, and it converges.
 
 ## Install the CLI
 
-`bops` is the BlanketOps CLI. It installs and manages Environments on a cluster. It's a single Go binary.
+`bops-env` is the BlanketOps CLI. It installs and manages Environments on a cluster. It's a single Go binary.
 
 <!-- TODO: replace the placeholders below with the real release asset names and checksum steps. -->
 
@@ -101,11 +102,11 @@ That's the model. You declare it, and it converges.
 
 ```bash
 # Download the latest release for your platform
-curl -fsSL -o bops \
-  https://github.com/blanketops/environments-cli/releases/latest/download/bops_<os>_<arch>
+curl -fsSL -o bops-env \
+  https://github.com/blanketops/environments-cli/releases/latest/download/bops-env_<os>_<arch>
 
 chmod +x bops
-sudo mv bops /usr/local/bin/
+sudo mv bops-env /usr/local/bin/
 ```
 
 **Windows**
@@ -128,32 +129,34 @@ mage build
 
 | Command | What it does |
 |---------|--------------|
-| `bops install` | Bootstrap a cluster with Environments and its dependencies |
-| `bops version` | Print the CLI version |
-| `bops --help` | List all commands |
+| `bops-env install` | Bootstrap a cluster with Environments and its dependencies |
+| `bops-env version` | Print the CLI version |
+| `bops-env --help` | List all commands |
 
 <!-- TODO: add uninstall and any other subcommands you want documented at 1.0. -->
 
 ---
 
-## See it reconverge
+## The Environment as observer
 
-Determinism is a property you can demonstrate, so try this.
+An Environment CR does not own or manage its children. It watches them and aggregates their state into its own status. That distinction matters.
 
 ```bash
 # 1. Get an environment to Ready
 kubectl get environments
 
-# 2. Break it: delete a child resource
+# 2. Delete a child resource
 kubectl delete <child-kind> <child-name>
 
-# 3. Watch it notice and put itself back
+# 3. Watch the Environment reflect it
 kubectl get environments -w
 ```
 
-The Environment drops back to Pending, the missing child is recreated from your declared intent, and the Environment returns to Ready. You do nothing in between.
+The Environment moves back to Pending because a child it was watching is now missing. It does **not** recreate the child. Each primitive — ServiceUnit, Deployment, GitRepository, and so on — is managed by its own controller. If that controller reconciles on a deletion event, it brings the resource back. If it doesn't, the resource stays gone until you re-apply it.
 
-<!-- TODO: swap in a short terminal recording (docs/assets/reconverge.gif) here. This section is the one to make into a GIF. -->
+The Environment is the view. The primitives are the work.
+
+<!-- TODO: swap in a short terminal recording (docs/assets/observer.gif) showing the status reflect. -->
 
 ---
 
@@ -205,7 +208,7 @@ BlanketOps doesn't reinvent the tools underneath. It delegates to **Crossplane**
 - **Convention over coordination.** `ksvc name == ServiceUnit name` removes cross-domain status reads.
 - **Cache as the fast path.** A field-level, generation-scoped cache removes redundant API server reads on the hot path.
 - **No hidden side effects.** Provider dispatch is idempotent, with `CreateOrUpdate` throughout.
-- **Declarative end to end.** Removing a resource removes what it created.
+- **Each primitive is self-sufficient.** The Environment aggregates child state; it does not create or recreate children. Every child CR is owned by its own controller.
 
 ---
 
