@@ -12,11 +12,30 @@ limitations under the License.
 */
 
 /*
-Package application persists Deployment and ServiceUnit conditions to the CR status subresource.
+Package application persists Deployment conditions to the CR status subresource.
+
+Four named conditions reflect deployment's natural 3-way terminal state plus a
+pending baseline:
+
+  - DeploymentFailed      (ConditionFalse)   — execution error or failed phase
+  - DeploymentReady       (ConditionTrue)    — all service units reconciled
+  - DeploymentReconciling (ConditionUnknown) — GitOps or imperative in progress
+  - DeploymentPending     (ConditionFalse)   — not yet started
+
+Superseded semantics:
+  - Failure clears all positive states (Ready, Reconciling, Pending).
+  - Ready clears all other states.
+  - Reconciling clears failure and pending but intentionally preserves
+    DeploymentReady — the last known good state stays visible while a new
+    reconcile cycle runs.
+  - Pending clears failure only.
+
+buildCondition is package-level (not on DeploymentService) because the
+Flux observer bypasses the service and calls WriteDeploymentResult directly.
 
 See also:
-  - ./pkg/apis/deployment/api/provider.go — Provider interface implemented here
-  - ./pkg/apis/deployment/domain/model.go — domain types consumed here
+  - ./pkg/apis/deployment/api/provider.go — Provider interface
+  - ./pkg/apis/deployment/domain/model.go — domain types
 */
 package application
 
@@ -54,9 +73,8 @@ func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 
 // WriteDeploymentResult merges contract status and conditions onto the
 // Deployment CR and persists. Uses RetryOnConflict + re-fetch on each attempt
-// — concurrent writers may bump resourceVersion between the reconciler's
-// initial fetch and this write. Re-fetching guarantees we always write to
-// the latest version. Contract and conditions are re-applied on every retry.
+// — concurrent writers (service and Flux observer) may bump resourceVersion
+// between the reconciler's initial fetch and this write.
 func (w *StatusWriter) WriteDeploymentResult(
 	ctx context.Context,
 	depl *env1alpha1.Deployment,
@@ -66,7 +84,7 @@ func (w *StatusWriter) WriteDeploymentResult(
 	log := w.Log.WithValues("deployment", depl.Name, "namespace", depl.Namespace)
 
 	// Derive condition outside the retry loop — idempotent, no API calls.
-	condition, ok := w.deriveCondition(result, runErr, log)
+	cond, superseded, ok := buildCondition(result, runErr, log)
 	if !ok {
 		return nil
 	}
@@ -95,14 +113,19 @@ func (w *StatusWriter) WriteDeploymentResult(
 			log.Info("contract status written", "phase", result.Phase, "message", result.Message)
 		}
 
-		// Re-apply condition on every attempt.
-		latest.Status.Conditions = mergeCondition(latest.Status.Conditions, condition)
-		// Objects written by earlier releases carry a Reconciling condition.
+		// Remove superseded condition types.
+		for _, condType := range superseded {
+			latest.Status.Conditions = removeCondition(latest.Status.Conditions, condType)
+		}
+		// Remove legacy "Reconciling" condition written before the 4-condition model.
 		meta.RemoveStatusCondition(&latest.Status.Conditions, "Reconciling")
+
+		// Merge the new condition.
+		latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
 		log.Info("condition updated",
-			"type", condition.Type,
-			"status", condition.Status,
-			"reason", condition.Reason,
+			"type", cond.Type,
+			"status", cond.Status,
+			"reason", cond.Reason,
 		)
 
 		if err := w.Client.Status().Update(ctx, latest); err != nil {
@@ -115,65 +138,75 @@ func (w *StatusWriter) WriteDeploymentResult(
 	})
 }
 
-// deriveCondition computes the metav1.Condition from the deployment result
-// and any run error. Returns (condition, false) when there is nothing to write.
-func (w *StatusWriter) deriveCondition(
-	result *domain.DeploymentResult,
-	runErr error,
-	log logr.Logger,
-) (metav1.Condition, bool) {
+// buildCondition derives the single condition for a deployment reconcile pass,
+// the condition types it supersedes, and whether anything should be written.
+//
+// Returns (zero, nil, false) when both result and runErr are nil — nothing
+// meaningful to persist.
+//
+// Package-level so the Flux observer can call WriteDeploymentResult without
+// going through the service.
+func buildCondition(result *domain.DeploymentResult, runErr error, log logr.Logger) (metav1.Condition, []string, bool) {
 	now := metav1.NewTime(time.Now())
-
 	switch {
 	case runErr != nil:
 		log.Info("deployment failed", "message", runErr.Error())
 		return metav1.Condition{
-			Type:               "Ready",
+			Type:               "DeploymentFailed",
 			Status:             metav1.ConditionFalse,
 			Reason:             "DeploymentFailed",
 			Message:            runErr.Error(),
 			LastTransitionTime: now,
-		}, true
+		}, []string{"DeploymentReady", "DeploymentReconciling", "DeploymentPending"}, true
 
-	case result != nil && result.Phase == domain.DeploymentPhase("Failed"):
+	case result != nil && result.Phase == domain.DeploymentPhaseFailed:
 		log.Info("deployment failed", "message", result.Message)
 		return metav1.Condition{
-			Type:               "Ready",
+			Type:               "DeploymentFailed",
 			Status:             metav1.ConditionFalse,
 			Reason:             "DeploymentFailed",
 			Message:            result.Message,
 			LastTransitionTime: now,
-		}, true
+		}, []string{"DeploymentReady", "DeploymentReconciling", "DeploymentPending"}, true
 
-	case result != nil && result.Phase == domain.DeploymentPhase("Ready"):
+	case result != nil && result.Phase == domain.DeploymentPhaseReady:
 		log.Info("deployment ready", "message", result.Message)
 		return metav1.Condition{
-			Type:               "Ready",
+			Type:               "DeploymentReady",
 			Status:             metav1.ConditionTrue,
 			Reason:             "DeploymentReady",
 			Message:            result.Message,
 			LastTransitionTime: now,
-		}, true
+		}, []string{"DeploymentFailed", "DeploymentReconciling", "DeploymentPending"}, true
 
 	case result != nil:
+		// Covers Reconciling, Deploying, and any in-progress phase.
 		log.Info("deployment reconciling", "phase", result.Phase)
 		return metav1.Condition{
-			Type:               "Ready",
+			Type:               "DeploymentReconciling",
 			Status:             metav1.ConditionUnknown,
 			Reason:             "DeploymentReconciling",
 			Message:            result.Message,
 			LastTransitionTime: now,
-		}, true
+		}, []string{"DeploymentFailed", "DeploymentPending"}, true
 
 	default:
-		return metav1.Condition{}, false
+		// nil result + nil error: nothing to write.
+		return metav1.Condition{}, nil, false
 	}
 }
 
-func mergeCondition(
-	conds []metav1.Condition,
-	newCond metav1.Condition,
-) []metav1.Condition {
+func mergeCondition(conds []metav1.Condition, newCond metav1.Condition) []metav1.Condition {
 	conditions.Merge(&conds, newCond)
 	return conds
+}
+
+func removeCondition(conds []metav1.Condition, condType string) []metav1.Condition {
+	kept := conds[:0:0]
+	for _, c := range conds {
+		if c.Type != condType {
+			kept = append(kept, c)
+		}
+	}
+	return kept
 }

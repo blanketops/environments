@@ -25,6 +25,7 @@ Panics on nil input — a nil ResolvedGitHubEvent indicates a resolver bug.
 package application
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/blanketops/environments/pkg/apis/githubevent/domain"
@@ -43,10 +44,11 @@ func NewMapper() *Mapper {
 }
 
 // MapResolvedToDomain translates a ResolvedGitHubEvent into a domain.GitHubEvent.
-// Panics if resolved or resolved.Spec is nil — these indicate a resolver bug.
-func (Mapper) MapResolvedToDomain(r *githubeventResolution.ResolvedGitHubEvent) domain.GitHubEvent {
+// Returns an error when resolved or resolved.Spec is nil — these indicate a
+// resolver bug that should fail the reconcile rather than crash the controller.
+func (Mapper) MapResolvedToDomain(r *githubeventResolution.ResolvedGitHubEvent) (domain.GitHubEvent, error) {
 	if r == nil || r.Spec == nil {
-		panic("nil ResolvedGitHubEvent (resolver bug)")
+		return domain.GitHubEvent{}, fmt.Errorf("nil ResolvedGitHubEvent (resolver bug)")
 	}
 
 	owner, name := splitRepo(r.Spec.Repository)
@@ -68,7 +70,7 @@ func (Mapper) MapResolvedToDomain(r *githubeventResolution.ResolvedGitHubEvent) 
 				Key:  r.Spec.Webhook.SecretRef.Key,
 			},
 		},
-	}
+	}, nil
 }
 
 // splitRepo splits "owner/name" into its components. Normalisation only —

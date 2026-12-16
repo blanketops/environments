@@ -23,14 +23,13 @@ an execution has been triggered and whether it has an outcome.
 */
 package domain
 
-// IsTerminal reports whether the build execution has reached a terminal state.
+// IsTerminal reports whether the build execution has entered the pipeline.
 //
-// A build is terminal once an execution has been triggered and the controller
-// has recorded an outcome (success or failure). Untriggered builds are never
-// terminal — they have not entered the execution pipeline yet.
-//
-// Intermediate progress (running, queued) is tracked by the buildrun observer,
-// not by the domain model.
+// A build is terminal once an execution has been triggered — meaning a
+// BuildRun has been dispatched. The domain model does not track the
+// in-progress state: once triggered, the buildrun observer owns the outcome.
+// Untriggered builds are never terminal — they have not entered the
+// execution pipeline yet.
 func (s BuildStatus) IsTerminal() bool {
 	if !s.Triggered {
 		return false

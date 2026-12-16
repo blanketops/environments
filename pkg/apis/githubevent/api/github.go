@@ -273,12 +273,7 @@ func (p *GitHubProvider) createTypedGitHubEventRoleBinding() *rbacv1.RoleBinding
 //
 // The Sensor runs as githubSensorServiceAccount so the RBAC grant applies to
 // the identity executing the Kubernetes trigger.
-func (p *GitHubProvider) createTypedGitHubSensor(
-	spec domain.GitHubEvent,
-	crNamespace string,
-	crName string,
-	environmentName string,
-) (*argoeventsv1alpha1.Sensor, error) {
+func (p *GitHubProvider) createTypedGitHubSensor(spec domain.GitHubEvent, crNamespace string, crName string, environmentName string) (*argoeventsv1alpha1.Sensor, error) {
 	if crNamespace == "" {
 		crNamespace = argoEventsNamespace
 	}
@@ -405,11 +400,7 @@ func (p *GitHubProvider) createTypedGitHubSensor(
 // completing successfully is signaled via Triggered=true — the actual
 // payload-received outcome is written later by the observer/reconcile path
 // that detects the Sensor's patch on this CR's own spec.contract.
-func (p *GitHubProvider) Ensure(
-	ctx context.Context,
-	resolved *githubeventResolution.ResolvedGitHubEvent,
-	spec domain.GitHubEvent,
-) (domain.GitHubEventResult, error) {
+func (p *GitHubProvider) Ensure(ctx context.Context, resolved *githubeventResolution.ResolvedGitHubEvent, spec domain.GitHubEvent) (domain.GitHubEventResult, error) {
 	res := domain.GitHubEventResult{
 		Success: false,
 		Message: "",
@@ -497,7 +488,7 @@ func (p *GitHubProvider) Ensure(
 	// ------------------------------------------------
 	res.Success = true
 	res.Triggered = true        // Infrastructure is ready
-	res.PayloadRecieved = false // NOTHING arrived yet
+	res.PayloadReceived = false // NOTHING arrived yet
 	res.Message = "GitHubEvent infrastructure provisioned"
 
 	p.Log.Info(
@@ -589,10 +580,7 @@ func (p *GitHubProvider) applyEventSource(ctx context.Context, es *argoeventsv1a
 // GitHubEvent does not break active triggers for others.
 //
 // Teardown is idempotent: a missing Sensor is treated as success.
-func (p *GitHubProvider) Teardown(
-	ctx context.Context,
-	resolved *githubeventResolution.ResolvedGitHubEvent,
-) error {
+func (p *GitHubProvider) Teardown(ctx context.Context, resolved *githubeventResolution.ResolvedGitHubEvent) error {
 	if resolved == nil || resolved.Event == nil {
 		return fmt.Errorf("teardown sensor: resolved GitHubEvent is nil")
 	}

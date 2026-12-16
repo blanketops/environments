@@ -85,17 +85,21 @@ type SecretRef struct {
 // GitHubEventStatus is the internal domain status for a GitHubEvent decision.
 // Serialised into the CR's status.contract field by the StatusWriter.
 type GitHubEventStatus struct {
+	// Phase is the current lifecycle phase of the GitHubEvent subscription.
+	// Matches the .status.contract.phase print column on the CRD.
+	Phase string
+
 	// Accepted indicates the event passed validation and was admitted.
 	Accepted bool
 
-	// Success indicates that the BuildRun completed successfully.
-	// False when Triggered=true — the build has been dispatched but not yet
-	// confirmed. The buildrun observer sets Success=true on completion.
+	// Success indicates that infrastructure provisioning completed successfully.
 	Success bool
-	// Triggered indicates the event caused downstream work to be dispatched.
+
+	// Triggered indicates the Argo Events infrastructure was dispatched.
 	Triggered bool
 
-	PayloadRecieved bool
+	// PayloadReceived indicates a webhook delivery has been observed.
+	PayloadReceived bool
 
 	// Message is a human-readable explanation of the outcome.
 	Message string

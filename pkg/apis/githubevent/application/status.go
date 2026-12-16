@@ -14,83 +14,32 @@ limitations under the License.
 */
 
 /*
-This file owns StatusWriter for the GitHubEvent domain — the component
-responsible for persisting provider results back to the GitHubEvent CR.
+This file owns the StatusWriter — the persistence boundary between the
+GitHubEvent domain's in-memory conditions and the CR status subresource.
 
-Two writes happen in a single Status().Update call:
-
- 1. Contract status — JSON-marshalled domain status written to Status.Contract.
-    Authoritative and machine-readable.
-
- 2. Conditions — metav1.Condition entries upserted for kubectl describe
-    alignment and human observability.
-
-StatusWriter is always called regardless of provider error so the CR always
-reflects the latest outcome.
+Two methods serve two callers with different freshness guarantees:
+  - Write: for the githubevent observer, which fetches the object immediately
+    before calling this. No re-fetch is done; conditions are merged and the
+    in-memory contract (already set by the observer) is persisted as-is.
+  - WriteReplacing: for the service, which may hold a stale object. Re-fetches
+    before writing, removes superseded condition types, merges new conditions,
+    and carries the in-memory contract through.
 */
 package application
 
 import (
 	"context"
-	"encoding/json"
 
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	eventsv1alpha1 "github.com/blanketops/environments-api/api/events/v1alpha1"
 	"github.com/blanketops/environments/core/conditions"
 )
 
-const (
-	ConditionGitHubEventReady              = "GitHubEventReady"
-	ConditionReady                         = "Ready"
-	ConditionGitHubEventResolved           = "GitHubEventResolved"
-	ConditionGitHubEventCached             = "GitHubEventCached"
-	ConditionGitHubEventPrerequisitesReady = "GitHubEventPrerequisitesReady"
-	ConditionGitHubEventDeleted            = "GitHubEventDeleted"
-)
-
-// ContractStatusTarget writes core status summary fields into gh.Status.Contract
-// in memory while preserving any existing contract status fields.
-type ContractStatusTarget struct {
-	gh *eventsv1alpha1.GitHubEvent
-}
-
-// NewContractStatusTarget wraps a GitHubEvent CR so SetCoreStatus can
-// update gh.Status.Contract in memory.
-func NewContractStatusTarget(gh *eventsv1alpha1.GitHubEvent) *ContractStatusTarget {
-	return &ContractStatusTarget{gh: gh}
-}
-
-// SetCoreStatus updates ready, reason, and lastUpdated inside gh.Status.Contract.
-func (t *ContractStatusTarget) SetCoreStatus(ready bool, reason string, lastUpdated metav1.Time) {
-	if t == nil || t.gh == nil {
-		return
-	}
-
-	payload := map[string]any{}
-	if len(t.gh.Status.Contract.Raw) > 0 {
-		if err := json.Unmarshal(t.gh.Status.Contract.Raw, &payload); err != nil {
-			return
-		}
-	}
-
-	payload["ready"] = ready
-	payload["reason"] = reason
-	payload["lastUpdated"] = lastUpdated.UTC()
-
-	raw, err := json.Marshal(payload)
-	if err != nil {
-		return
-	}
-
-	t.gh.Status.Contract = runtime.RawExtension{Raw: raw}
-}
-
-// StatusWriter persists a provider's result onto a GitHubEvent CR's status
-// as contract status and conditions, regardless of provider error.
+// StatusWriter persists GitHubEvent conditions to the CR status.
+// It does NOT derive conditions, manage contract state, or preserve domain flags.
 type StatusWriter struct {
 	Client client.Client
 	Log    logr.Logger
@@ -101,52 +50,79 @@ func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 	return &StatusWriter{Client: c, Log: log.WithName("githubevent-status-writer")}
 }
 
-// Write merges the provided conditions, syncs contract status summary fields
-// for the readiness condition, and persists via Status().Update.
-func (w *StatusWriter) Write(
-	ctx context.Context,
-	gh *eventsv1alpha1.GitHubEvent,
-	conds ...metav1.Condition,
-) error {
+// Write persists a GitHubEvent whose conditions and contract have already been
+// set in memory by the caller (e.g. the githubevent observer, which fetches the
+// object immediately before calling this). No re-fetch is done.
+func (w *StatusWriter) Write(ctx context.Context, gh *eventsv1alpha1.GitHubEvent, conds ...metav1.Condition) error {
 	if gh == nil {
 		return nil
 	}
-
 	log := w.Log.WithValues("githubevent", gh.Name, "namespace", gh.Namespace)
-	target := NewContractStatusTarget(gh)
-
 	for _, cond := range conds {
-		readyType := ""
-		if cond.Type == ConditionGitHubEventReady || cond.Type == ConditionReady {
-			readyType = cond.Type
-		}
-
-		conditions.SetConditionWithTargetAt(
-			&gh.Status.Conditions,
-			cond.Type,
-			cond.Status,
-			cond.Reason,
-			cond.Message,
-			cond.LastTransitionTime,
-			readyType,
-			target,
-		)
-
-		log.Info(
-			"condition merged",
-			"type",
-			cond.Type,
-			"status",
-			cond.Status,
-			"reason",
-			cond.Reason,
-		)
+		gh.Status.Conditions = mergeCondition(gh.Status.Conditions, cond)
+		log.Info("condition merged", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
 	}
-
 	if err := w.Client.Status().Update(ctx, gh); err != nil {
 		log.Error(err, "failed to persist githubevent status")
 		return err
 	}
 	log.Info("githubevent status persisted")
 	return nil
+}
+
+// WriteReplacing re-fetches the GitHubEvent, removes the condition types listed
+// in superseded, merges the new conditions, carries any in-memory contract
+// through, and persists via Status().Update().
+//
+// Re-fetching before writing avoids clobbering concurrent writes from the
+// githubevent observer.
+func (w *StatusWriter) WriteReplacing(
+	ctx context.Context,
+	gh *eventsv1alpha1.GitHubEvent,
+	superseded []string,
+	conds ...metav1.Condition,
+) error {
+	log := w.Log.WithValues("githubevent", gh.Name, "namespace", gh.Namespace)
+
+	latest := &eventsv1alpha1.GitHubEvent{}
+	if err := w.Client.Get(ctx, client.ObjectKeyFromObject(gh), latest); err != nil {
+		log.Error(err, "failed to re-fetch githubevent before status write")
+		return err
+	}
+
+	for _, condType := range superseded {
+		latest.Status.Conditions = removeCondition(latest.Status.Conditions, condType)
+	}
+	for _, cond := range conds {
+		latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
+		log.Info("condition merged", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
+	}
+	if len(gh.Status.Contract.Raw) > 0 {
+		latest.Status.Contract = gh.Status.Contract
+		log.Info("contract persisted")
+	}
+
+	if err := w.Client.Status().Update(ctx, latest); err != nil {
+		log.Error(err, "failed to persist githubevent status")
+		return err
+	}
+	log.Info("githubevent status persisted")
+	return nil
+}
+
+// mergeCondition upserts newCond by Type; delegates to core conditions.Merge.
+func mergeCondition(conds []metav1.Condition, newCond metav1.Condition) []metav1.Condition {
+	conditions.Merge(&conds, newCond)
+	return conds
+}
+
+// removeCondition returns conds without the condition of the given type.
+func removeCondition(conds []metav1.Condition, condType string) []metav1.Condition {
+	kept := conds[:0:0]
+	for _, c := range conds {
+		if c.Type != condType {
+			kept = append(kept, c)
+		}
+	}
+	return kept
 }

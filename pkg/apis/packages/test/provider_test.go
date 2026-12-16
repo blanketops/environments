@@ -13,12 +13,14 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package api
+package test
 
 import (
 	"context"
 	"errors"
 	"testing"
+
+	api "github.com/blanketops/environments/pkg/apis/packages/api"
 
 	kappctrlv1alpha1 "carvel.dev/kapp-controller/pkg/apis/kappctrl/v1alpha1"
 	"github.com/go-logr/logr"
@@ -43,13 +45,13 @@ func newPackageScheme(t *testing.T) *runtime.Scheme {
 	return scheme
 }
 
-// packageProviders lists every Provider so lifecycle behaviour is asserted
+// packageProviders lists every api.Provider so lifecycle behaviour is asserted
 // identically across them.
-func packageProviders(c client.Client, scheme *runtime.Scheme) map[string]Provider {
+func packageProviders(c client.Client, scheme *runtime.Scheme) map[string]api.Provider {
 	log := logr.Discard()
-	return map[string]Provider{
-		"application": NewApplicationProvider(c, scheme, log, nil),
-		"package":     NewPackageProvider(c, scheme, log, nil),
+	return map[string]api.Provider{
+		"application": api.NewApplicationProvider(c, scheme, log, nil),
+		"package":     api.NewPackageProvider(c, scheme, log, nil),
 	}
 }
 
@@ -153,7 +155,7 @@ func TestExecute_WithoutOwnerUIDSetsNoOwner(t *testing.T) {
 	in := newPackageIntent()
 	in.OwnerUID = ""
 
-	if _, err := NewApplicationProvider(
+	if _, err := api.NewApplicationProvider(
 		c,
 		scheme,
 		logr.Discard(),
@@ -489,7 +491,7 @@ func TestApplicationStateFromApp(t *testing.T) {
 			app := &kappctrlv1alpha1.App{Status: tt.status}
 			app.Name, app.Namespace = "app-package", "default"
 
-			state := ApplicationStateFromApp(app)
+			state := api.ApplicationStateFromApp(app)
 			if state.Phase != tt.wantPhase || state.Message != tt.wantMessage {
 				t.Errorf(
 					"phase = %s message = %q, want %s %q",
@@ -524,9 +526,9 @@ func TestBuildKappApplication_Fetch(t *testing.T) {
 			in := newPackageIntent()
 			in.Source.CredentialsSecret = tt.credentials
 
-			app, err := BuildKappApplication(in)
+			app, err := api.BuildKappApplication(in)
 			if err != nil {
-				t.Fatalf("BuildKappApplication: %v", err)
+				t.Fatalf("api.BuildKappApplication: %v", err)
 			}
 			if len(app.Spec.Fetch) != 1 || app.Spec.Fetch[0].Git == nil {
 				t.Fatalf("fetch = %+v, want one git source", app.Spec.Fetch)
@@ -556,9 +558,9 @@ func TestBuildKappApplication_Fetch(t *testing.T) {
 // without an identity, so the App always names the Package's ServiceAccount.
 func TestBuildKappApplication_ServiceAccount(t *testing.T) {
 	in := newPackageIntent()
-	app, err := BuildKappApplication(in)
+	app, err := api.BuildKappApplication(in)
 	if err != nil {
-		t.Fatalf("BuildKappApplication: %v", err)
+		t.Fatalf("api.BuildKappApplication: %v", err)
 	}
 	if app.Spec.ServiceAccountName != "app-package-package" {
 		t.Errorf("serviceAccountName = %q, want app-package-package", app.Spec.ServiceAccountName)
@@ -573,9 +575,9 @@ func TestBuildKappApplication_ServiceAccount(t *testing.T) {
 }
 
 func TestBuildKappApplication_TemplatesWithYttAndDeploysWithKapp(t *testing.T) {
-	app, err := BuildKappApplication(newPackageIntent())
+	app, err := api.BuildKappApplication(newPackageIntent())
 	if err != nil {
-		t.Fatalf("BuildKappApplication: %v", err)
+		t.Fatalf("api.BuildKappApplication: %v", err)
 	}
 	if len(app.Spec.Template) != 1 || app.Spec.Template[0].Ytt == nil {
 		t.Errorf("template = %+v, want one ytt stage", app.Spec.Template)

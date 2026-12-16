@@ -96,9 +96,9 @@ func (p *K8SProvider) ApplyServiceUnit(
 		return nil, err
 	}
 
-	phase := domain.ServiceUnitPhase("Deploying")
+	phase := domain.ServiceUnitPhaseDeploying
 	if ready {
-		phase = domain.ServiceUnitPhase("Ready")
+		phase = domain.ServiceUnitPhaseReady
 	}
 
 	return &domain.ServiceUnitResult{

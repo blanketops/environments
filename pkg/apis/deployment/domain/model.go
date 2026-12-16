@@ -98,9 +98,23 @@ const (
 // DeploymentPhase is the high-level reconciliation phase of a Deployment.
 type DeploymentPhase string
 
+const (
+	DeploymentPhaseReady       DeploymentPhase = "Ready"
+	DeploymentPhaseFailed      DeploymentPhase = "Failed"
+	DeploymentPhaseReconciling DeploymentPhase = "Reconciling"
+	DeploymentPhasePending     DeploymentPhase = "Pending"
+	DeploymentPhaseDeploying   DeploymentPhase = "Deploying"
+)
+
 // ServiceUnitPhase is the reconciliation phase of a single ServiceUnit
 // within a Deployment.
 type ServiceUnitPhase string
+
+const (
+	ServiceUnitPhaseReady     ServiceUnitPhase = "Ready"
+	ServiceUnitPhaseFailed    ServiceUnitPhase = "Failed"
+	ServiceUnitPhaseDeploying ServiceUnitPhase = "Deploying"
+)
 
 //
 // ---- Deployment Result ----

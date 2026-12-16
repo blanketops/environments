@@ -27,10 +27,6 @@ import (
 	"strings"
 )
 
-// PhaseFailed is the phase of a Deployment, or of a ServiceUnit within it,
-// that could not be applied.
-const PhaseFailed = "Failed"
-
 // ErrDeploymentFailed reports that executing a Deployment ended with at
 // least one ServiceUnit that could not be applied.
 var ErrDeploymentFailed = errors.New("deployment failed")
@@ -43,13 +39,13 @@ var ErrDeploymentFailed = errors.New("deployment failed")
 // reported in the result and not as an error from the execution. Failure is
 // how a caller turns that result back into an error.
 func (r *DeploymentResult) Failure() error {
-	if r == nil || r.Phase != DeploymentPhase(PhaseFailed) {
+	if r == nil || r.Phase != DeploymentPhaseFailed {
 		return nil
 	}
 
 	var failed []string
 	for _, su := range r.ServiceUnits {
-		if su.Phase != ServiceUnitPhase(PhaseFailed) {
+		if su.Phase != ServiceUnitPhaseFailed {
 			continue
 		}
 		if su.Error != "" {
