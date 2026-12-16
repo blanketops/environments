@@ -19,9 +19,18 @@ The provider sits below the application service layer and above the Shipwright A
 
 The provider does NOT wait for the BuildRun to complete. Completion is observed asynchronously by the buildrun observer \(internal/controller/observers/buildrun\). Run\(\) returns Triggered=true, Success=false to signal intent dispatch — the final outcome is written to the Build CR by the observer.
 
-This file owns the Buildpacks provider — structurally identical to the Buildah provider but registered under the "buildpacks\-v3" strategy name. Shipwright selects the ClusterBuildStrategy at run time; the provider layer is responsible only for constructing the correct spec and dispatching execution.
+Package api implements the build provider layer for the BlanketOps Environments build domain.
 
-See buildah.go for the canonical documentation of the shared pipeline pattern. TODO: consolidate Buildah, Buildpacks, and Kaniko into a single generic provider parameterised by strategy name once the provider interface is stable.
+This file owns the Buildpacks provider — the concrete implementation that translates a resolved BlanketOps Build contract into Shipwright resources and dispatches execution using the buildpacks\-v3 ClusterBuildStrategy.
+
+The provider sits below the application service layer and above the Shipwright API. It is responsible for:
+
+- Constructing Shipwright Build and BuildRun specs from the resolved contract.
+- Applying owner references so Shipwright resources are garbage\-collected with the parent Build CR.
+- Ensuring idempotent upsert of the Shipwright Build \(create or update\).
+- Creating the BuildRun only when no run for the current execution hash exists, preventing duplicate builds on re\-reconciliation.
+
+The provider does NOT wait for the BuildRun to complete. Completion is observed asynchronously by the buildrun observer \(internal/controller/observers/buildrun\). Run\(\) returns Triggered=true, Success=false to signal intent dispatch — the final outcome is written to the Build CR by the observer.
 
 This file owns the helpers that keep the build providers declarative: a Shipwright object carries what the Build contract declares and nothing it does not.
 
@@ -54,6 +63,7 @@ See also:
 
 ## Index
 
+- [Constants](<#constants>)
 - [func ExtractTriggerContext\(build \*buildv1.Build\) domain.TriggerContext](<#ExtractTriggerContext>)
 - [func PatchBuildTriggerFromGitHubEvent\(ctx context.Context, c client.Client, build \*buildv1.Build\) error](<#PatchBuildTriggerFromGitHubEvent>)
 - [type BuildahProvider](<#BuildahProvider>)
@@ -76,6 +86,20 @@ See also:
   - [func \(p \*KanikoProvider\) Teardown\(ctx context.Context, build \*buildResolution.ResolvedBuild\) error](<#KanikoProvider.Teardown>)
 - [type Provider](<#Provider>)
 
+
+## Constants
+
+<a name="TriggerTypeAnnotation"></a>Trigger annotation keys written by the GitHubEvent reconciler and read by all build providers when constructing the execution identity. Exported so external packages \(controller observers, test helpers\) can reference the same keys without redefining them.
+
+```go
+const (
+    TriggerTypeAnnotation   = "build.blanketops.dev/trigger-type"
+    TriggerRefAnnotation    = "build.blanketops.dev/trigger-ref"
+    TriggerSHAAnnotation    = "build.blanketops.dev/trigger-sha"
+    TriggerSourceAnnotation = "build.blanketops.dev/trigger-source"
+    RetryAttemptAnnotation  = "build.blanketops.dev/retry-attempt"
+)
+```
 
 <a name="ExtractTriggerContext"></a>
 ## func ExtractTriggerContext
@@ -203,7 +227,9 @@ NewBuildpacksProvider constructs a BuildpacksProvider with the given dependencie
 func (p *BuildpacksProvider) CreateBuildRunSpec(build *buildResolution.ResolvedBuild, shipwrightBuild *shipwrightv1alpha1.Build, fullHash string) *shipwrightv1alpha1.BuildRun
 ```
 
-CreateBuildRunSpec constructs a Shipwright BuildRun for the given resolved Build and execution hash. Run name is derived from the Build name and a short hash suffix. Full hash is preserved in an annotation for audit.
+CreateBuildRunSpec constructs a Shipwright BuildRun for the given resolved Build and execution hash. The run name is derived from the Build name and a short hash suffix, ensuring a unique run per execution identity.
+
+Labels carry the execution identity for the buildrun observer to resolve the owning Build CR and for retry counting \(list by build name \+ hash\). The full hash is preserved in an annotation for audit purposes.
 
 <a name="BuildpacksProvider.CreateBuildSpec"></a>
 ### func \(\*BuildpacksProvider\) CreateBuildSpec
@@ -212,7 +238,11 @@ CreateBuildRunSpec constructs a Shipwright BuildRun for the given resolved Build
 func (p *BuildpacksProvider) CreateBuildSpec(spec domain.BuildSpec, build *buildResolution.ResolvedBuild) (*shipwrightv1alpha1.Build, error)
 ```
 
-CreateBuildSpec translates a domain.BuildSpec into a Shipwright Build object. Validates SourceURL and Image — both are required by Shipwright. Owner reference is applied by the caller before creation.
+CreateBuildSpec translates a domain.BuildSpec and resolved Build contract into a Shipwright Build object. Validates that SourceURL and Image are present — both are required for Shipwright to accept the Build.
+
+The returned Build has labels for domain ownership tracking \("build.blanketops.dev/name"\) but no owner reference — that is applied by the caller via controllerutil.SetControllerReference before creation.
+
+Timeout is intentionally omitted from the Shipwright BuildSpec — timeout policy is enforced at the BuildRun level by Shipwright's own machinery.
 
 <a name="BuildpacksProvider.Run"></a>
 ### func \(\*BuildpacksProvider\) Run
@@ -221,7 +251,13 @@ CreateBuildSpec translates a domain.BuildSpec into a Shipwright Build object. Va
 func (p *BuildpacksProvider) Run(ctx context.Context, build *buildResolution.ResolvedBuild, spec domain.BuildSpec) (domain.BuildResult, error)
 ```
 
-Run upserts the Shipwright Build and creates the BuildRun, then returns immediately with Triggered=true, Success=false. Completion is observed asynchronously by the buildrun observer.
+Run orchestrates the full Shipwright dispatch pipeline for the given resolved Build and spec. It upserts the Shipwright Build and creates the BuildRun, then returns immediately with Triggered=true.
+
+Run does NOT block on BuildRun completion. The buildrun observer \(internal/controller/observers/buildrun\) watches for terminal state and writes the final outcome back to the Build CR asynchronously.
+
+Idempotency: the Shipwright Build is always upserted. The BuildRun is only created if no run for the current execution hash exists — a hash collision \(same spec \+ same trigger context\) is treated as "already triggered" and the existing run is reused. Run orchestrates the full Shipwright dispatch pipeline for the given resolved Build and spec. It upserts the Shipwright Build and creates the BuildRun, then returns immediately with Triggered=true.
+
+Source URL and image validation are intentionally skipped here: for buildpacks, resolution owns that validation contract and the provider trusts the resolved spec is complete. See TestCreateBuildSpec\_RequiresSourceAndImage.
 
 <a name="BuildpacksProvider.Teardown"></a>
 ### func \(\*BuildpacksProvider\) Teardown
@@ -316,11 +352,7 @@ Provider is the build execution contract implemented by all build backends.
 
 ```go
 type Provider interface {
-    Run(
-        ctx context.Context,
-        resolved *buildResolution.ResolvedBuild,
-        spec domain.BuildSpec,
-    ) (domain.BuildResult, error)
+    Run(ctx context.Context, resolved *buildResolution.ResolvedBuild, spec domain.BuildSpec) (domain.BuildResult, error)
 
     // Teardown deletes the Shipwright Build and any BuildRuns this provider
     // created for the given resolved Build. Called from the domain's

@@ -22,7 +22,6 @@ This package represents the \*intent\* and \*result\* of a Deployment, not how i
 
 ## Index
 
-- [Constants](<#constants>)
 - [Variables](<#variables>)
 - [type DeploymentPhase](<#DeploymentPhase>)
 - [type DeploymentResult](<#DeploymentResult>)
@@ -35,14 +34,6 @@ This package represents the \*intent\* and \*result\* of a Deployment, not how i
 - [type ServiceUnitResult](<#ServiceUnitResult>)
 - [type Strategy](<#Strategy>)
 
-
-## Constants
-
-<a name="PhaseFailed"></a>PhaseFailed is the phase of a Deployment, or of a ServiceUnit within it, that could not be applied.
-
-```go
-const PhaseFailed = "Failed"
-```
 
 ## Variables
 
@@ -59,6 +50,18 @@ DeploymentPhase is the high\-level reconciliation phase of a Deployment.
 
 ```go
 type DeploymentPhase string
+```
+
+<a name="DeploymentPhaseReady"></a>
+
+```go
+const (
+    DeploymentPhaseReady       DeploymentPhase = "Ready"
+    DeploymentPhaseFailed      DeploymentPhase = "Failed"
+    DeploymentPhaseReconciling DeploymentPhase = "Reconciling"
+    DeploymentPhasePending     DeploymentPhase = "Pending"
+    DeploymentPhaseDeploying   DeploymentPhase = "Deploying"
+)
 ```
 
 <a name="DeploymentResult"></a>
@@ -180,6 +183,16 @@ ServiceUnitPhase is the reconciliation phase of a single ServiceUnit within a De
 
 ```go
 type ServiceUnitPhase string
+```
+
+<a name="ServiceUnitPhaseReady"></a>
+
+```go
+const (
+    ServiceUnitPhaseReady     ServiceUnitPhase = "Ready"
+    ServiceUnitPhaseFailed    ServiceUnitPhase = "Failed"
+    ServiceUnitPhaseDeploying ServiceUnitPhase = "Deploying"
+)
 ```
 
 <a name="ServiceUnitResult"></a>

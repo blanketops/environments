@@ -13,54 +13,49 @@ See also:
 - ./pkg/apis/gitrepository/api/provider.go — Provider interface implemented here
 - ./pkg/apis/gitrepository/domain/model.go — domain types consumed here
 
-Package application maps resolved GitRepository contracts into pure domain GitRepository.
+Package application maps resolved GitRepository contracts into pure domain GitRepositorySpec.
 
 See also:
 
 - ./pkg/apis/gitrepository/api/provider.go — Provider interface implemented here
 - ./pkg/apis/gitrepository/domain/model.go — domain types consumed here
 
-Package application orchestrates GitRepository realization: selects backend, executes, writes status.
+Package application orchestrates GitRepository realization: selects backend, executes, writes contract and conditions, persists.
+
+Follows the same pipeline as the build service:
+
+```
+map → run → setContract → buildCondition → WriteReplacing
+```
 
 See also:
 
-- ./pkg/apis/gitrepository/api/provider.go — Provider interface implemented here
-- ./pkg/apis/gitrepository/domain/model.go — domain types consumed here
+- ./pkg/apis/gitrepository/api/provider.go — Provider interface
+- ./pkg/apis/gitrepository/domain/model.go — domain types
 
-Package application derives and sets the Ready condition on GitRepository CR status in\-memory.
+This file owns the StatusWriter — the persistence boundary between the GitRepository domain's in\-memory conditions and the CR status subresource.
 
-See also:
+The StatusWriter is deliberately dumb: it does not derive conditions, manage contract state, or preserve domain flags. Condition semantics belong to the service; this writer only merges what it is handed and persists it.
 
-- ./pkg/apis/gitrepository/api/provider.go — Provider interface implemented here
-- ./pkg/apis/gitrepository/domain/model.go — domain types consumed here
+WriteReplacing re\-fetches before writing so concurrent writes from the gitrepository observer \(which reflects Crossplane resource readiness back onto this CR\) do not get clobbered by a stale base object.
 
 ## Index
 
-- [Constants](<#constants>)
 - [type BackendSelector](<#BackendSelector>)
   - [func NewBackendSelector\(github api.Provider\) \*BackendSelector](<#NewBackendSelector>)
-  - [func \(b \*BackendSelector\) ForRepository\(spec domain.GitRepository\) api.Provider](<#BackendSelector.ForRepository>)
+  - [func \(b \*BackendSelector\) ForRepository\(spec domain.GitRepositorySpec\) api.Provider](<#BackendSelector.ForRepository>)
 - [type GitRepositoryService](<#GitRepositoryService>)
   - [func NewGitRepositoryService\(mapper \*Mapper, status \*StatusWriter, backend \*BackendSelector\) \*GitRepositoryService](<#NewGitRepositoryService>)
   - [func \(s \*GitRepositoryService\) Reconcile\(ctx context.Context, resolved \*gitrepoResolution.ResolvedGitRepository\) error](<#GitRepositoryService.Reconcile>)
   - [func \(s \*GitRepositoryService\) Teardown\(ctx context.Context, resolved \*gitrepoResolution.ResolvedGitRepository\) error](<#GitRepositoryService.Teardown>)
 - [type Mapper](<#Mapper>)
   - [func NewMapper\(\) \*Mapper](<#NewMapper>)
-  - [func \(Mapper\) MapResolvedToDomain\(r \*gitrepoResolution.ResolvedGitRepository\) domain.GitRepository](<#Mapper.MapResolvedToDomain>)
+  - [func \(Mapper\) MapResolvedToDomain\(r \*gitrepoResolution.ResolvedGitRepository\) \(domain.GitRepositorySpec, error\)](<#Mapper.MapResolvedToDomain>)
 - [type StatusWriter](<#StatusWriter>)
-  - [func NewStatusWriter\(\) \*StatusWriter](<#NewStatusWriter>)
-  - [func \(w \*StatusWriter\) Write\(\_ context.Context, cr \*sourcesv1alpha1.GitRepository, result domain.Result, err error\) error](<#StatusWriter.Write>)
+  - [func NewStatusWriter\(c client.Client, log logr.Logger\) \*StatusWriter](<#NewStatusWriter>)
+  - [func \(w \*StatusWriter\) Write\(ctx context.Context, cr \*sourcesv1alpha1.GitRepository, superseded ...string\) error](<#StatusWriter.Write>)
+  - [func \(w \*StatusWriter\) WriteReplacing\(ctx context.Context, cr \*sourcesv1alpha1.GitRepository, superseded \[\]string, conds ...metav1.Condition\) error](<#StatusWriter.WriteReplacing>)
 
-
-## Constants
-
-<a name="ConditionReady"></a>
-
-```go
-const (
-    ConditionReady = "Ready"
-)
-```
 
 <a name="BackendSelector"></a>
 ## type BackendSelector
@@ -86,7 +81,7 @@ NewBackendSelector constructs a BackendSelector.
 ### func \(\*BackendSelector\) ForRepository
 
 ```go
-func (b *BackendSelector) ForRepository(spec domain.GitRepository) api.Provider
+func (b *BackendSelector) ForRepository(spec domain.GitRepositorySpec) api.Provider
 ```
 
 ForRepository selects a provider based on repository spec.
@@ -94,7 +89,7 @@ ForRepository selects a provider based on repository spec.
 <a name="GitRepositoryService"></a>
 ## type GitRepositoryService
 
-GitRepositoryService orchestrates GitRepository reconciliation.
+GitRepositoryService orchestrates GitRepository realization.
 
 ```go
 type GitRepositoryService struct {
@@ -127,12 +122,12 @@ Reconcile reconciles a resolved GitRepository declaratively.
 func (s *GitRepositoryService) Teardown(ctx context.Context, resolved *gitrepoResolution.ResolvedGitRepository) error
 ```
 
-Teardown removes the external resources backing a resolved GitRepository. Selects the backend and delegates to the provider's Teardown. Idempotent — a missing Repository or webhook is not an error. Invoked from the domain's CmdDelete branch, finalizer\-gated at the controller level.
+Teardown reverses Reconcile — maps the resolved GitRepository, selects the same backend, and dispatches Teardown to delete the owned Crossplane resources.
 
 <a name="Mapper"></a>
 ## type Mapper
 
-Mapper converts a fully resolved GitRepository into a pure domain GitRepository.
+Mapper converts a fully resolved GitRepository into a pure domain GitRepositorySpec.
 
 ```go
 type Mapper struct{}
@@ -151,27 +146,30 @@ NewMapper constructs a Mapper.
 ### func \(Mapper\) MapResolvedToDomain
 
 ```go
-func (Mapper) MapResolvedToDomain(r *gitrepoResolution.ResolvedGitRepository) domain.GitRepository
+func (Mapper) MapResolvedToDomain(r *gitrepoResolution.ResolvedGitRepository) (domain.GitRepositorySpec, error)
 ```
 
-MapResolvedToDomain converts a fully resolved GitRepository into a pure domain GitRepository.
+MapResolvedToDomain converts a fully resolved GitRepository into a pure domain GitRepositorySpec.
 
-CONTRACT: \- Resolver guarantees presence of mandatory fields \- Nil / empty mandatory values indicate a resolver bug and MUST panic \- Optional fields must be preserved verbatim \- Mapper must not invent defaults or reinterpret intent
+It returns an error when the resolved GitRepository is missing something resolution should have required. All other fields are mapped verbatim.
 
 <a name="StatusWriter"></a>
 ## type StatusWriter
 
-StatusWriter mutates GitRepository status IN\-MEMORY only. Persistence is owned exclusively by the controller layer.
+StatusWriter persists GitRepository conditions to the CR status. It does NOT derive conditions, manage contract state, or preserve domain flags.
 
 ```go
-type StatusWriter struct{}
+type StatusWriter struct {
+    Client client.Client
+    Log    logr.Logger
+}
 ```
 
 <a name="NewStatusWriter"></a>
 ### func NewStatusWriter
 
 ```go
-func NewStatusWriter() *StatusWriter
+func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter
 ```
 
 NewStatusWriter constructs a StatusWriter.
@@ -180,9 +178,20 @@ NewStatusWriter constructs a StatusWriter.
 ### func \(\*StatusWriter\) Write
 
 ```go
-func (w *StatusWriter) Write(_ context.Context, cr *sourcesv1alpha1.GitRepository, result domain.Result, err error) error
+func (w *StatusWriter) Write(ctx context.Context, cr *sourcesv1alpha1.GitRepository, superseded ...string) error
 ```
 
-Write derives a Ready condition from result/err and sets it on cr's status in memory; the caller is responsible for persisting it.
+Write persists a GitRepository whose conditions and contract have already been set in memory by the caller \(e.g. the gitrepository observer, which fetches the object immediately before calling this\). No re\-fetch is done. superseded condition types are removed before persisting.
+
+<a name="StatusWriter.WriteReplacing"></a>
+### func \(\*StatusWriter\) WriteReplacing
+
+```go
+func (w *StatusWriter) WriteReplacing(ctx context.Context, cr *sourcesv1alpha1.GitRepository, superseded []string, conds ...metav1.Condition) error
+```
+
+WriteReplacing re\-fetches the GitRepository, removes the condition types listed in superseded, merges the new conditions, carries any in\-memory contract through, and persists via Status\(\).Update\(\).
+
+Re\-fetching before writing avoids clobbering concurrent writes from the gitrepository observer, which reflects Crossplane resource readiness back onto the same status subresource.
 
 Generated by [gomarkdoc](<https://github.com/princjef/gomarkdoc>)
