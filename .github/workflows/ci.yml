@@ -55,7 +55,7 @@ env:
   # test-helper (environments-bots) opens one tracking issue per test file and
   # posts each run's results. Pinned to the environments-bots commit that adds
   # the -tests-dir/-exclude flags (so it can track tests beside the source).
-  TEST_HELPER_REF: 0a0a2216c78ac8d6458aa5d76d6c7570fc1c2a10
+  TEST_HELPER_REF: v0.1.2
 
 jobs:
 
