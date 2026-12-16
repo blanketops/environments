@@ -16,10 +16,10 @@ limitations under the License.
 package test
 
 import (
+	"testing"
+
 	domain "github.com/blanketops/environments/pkg/apis/serviceunit/domain"
 )
-
-import "testing"
 
 func TestResult_Ready(t *testing.T) {
 	tests := []struct {

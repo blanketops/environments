@@ -17,8 +17,9 @@ package test
 
 import (
 	"context"
-	api "github.com/blanketops/environments/pkg/apis/deployment/api"
 	"testing"
+
+	api "github.com/blanketops/environments/pkg/apis/deployment/api"
 
 	"github.com/blanketops/environments/pkg/apis/deployment/domain"
 	intent "github.com/blanketops/environments/pkg/intent/deployment"

@@ -19,8 +19,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	application "github.com/blanketops/environments/pkg/apis/packages/application"
 	"testing"
+
+	application "github.com/blanketops/environments/pkg/apis/packages/application"
 
 	"github.com/go-logr/logr"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"

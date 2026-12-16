@@ -17,8 +17,9 @@ package test
 
 import (
 	"errors"
-	domain "github.com/blanketops/environments/pkg/apis/deployment/domain"
 	"testing"
+
+	domain "github.com/blanketops/environments/pkg/apis/deployment/domain"
 )
 
 func TestDeploymentResult_Failure(t *testing.T) {

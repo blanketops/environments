@@ -18,8 +18,9 @@ package test
 import (
 	"context"
 	"errors"
-	application "github.com/blanketops/environments/pkg/apis/route/application"
 	"testing"
+
+	application "github.com/blanketops/environments/pkg/apis/route/application"
 
 	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/route/domain"

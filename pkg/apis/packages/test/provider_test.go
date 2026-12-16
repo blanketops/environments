@@ -18,8 +18,9 @@ package test
 import (
 	"context"
 	"errors"
-	api "github.com/blanketops/environments/pkg/apis/packages/api"
 	"testing"
+
+	api "github.com/blanketops/environments/pkg/apis/packages/api"
 
 	kappctrlv1alpha1 "carvel.dev/kapp-controller/pkg/apis/kappctrl/v1alpha1"
 	"github.com/go-logr/logr"

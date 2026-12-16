@@ -17,8 +17,9 @@ package test
 
 import (
 	"encoding/json"
-	domain "github.com/blanketops/environments/pkg/apis/build/domain"
 	"testing"
+
+	domain "github.com/blanketops/environments/pkg/apis/build/domain"
 )
 
 func TestImageWithDigest(t *testing.T) {

@@ -18,9 +18,10 @@ package test
 import (
 	"context"
 	"errors"
-	application "github.com/blanketops/environments/pkg/apis/deployment/application"
 	"strings"
 	"testing"
+
+	application "github.com/blanketops/environments/pkg/apis/deployment/application"
 
 	"github.com/go-logr/logr"
 	appsv1 "k8s.io/api/apps/v1"

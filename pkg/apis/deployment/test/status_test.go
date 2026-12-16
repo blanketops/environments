@@ -18,8 +18,9 @@ package test
 import (
 	"context"
 	"errors"
-	application "github.com/blanketops/environments/pkg/apis/deployment/application"
 	"testing"
+
+	application "github.com/blanketops/environments/pkg/apis/deployment/application"
 
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

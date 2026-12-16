@@ -17,10 +17,11 @@ package test
 
 import (
 	"context"
-	strategy "github.com/blanketops/environments/pkg/apis/deployment/strategy"
 	"strings"
 	"sync"
 	"testing"
+
+	strategy "github.com/blanketops/environments/pkg/apis/deployment/strategy"
 
 	"github.com/go-logr/logr"
 

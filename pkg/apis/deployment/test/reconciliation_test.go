@@ -17,8 +17,9 @@ package test
 
 import (
 	"context"
-	reconcile "github.com/blanketops/environments/pkg/apis/deployment/reconcile"
 	"testing"
+
+	reconcile "github.com/blanketops/environments/pkg/apis/deployment/reconcile"
 
 	kustomizev1 "github.com/fluxcd/kustomize-controller/api/v1"
 	sourcev1 "github.com/fluxcd/source-controller/api/v1"

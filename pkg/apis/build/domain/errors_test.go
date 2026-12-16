@@ -22,7 +22,8 @@ import (
 )
 
 func TestSentinelErrors_AreDistinct(t *testing.T) {
-	if ErrBuildFailed == ErrInvalidBuild {
+	// errors.Is on two plain sentinels is equivalent to == but satisfies errorlint.
+	if errors.Is(ErrBuildFailed, ErrInvalidBuild) {
 		t.Fatal("ErrBuildFailed and ErrInvalidBuild must be distinct sentinels")
 	}
 }

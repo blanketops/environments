@@ -17,9 +17,10 @@ package test
 
 import (
 	"context"
-	envapi "github.com/blanketops/environments/pkg/apis/environment/api"
 	"strings"
 	"testing"
+
+	envapi "github.com/blanketops/environments/pkg/apis/environment/api"
 
 	"github.com/go-logr/logr"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"

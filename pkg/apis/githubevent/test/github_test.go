@@ -18,8 +18,9 @@ package test
 import (
 	"context"
 	"encoding/json"
-	api "github.com/blanketops/environments/pkg/apis/githubevent/api"
 	"testing"
+
+	api "github.com/blanketops/environments/pkg/apis/githubevent/api"
 
 	argoeventsv1alpha1 "github.com/argoproj/argo-events/pkg/apis/events/v1alpha1"
 	"github.com/go-logr/logr"

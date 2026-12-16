@@ -19,9 +19,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	query "github.com/blanketops/environments/pkg/apis/serviceunit/query"
 	"strings"
 	"testing"
+
+	query "github.com/blanketops/environments/pkg/apis/serviceunit/query"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime"

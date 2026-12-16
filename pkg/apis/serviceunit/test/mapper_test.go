@@ -16,8 +16,9 @@ limitations under the License.
 package test
 
 import (
-	application "github.com/blanketops/environments/pkg/apis/serviceunit/application"
 	"testing"
+
+	application "github.com/blanketops/environments/pkg/apis/serviceunit/application"
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"

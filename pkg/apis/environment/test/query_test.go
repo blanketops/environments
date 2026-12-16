@@ -15,8 +15,9 @@ package test
 
 import (
 	"context"
-	query "github.com/blanketops/environments/pkg/apis/environment/query"
 	"testing"
+
+	query "github.com/blanketops/environments/pkg/apis/environment/query"
 
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"

@@ -16,8 +16,9 @@ limitations under the License.
 package test
 
 import (
-	builders "github.com/blanketops/environments/pkg/apis/deployment/render/builders"
 	"testing"
+
+	builders "github.com/blanketops/environments/pkg/apis/deployment/render/builders"
 
 	corev1 "k8s.io/api/core/v1"
 
