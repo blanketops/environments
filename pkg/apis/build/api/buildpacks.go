@@ -17,9 +17,9 @@ limitations under the License.
 Package api implements the build provider layer for the BlanketOps
 Environments build domain.
 
-This file owns the Buildah provider — the concrete implementation that
+This file owns the Buildpacks provider — the concrete implementation that
 translates a resolved BlanketOps Build contract into Shipwright resources
-and dispatches execution.
+and dispatches execution using the buildpacks-v3 ClusterBuildStrategy.
 
 The provider sits below the application service layer and above the
 Shipwright API. It is responsible for:
@@ -172,8 +172,15 @@ func (p *BuildpacksProvider) CreateBuildRunSpec(build *buildResolution.ResolvedB
 // created if no run for the current execution hash exists — a hash collision
 // (same spec + same trigger context) is treated as "already triggered" and
 // the existing run is reused.
+// Run orchestrates the full Shipwright dispatch pipeline for the given
+// resolved Build and spec. It upserts the Shipwright Build and creates the
+// BuildRun, then returns immediately with Triggered=true.
+//
+// Source URL and image validation are intentionally skipped here: for
+// buildpacks, resolution owns that validation contract and the provider
+// trusts the resolved spec is complete. See TestCreateBuildSpec_RequiresSourceAndImage.
 func (p *BuildpacksProvider) Run(ctx context.Context, build *buildResolution.ResolvedBuild, spec domain.BuildSpec) (domain.BuildResult, error) {
-	res := domain.BuildResult{
+	result := domain.BuildResult{
 		Success: false,
 		Message: "",
 	}
@@ -191,12 +198,12 @@ func (p *BuildpacksProvider) Run(ctx context.Context, build *buildResolution.Res
 	// ------------------------------------------------
 	shipBuild, err := p.CreateBuildSpec(spec, build)
 	if err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 	if err := controllerutil.SetControllerReference(build.Build, shipBuild, p.Scheme); err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 
 	foundBuild := &shipwrightv1alpha1.Build{}
@@ -204,23 +211,23 @@ func (p *BuildpacksProvider) Run(ctx context.Context, build *buildResolution.Res
 
 	if apierrors.IsNotFound(getErr) {
 		if err := p.Client.Create(ctx, shipBuild); err != nil {
-			res.Message = err.Error()
-			return res, err
+			result.Message = err.Error()
+			return result, err
 		}
 	} else if getErr == nil {
 		shipBuild.ResourceVersion = foundBuild.ResourceVersion
 		if err := p.Client.Update(ctx, shipBuild); err != nil {
-			res.Message = err.Error()
-			return res, err
+			result.Message = err.Error()
+			return result, err
 		}
 	} else {
-		res.Message = getErr.Error()
-		return res, getErr
+		result.Message = getErr.Error()
+		return result, getErr
 	}
 
 	if err := PatchBuildTriggerFromGitHubEvent(ctx, p.Client, build.Build); err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 
 	// ------------------------------------------------
@@ -232,14 +239,14 @@ func (p *BuildpacksProvider) Run(ctx context.Context, build *buildResolution.Res
 	p.Log.Info("execution identity", "retryAttempt", tc.RetryAttempt, "triggerType", tc.Type)
 
 	if err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 
 	buildRun := p.CreateBuildRunSpec(build, shipBuild, hash)
 	if err := controllerutil.SetControllerReference(build.Build, buildRun, p.Scheme); err != nil {
-		res.Message = err.Error()
-		return res, err
+		result.Message = err.Error()
+		return result, err
 	}
 
 	foundRun := &shipwrightv1alpha1.BuildRun{}
@@ -247,20 +254,20 @@ func (p *BuildpacksProvider) Run(ctx context.Context, build *buildResolution.Res
 
 	if apierrors.IsNotFound(getErr) {
 		if err := p.Client.Create(ctx, buildRun); err != nil {
-			res.Message = err.Error()
-			return res, err
+			result.Message = err.Error()
+			return result, err
 		}
 	} else if getErr != nil {
-		res.Message = getErr.Error()
-		return res, getErr
+		result.Message = getErr.Error()
+		return result, getErr
 	}
 
 	// ------------------------------------------------
 	// Execution dispatched — return intent result.
 	// ------------------------------------------------
-	res.Triggered = true
-	res.ExecutionRef = buildRun.Name
-	res.Message = "BuildRun " + buildRun.Name + "created"
+	result.Triggered = true
+	result.ExecutionRef = buildRun.Name
+	result.Message = "BuildRun " + buildRun.Name + " created"
 
 	p.Log.Info(
 		"provider.run: orchestration complete",
@@ -271,7 +278,7 @@ func (p *BuildpacksProvider) Run(ctx context.Context, build *buildResolution.Res
 		"image",
 		spec.Image,
 	)
-	return res, nil
+	return result, nil
 }
 
 // Teardown deletes the Shipwright Build and all BuildRuns this provider

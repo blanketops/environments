@@ -13,10 +13,12 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package application
+package test
 
 import (
 	"testing"
+
+	application "github.com/blanketops/environments/pkg/apis/serviceunit/application"
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	commoncontractv1 "github.com/blanketops/environments-contract/blanketops/common/v1"
@@ -47,7 +49,7 @@ func TestMapper_MapResolvedToDomain_Static(t *testing.T) {
 		RouteRef:      &serviceunitResolution.ResolvedRouteRef{Name: "api-route"},
 	})
 
-	su := Mapper{}.MapResolvedToDomain(rsu)
+	su := application.Mapper{}.MapResolvedToDomain(rsu)
 
 	if su.Name != "api" || su.Namespace != "default" {
 		t.Errorf("Name/Namespace = %q/%q, want api/default", su.Name, su.Namespace)
@@ -78,7 +80,7 @@ func TestMapper_MapResolvedToDomain_Build(t *testing.T) {
 		BuildRef: &serviceunitResolution.ResolvedBuildRef{Name: "worker-build", Namespace: "ci"},
 	})
 
-	su := Mapper{}.MapResolvedToDomain(rsu)
+	su := application.Mapper{}.MapResolvedToDomain(rsu)
 
 	if su.Type != domain.TypeBuild {
 		t.Errorf("Type = %v, want TypeBuild", su.Type)
@@ -100,7 +102,7 @@ func TestMapper_MapResolvedToDomain_SupplyChain(t *testing.T) {
 		},
 	)
 
-	su := Mapper{}.MapResolvedToDomain(rsu)
+	su := application.Mapper{}.MapResolvedToDomain(rsu)
 
 	if su.Type != domain.TypeSupplyChain {
 		t.Errorf("Type = %v, want TypeSupplyChain", su.Type)
@@ -118,5 +120,5 @@ func TestMapper_MapResolvedToDomain_UnknownType_Panics(t *testing.T) {
 		Type: commoncontractv1.ServiceUnitType_ServiceUnitType(99),
 	})
 
-	Mapper{}.MapResolvedToDomain(rsu)
+	application.Mapper{}.MapResolvedToDomain(rsu)
 }

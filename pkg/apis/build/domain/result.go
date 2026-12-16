@@ -27,7 +27,6 @@ observer writes the terminal outcome asynchronously.
 package domain
 
 import (
-	shipwrightvbeta1 "github.com/shipwright-io/build/pkg/apis/build/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -46,10 +45,6 @@ type BuildResult struct {
 	// Message is a human-readable summary set by the provider or observer.
 	Message string
 
-	// Logs captures any provider-level log lines. Optional — most providers
-	// rely on Shipwright's own log streaming.
-	Logs []string
-
 	// ExecutionRef is the name of the Shipwright BuildRun created for this
 	// execution cycle.
 	ExecutionRef string
@@ -62,11 +57,6 @@ type BuildResult struct {
 	// including digest when available. Populated by the buildrun observer after
 	// successful completion.
 	ArtifactRef string
-
-	// ShipwrightBuild and ShipwrightBuildRun carry the live Shipwright objects
-	// for callers that need to inspect them directly. Both are optional.
-	ShipwrightBuild    *shipwrightvbeta1.Build
-	ShipwrightBuildRun *shipwrightvbeta1.BuildRun
 
 	// OnFailure mirrors the retry policy for observer-layer retry decisions.
 	OnFailure bool

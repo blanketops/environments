@@ -13,25 +13,27 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package domain
+package test
 
 import (
 	"errors"
 	"testing"
+
+	domain "github.com/blanketops/environments/pkg/apis/deployment/domain"
 )
 
 func TestDeploymentResult_Failure(t *testing.T) {
 	tests := []struct {
 		name   string
-		result *DeploymentResult
+		result *domain.DeploymentResult
 		want   string // empty means no failure
 	}{
 		{name: "nil result", result: nil},
-		{name: "ready", result: &DeploymentResult{Phase: "Ready"}},
-		{name: "still deploying", result: &DeploymentResult{Phase: "Deploying"}},
+		{name: "ready", result: &domain.DeploymentResult{Phase: "Ready"}},
+		{name: "still deploying", result: &domain.DeploymentResult{Phase: "Deploying"}},
 		{
 			name: "one unit failed, with its error",
-			result: &DeploymentResult{Phase: "Failed", ServiceUnits: []ServiceUnitResult{
+			result: &domain.DeploymentResult{Phase: "Failed", ServiceUnits: []domain.ServiceUnitResult{
 				{Name: "api", Phase: "Ready"},
 				{Name: "web", Phase: "Failed", Error: "deployments.apps is forbidden"},
 			}},
@@ -39,7 +41,7 @@ func TestDeploymentResult_Failure(t *testing.T) {
 		},
 		{
 			name: "two units failed, one without an error text",
-			result: &DeploymentResult{Phase: "Failed", ServiceUnits: []ServiceUnitResult{
+			result: &domain.DeploymentResult{Phase: "Failed", ServiceUnits: []domain.ServiceUnitResult{
 				{Name: "api", Phase: "Failed"},
 				{Name: "web", Phase: "Failed", Error: "boom"},
 			}},
@@ -47,12 +49,12 @@ func TestDeploymentResult_Failure(t *testing.T) {
 		},
 		{
 			name:   "failed with only a message",
-			result: &DeploymentResult{Phase: "Failed", Message: "nothing applied"},
+			result: &domain.DeploymentResult{Phase: "Failed", Message: "nothing applied"},
 			want:   "deployment failed: nothing applied",
 		},
 		{
 			name:   "failed with nothing else said",
-			result: &DeploymentResult{Phase: "Failed"},
+			result: &domain.DeploymentResult{Phase: "Failed"},
 			want:   "deployment failed",
 		},
 	}
@@ -65,8 +67,8 @@ func TestDeploymentResult_Failure(t *testing.T) {
 				}
 				return
 			}
-			if !errors.Is(err, ErrDeploymentFailed) || err.Error() != tt.want {
-				t.Errorf("Failure = %v, want %q wrapping ErrDeploymentFailed", err, tt.want)
+			if !errors.Is(err, domain.ErrDeploymentFailed) || err.Error() != tt.want {
+				t.Errorf("Failure = %v, want %q wrapping domain.ErrDeploymentFailed", err, tt.want)
 			}
 		})
 	}

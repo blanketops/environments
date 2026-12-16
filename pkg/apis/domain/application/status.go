@@ -21,8 +21,8 @@ set directly on the CR by the caller (DomainService) before Write is invoked.
 
 DomainMappingRef is never written here — it is owned by the Route controller.
 
-Uses RetryOnConflict + re-fetch on each attempt — concurrent writers may bump
-resourceVersion between the caller's initial fetch and this write.
+Single-attempt dumb write — conflicts surface as a requeue; the runtime is
+the retry path.
 
 See also:
   - pkg/apis/domain/application/service.go  — sets scalar fields and calls Write
@@ -36,7 +36,6 @@ import (
 
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
@@ -61,12 +60,8 @@ func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 }
 
 // Write merges the provided conditions into the Domain CR status and persists.
-// Uses RetryOnConflict + re-fetch on each attempt — concurrent writers may bump
-// resourceVersion between the caller's fetch and this write. Re-fetching on
-// every retry guarantees we always write to the latest version.
-// Scalar fields must be set on the CR by the caller before Write is invoked —
-// they are re-applied from the caller's version on each retry attempt since
-// DomainStatus.Contract is opaque and conditions are the only typed field.
+// Single-attempt dumb write — if it conflicts the error surfaces to the
+// controller and the runtime requeues against a fresh resourceVersion.
 func (w *StatusWriter) Write(
 	ctx context.Context,
 	cr *networksv1alpha1.Domain,
@@ -74,34 +69,24 @@ func (w *StatusWriter) Write(
 ) error {
 	log := w.Log.WithValues("domain", cr.Name, "namespace", cr.Namespace)
 
-	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
-		latest := &networksv1alpha1.Domain{}
-		if err := w.Client.Get(ctx, client.ObjectKeyFromObject(cr), latest); err != nil {
-			log.Error(err, "failed to re-fetch domain before status write")
-			return err
-		}
+	latest := &networksv1alpha1.Domain{}
+	if err := w.Client.Get(ctx, client.ObjectKeyFromObject(cr), latest); err != nil {
+		log.Error(err, "failed to re-fetch domain before status write")
+		return err
+	}
 
-		for _, cond := range conds {
-			latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
-			log.Info(
-				"condition merged",
-				"type",
-				cond.Type,
-				"status",
-				cond.Status,
-				"reason",
-				cond.Reason,
-			)
-		}
+	for _, cond := range conds {
+		latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
+		log.Info("condition merged", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
+	}
 
-		if err := w.Client.Status().Update(ctx, latest); err != nil {
-			log.Error(err, "failed to persist domain status")
-			return err
-		}
+	if err := w.Client.Status().Update(ctx, latest); err != nil {
+		log.Error(err, "failed to persist domain status")
+		return err
+	}
 
-		log.Info("domain status persisted")
-		return nil
-	})
+	log.Info("domain status persisted")
+	return nil
 }
 
 // mergeCondition upserts newCond by Type; see conditions.Merge.
