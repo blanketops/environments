@@ -14,19 +14,27 @@ The Mapper is copy\-only: no defaults, no inference, no validation. Repository i
 
 Panics on nil input — a nil ResolvedGitHubEvent indicates a resolver bug.
 
-This file owns GitHubEventService — the application service that orchestrates GitHubEvent reconciliation.
+Package application orchestrates GitHubEvent realization: selects backend, executes, writes contract and conditions, persists.
 
-The pipeline mirrors the build and buildtrigger domains: map, select, execute, write. The service does not provision Argo resources directly — that belongs to the Provider. It does not make admission decisions — those belong to the provider result. It only sequences the four steps and ensures the CR always reflects the latest outcome.
+Follows the same pipeline as the build and gitrepository services:
 
-This file owns StatusWriter for the GitHubEvent domain — the component responsible for persisting provider results back to the GitHubEvent CR.
+```
+map → run → setContract → buildCondition → WriteReplacing
+```
 
-Two writes happen in a single Status\(\).Update call:
+The service provisions Argo Events infrastructure \(EventBus, EventSource, Sensor\). Payload receipt and sensor health are observed by the githubevent observer, which owns the Accepted/PayloadReceived contract fields and writes GitHubEventReady conditions independently.
 
-1. Contract status — JSON\-marshalled domain status written to Status.Contract. Authoritative and machine\-readable.
+See also:
 
-2. Conditions — a single metav1.Condition upserted for kubectl describe alignment and human observability.
+- ./pkg/apis/githubevent/api/provider.go — Provider interface
+- ./pkg/apis/githubevent/domain/model.go — domain types
 
-StatusWriter is always called regardless of provider error so the CR always reflects the latest outcome.
+This file owns the StatusWriter — the persistence boundary between the GitHubEvent domain's in\-memory conditions and the CR status subresource.
+
+Two methods serve two callers with different freshness guarantees:
+
+- Write: for the githubevent observer, which fetches the object immediately before calling this. No re\-fetch is done; conditions are merged and the in\-memory contract \(already set by the observer\) is persisted as\-is.
+- WriteReplacing: for the service, which may hold a stale object. Re\-fetches before writing, removes superseded condition types, merges new conditions, and carries the in\-memory contract through.
 
 ## Index
 
@@ -40,10 +48,11 @@ StatusWriter is always called regardless of provider error so the CR always refl
   - [func \(s \*GitHubEventService\) Teardown\(ctx context.Context, resolved \*githubeventResolution.ResolvedGitHubEvent\) error](<#GitHubEventService.Teardown>)
 - [type Mapper](<#Mapper>)
   - [func NewMapper\(\) \*Mapper](<#NewMapper>)
-  - [func \(Mapper\) MapResolvedToDomain\(r \*githubeventResolution.ResolvedGitHubEvent\) domain.GitHubEvent](<#Mapper.MapResolvedToDomain>)
+  - [func \(Mapper\) MapResolvedToDomain\(r \*githubeventResolution.ResolvedGitHubEvent\) \(domain.GitHubEvent, error\)](<#Mapper.MapResolvedToDomain>)
 - [type StatusWriter](<#StatusWriter>)
   - [func NewStatusWriter\(c client.Client, log logr.Logger\) \*StatusWriter](<#NewStatusWriter>)
-  - [func \(w \*StatusWriter\) Write\(ctx context.Context, gh \*eventsv1alpha1.GitHubEvent, conditions ...metav1.Condition\) error](<#StatusWriter.Write>)
+  - [func \(w \*StatusWriter\) Write\(ctx context.Context, gh \*eventsv1alpha1.GitHubEvent, conds ...metav1.Condition\) error](<#StatusWriter.Write>)
+  - [func \(w \*StatusWriter\) WriteReplacing\(ctx context.Context, gh \*eventsv1alpha1.GitHubEvent, superseded \[\]string, conds ...metav1.Condition\) error](<#StatusWriter.WriteReplacing>)
 
 
 <a name="BackendSelector"></a>
@@ -111,7 +120,7 @@ NewGitHubEventService constructs a GitHubEventService with the required collabor
 func (s *GitHubEventService) Reconcile(ctx context.Context, resolved *githubeventResolution.ResolvedGitHubEvent) error
 ```
 
-Reconcile maps the resolved event to a domain model, delegates provisioning to the provider, then writes the result back to the GitHubEvent CR. Status is always written — even when provisioning fails.
+Reconcile provisions GitHubEvent infrastructure declaratively.
 
 <a name="GitHubEventService.Teardown"></a>
 ### func \(\*GitHubEventService\) Teardown
@@ -144,15 +153,15 @@ NewMapper constructs a Mapper.
 ### func \(Mapper\) MapResolvedToDomain
 
 ```go
-func (Mapper) MapResolvedToDomain(r *githubeventResolution.ResolvedGitHubEvent) domain.GitHubEvent
+func (Mapper) MapResolvedToDomain(r *githubeventResolution.ResolvedGitHubEvent) (domain.GitHubEvent, error)
 ```
 
-MapResolvedToDomain translates a ResolvedGitHubEvent into a domain.GitHubEvent. Panics if resolved or resolved.Spec is nil — these indicate a resolver bug.
+MapResolvedToDomain translates a ResolvedGitHubEvent into a domain.GitHubEvent. Returns an error when resolved or resolved.Spec is nil — these indicate a resolver bug that should fail the reconcile rather than crash the controller.
 
 <a name="StatusWriter"></a>
 ## type StatusWriter
 
-StatusWriter persists a provider's result onto a GitHubEvent CR's status as contract status and conditions, regardless of provider error.
+StatusWriter persists GitHubEvent conditions to the CR status. It does NOT derive conditions, manage contract state, or preserve domain flags.
 
 ```go
 type StatusWriter struct {
@@ -174,9 +183,20 @@ NewStatusWriter constructs a StatusWriter.
 ### func \(\*StatusWriter\) Write
 
 ```go
-func (w *StatusWriter) Write(ctx context.Context, gh *eventsv1alpha1.GitHubEvent, conditions ...metav1.Condition) error
+func (w *StatusWriter) Write(ctx context.Context, gh *eventsv1alpha1.GitHubEvent, conds ...metav1.Condition) error
 ```
 
-Write merges the provided conditions and persists. Nothing else.
+Write persists a GitHubEvent whose conditions and contract have already been set in memory by the caller \(e.g. the githubevent observer, which fetches the object immediately before calling this\). No re\-fetch is done.
+
+<a name="StatusWriter.WriteReplacing"></a>
+### func \(\*StatusWriter\) WriteReplacing
+
+```go
+func (w *StatusWriter) WriteReplacing(ctx context.Context, gh *eventsv1alpha1.GitHubEvent, superseded []string, conds ...metav1.Condition) error
+```
+
+WriteReplacing re\-fetches the GitHubEvent, removes the condition types listed in superseded, merges the new conditions, carries any in\-memory contract through, and persists via Status\(\).Update\(\).
+
+Re\-fetching before writing avoids clobbering concurrent writes from the githubevent observer.
 
 Generated by [gomarkdoc](<https://github.com/princjef/gomarkdoc>)

@@ -12,6 +12,7 @@ Package utils provides shared helpers: ComputeExecutionHash, CreateOrPatch, RunG
 
 - [func ComputeExecutionHash\(spec \*contractv1.BuildSpec, trigger domain.TriggerContext\) \(string, error\)](<#ComputeExecutionHash>)
 - [func CreateOrPatch\(ctx context.Context, c client.Client, obj client.Object\) error](<#CreateOrPatch>)
+- [func GitRepositoryStatusToRawExtension\(status gitrepodomain.GitRepositoryStatus\) \*runtime.RawExtension](<#GitRepositoryStatusToRawExtension>)
 - [func ParseImage\(image string\) \(string, string\)](<#ParseImage>)
 - [func PointerBool\(b bool\) \*bool](<#PointerBool>)
 - [func PrintRepoTree\(basePath string\) error](<#PrintRepoTree>)
@@ -37,6 +38,15 @@ func CreateOrPatch(ctx context.Context, c client.Client, obj client.Object) erro
 ```
 
 CreateOrPatch creates obj if it doesn't exist, or leaves it unchanged if it does — a thin wrapper around controllerutil.CreateOrUpdate with a no\-op mutate func.
+
+<a name="GitRepositoryStatusToRawExtension"></a>
+## func GitRepositoryStatusToRawExtension
+
+```go
+func GitRepositoryStatusToRawExtension(status gitrepodomain.GitRepositoryStatus) *runtime.RawExtension
+```
+
+GitRepositoryStatusToRawExtension marshals a GitRepositoryStatus to a RawExtension. Used in test fixtures.
 
 <a name="ParseImage"></a>
 ## func ParseImage

@@ -34,6 +34,10 @@ One reconciler, dispatched by provider string — vault.go/aws.go/azure.go/ gcp.
 
 This reconciler owns the store \*pointer\* only. Secret values are populated into the backend by a separate, out\-of\-band process; nothing here reads or writes secret contents.
 
+This file owns EnvironmentStatusContract — the rich status written into status.contract on every Environment reconcile.
+
+It is serialised as raw JSON by the environment\-observer and read by kubectl print columns, the UI, and downstream automation. The fields mirror what an operator needs at a glance without kubectl describe: phase, readiness summary, component breakdown, and timestamps.
+
 Package api builds the ESO SecretStore spec.provider.vault block from ResolvedVaultConfig.
 
 See also:
@@ -44,6 +48,9 @@ See also:
 
 - [Constants](<#constants>)
 - [func ResolveStoreName\(provider string\) string](<#ResolveStoreName>)
+- [type ComponentStatus](<#ComponentStatus>)
+- [type EnvironmentPhase](<#EnvironmentPhase>)
+- [type EnvironmentStatusContract](<#EnvironmentStatusContract>)
 - [type SecretStoreReconciler](<#SecretStoreReconciler>)
   - [func NewSecretStoreReconciler\(c client.Client, log logr.Logger\) \*SecretStoreReconciler](<#NewSecretStoreReconciler>)
   - [func \(r \*SecretStoreReconciler\) Reconcile\(ctx context.Context, resolved \*environmentresolve.ResolvedEnvironment, storeKind string\) error](<#SecretStoreReconciler.Reconcile>)
@@ -76,6 +83,85 @@ func ResolveStoreName(provider string) string
 ```
 
 ResolveStoreName maps the secretStore.provider string from the environment contract to the corresponding ClusterSecretStore name. Unknown or empty provider falls back to the fake store — safe for local kind cluster development. Must not be used in production without a valid provider declared on the Environment CR.
+
+<a name="ComponentStatus"></a>
+## type ComponentStatus
+
+ComponentStatus is the readiness summary for a single composed CR \(Build, GitRepository, Deployment, ServiceUnit, Package, Route\).
+
+```go
+type ComponentStatus struct {
+    // Name is the CR name.
+    Name string `json:"name"`
+    // Kind is the CR kind (Build, GitRepository, Deployment, etc.).
+    Kind string `json:"kind"`
+    // Ready is true when the component has reached its terminal ready state.
+    Ready bool `json:"ready"`
+    // Message is the human-readable reason for the current state.
+    // Empty when Ready is true.
+    Message string `json:"message,omitempty"`
+}
+```
+
+<a name="EnvironmentPhase"></a>
+## type EnvironmentPhase
+
+EnvironmentPhase is the aggregate phase of the delivery chain.
+
+```go
+type EnvironmentPhase string
+```
+
+<a name="EnvironmentPhaseReady"></a>
+
+```go
+const (
+    EnvironmentPhaseReady   EnvironmentPhase = "ENVIRONMENT_PHASE_READY"
+    EnvironmentPhasePending EnvironmentPhase = "ENVIRONMENT_PHASE_PENDING"
+    EnvironmentPhaseFailed  EnvironmentPhase = "ENVIRONMENT_PHASE_FAILED"
+)
+```
+
+<a name="EnvironmentStatusContract"></a>
+## type EnvironmentStatusContract
+
+EnvironmentStatusContract is the rich status payload written into status.contract on every Environment reconcile. It is serialised as raw JSON — kubectl print columns, the UI, and downstream automation all read directly from these fields.
+
+```go
+type EnvironmentStatusContract struct {
+    // Phase is the aggregate phase of the delivery chain.
+    // ENVIRONMENT_PHASE_READY when all components are ready.
+    // ENVIRONMENT_PHASE_PENDING when any component is not yet ready.
+    // ENVIRONMENT_PHASE_FAILED when any component has failed permanently.
+    Phase EnvironmentPhase `json:"phase"`
+
+    // Ready is true when phase is ENVIRONMENT_PHASE_READY.
+    Ready bool `json:"ready"`
+
+    // Message is a human-readable summary of the first non-ready component.
+    // Empty when all components are ready.
+    // +optional
+    Message string `json:"message,omitempty"`
+
+    // Reason is a machine-readable single-word reason for the current phase.
+    // +optional
+    Reason string `json:"reason,omitempty"`
+
+    // Components is the per-CR readiness breakdown of the delivery chain.
+    // +optional
+    Components []ComponentStatus `json:"components,omitempty"`
+
+    // ReadyCount is the number of components that are currently ready.
+    ReadyCount int `json:"readyCount"`
+
+    // TotalCount is the total number of composed components discovered.
+    TotalCount int `json:"totalCount"`
+
+    // LastUpdated is the timestamp of the most recent status write (RFC3339).
+    // +optional
+    LastUpdated *time.Time `json:"lastUpdated,omitempty"`
+}
+```
 
 <a name="SecretStoreReconciler"></a>
 ## type SecretStoreReconciler
