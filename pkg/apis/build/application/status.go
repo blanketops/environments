@@ -52,10 +52,8 @@ func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 }
 
 // Write merges the provided conditions into the Build CR status and persists.
-// Uses RetryOnConflict + re-fetch on each attempt — the buildrun-observer
-// writes BuildSuccess concurrently which bumps resourceVersion between the
-// reconciler's initial fetch and this write, causing conflicts. Re-fetching
-// on every retry attempt guarantees we always write to the latest version.
+// Single-attempt dumb write — if it conflicts the error surfaces to the
+// controller and the runtime requeues against a fresh resourceVersion.
 //
 // The caller's Build object is used only as a lookup key for its conditions
 // — its local status is NOT refreshed from the re-fetched latest version.

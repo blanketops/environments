@@ -27,7 +27,6 @@ import (
 
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	environmentv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
@@ -50,10 +49,9 @@ func NewStatusWriter(c client.Client, log logr.Logger) *StatusWriter {
 	}
 }
 
-// Write merges the provided conditions into the ServiceUnit CR status and
-// persists. Uses RetryOnConflict + re-fetch on each attempt — concurrent
-// writers may bump resourceVersion between the reconciler's initial fetch
-// and this write. Re-fetching guarantees we always write to the latest version.
+// Write merges the provided conditions into the ServiceUnit CR status and persists.
+// Single-attempt dumb write — if it conflicts the error surfaces to the
+// controller and the runtime requeues against a fresh resourceVersion.
 func (w *StatusWriter) Write(
 	ctx context.Context,
 	su *environmentv1alpha1.ServiceUnit,
@@ -61,34 +59,24 @@ func (w *StatusWriter) Write(
 ) error {
 	log := w.Log.WithValues("serviceunit", su.Name, "namespace", su.Namespace)
 
-	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
-		latest := &environmentv1alpha1.ServiceUnit{}
-		if err := w.Client.Get(ctx, client.ObjectKeyFromObject(su), latest); err != nil {
-			log.Error(err, "failed to re-fetch serviceunit before status write")
-			return err
-		}
+	latest := &environmentv1alpha1.ServiceUnit{}
+	if err := w.Client.Get(ctx, client.ObjectKeyFromObject(su), latest); err != nil {
+		log.Error(err, "failed to re-fetch serviceunit before status write")
+		return err
+	}
 
-		for _, cond := range conds {
-			latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
-			log.Info(
-				"condition merged",
-				"type",
-				cond.Type,
-				"status",
-				cond.Status,
-				"reason",
-				cond.Reason,
-			)
-		}
+	for _, cond := range conds {
+		latest.Status.Conditions = mergeCondition(latest.Status.Conditions, cond)
+		log.Info("condition merged", "type", cond.Type, "status", cond.Status, "reason", cond.Reason)
+	}
 
-		if err := w.Client.Status().Update(ctx, latest); err != nil {
-			log.Error(err, "failed to persist serviceunit status")
-			return err
-		}
+	if err := w.Client.Status().Update(ctx, latest); err != nil {
+		log.Error(err, "failed to persist serviceunit status")
+		return err
+	}
 
-		log.Info("serviceunit status persisted")
-		return nil
-	})
+	log.Info("serviceunit status persisted")
+	return nil
 }
 
 // mergeCondition upserts newCond by Type; see conditions.Merge.
