@@ -16,12 +16,17 @@ limitations under the License.
 package application
 
 import (
+	"context"
 	"errors"
 	"testing"
 
 	"github.com/go-logr/logr"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
+	env1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	"github.com/blanketops/environments/pkg/apis/deployment/domain"
 )
 
@@ -152,5 +157,107 @@ func TestDeploymentRemoveCondition_NoOpForAbsentType(t *testing.T) {
 	got := removeCondition(conds, "DeploymentFailed")
 	if len(got) != 1 {
 		t.Errorf("removeCondition removed something it should not: %+v", got)
+	}
+}
+
+// --- WriteDeploymentResult ---
+
+func newDeploymentTestScheme(t *testing.T) *runtime.Scheme {
+	t.Helper()
+	s := runtime.NewScheme()
+	if err := env1alpha1.AddToScheme(s); err != nil {
+		t.Fatalf("AddToScheme: %v", err)
+	}
+	return s
+}
+
+func newDeploymentTestClient(t *testing.T, objs ...client.Object) client.Client {
+	t.Helper()
+	return fake.NewClientBuilder().
+		WithScheme(newDeploymentTestScheme(t)).
+		WithStatusSubresource(&env1alpha1.Deployment{}).
+		WithObjects(objs...).
+		Build()
+}
+
+func TestWriteDeploymentResult_RunError_WritesDeploymentFailed(t *testing.T) {
+	depl := &env1alpha1.Deployment{Name: "web", Namespace: "default"}
+	c := newDeploymentTestClient(t, depl)
+	w := NewStatusWriter(c, logr.Discard())
+
+	if err := w.WriteDeploymentResult(context.Background(), depl, nil, errors.New("apply failed")); err != nil {
+		t.Fatalf("WriteDeploymentResult: %v", err)
+	}
+
+	var got env1alpha1.Deployment
+	if err := c.Get(context.Background(), client.ObjectKeyFromObject(depl), &got); err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if len(got.Status.Conditions) != 1 || got.Status.Conditions[0].Type != "DeploymentFailed" {
+		t.Errorf("unexpected conditions: %+v", got.Status.Conditions)
+	}
+}
+
+func TestWriteDeploymentResult_ReadyPhase_WritesDeploymentReady(t *testing.T) {
+	depl := &env1alpha1.Deployment{Name: "web", Namespace: "default"}
+	c := newDeploymentTestClient(t, depl)
+	w := NewStatusWriter(c, logr.Discard())
+
+	result := &domain.DeploymentResult{Phase: domain.DeploymentPhaseReady, Message: "all units up"}
+	if err := w.WriteDeploymentResult(context.Background(), depl, result, nil); err != nil {
+		t.Fatalf("WriteDeploymentResult: %v", err)
+	}
+
+	var got env1alpha1.Deployment
+	if err := c.Get(context.Background(), client.ObjectKeyFromObject(depl), &got); err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if len(got.Status.Conditions) != 1 || got.Status.Conditions[0].Type != "DeploymentReady" {
+		t.Errorf("unexpected conditions: %+v", got.Status.Conditions)
+	}
+}
+
+func TestWriteDeploymentResult_NilResultAndNilError_WritesNothing(t *testing.T) {
+	depl := &env1alpha1.Deployment{Name: "web", Namespace: "default"}
+	c := newDeploymentTestClient(t, depl)
+	w := NewStatusWriter(c, logr.Discard())
+
+	if err := w.WriteDeploymentResult(context.Background(), depl, nil, nil); err != nil {
+		t.Fatalf("WriteDeploymentResult: %v", err)
+	}
+
+	var got env1alpha1.Deployment
+	if err := c.Get(context.Background(), client.ObjectKeyFromObject(depl), &got); err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if len(got.Status.Conditions) != 0 {
+		t.Errorf("expected no conditions, got: %+v", got.Status.Conditions)
+	}
+}
+
+func TestWriteDeploymentResult_SupersedesPriorCondition(t *testing.T) {
+	depl := &env1alpha1.Deployment{
+		Name: "web", Namespace: "default",
+		Status: env1alpha1.DeploymentStatus{
+			Conditions: []metav1.Condition{
+				{Type: "DeploymentFailed", Status: metav1.ConditionFalse, Reason: "DeploymentFailed"},
+			},
+		},
+	}
+	c := newDeploymentTestClient(t, depl)
+	w := NewStatusWriter(c, logr.Discard())
+
+	result := &domain.DeploymentResult{Phase: domain.DeploymentPhaseReady, Message: "recovered"}
+	if err := w.WriteDeploymentResult(context.Background(), depl, result, nil); err != nil {
+		t.Fatalf("WriteDeploymentResult: %v", err)
+	}
+
+	var got env1alpha1.Deployment
+	if err := c.Get(context.Background(), client.ObjectKeyFromObject(depl), &got); err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	// DeploymentReady added, DeploymentFailed superseded → 1 condition
+	if len(got.Status.Conditions) != 1 || got.Status.Conditions[0].Type != "DeploymentReady" {
+		t.Errorf("expected only DeploymentReady, got: %+v", got.Status.Conditions)
 	}
 }
