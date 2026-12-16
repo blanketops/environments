@@ -23,25 +23,9 @@ import (
 	"os/exec"
 )
 
-// run executes a command, wiring stdout and stderr to the terminal.
-func run(cmd string, args ...string) error {
-	c := exec.Command(cmd, args...)
-	c.Stdout = os.Stdout
-	c.Stderr = os.Stderr
-	return c.Run()
-}
-
-// goCmd builds a go subcommand, prepending -mod=vendor when a vendor
-// directory is present so local builds (no vendor) and CI builds (vendor
-// restored from snapshot) both work without separate configurations.
-func goCmd(verb string, extra ...string) error {
-	args := []string{verb}
-	if _, err := os.Stat("vendor"); err == nil {
-		args = append(args, "-mod=vendor")
-	}
-	args = append(args, extra...)
-	return run("go", args...)
-}
+// =============================================================================
+// Targets
+// =============================================================================
 
 // Build verifies the full package graph compiles. No binary is produced —
 // environments is a library, not an application.
@@ -54,6 +38,22 @@ func Build() error {
 func Vet() error {
 	fmt.Println("🔍 Vetting")
 	return goCmd("vet", "./...")
+}
+
+// Fmt runs goimports across all Go source files, writing changes in-place.
+// goimports handles both formatting and import grouping (stdlib / external /
+// local in separate blocks — required by .golangci.yml's local-prefixes config).
+//
+// Install: go install golang.org/x/tools/cmd/goimports@latest
+//
+// Falls back to plain gofmt if goimports is not on PATH.
+func Fmt() error {
+	fmt.Println("🖊  Formatting")
+	if err := run("goimports", "-w", "-local", "github.com/blanketops/environments", "."); err != nil {
+		fmt.Println("⚠️  goimports not found, falling back to gofmt")
+		return run("gofmt", "-w", ".")
+	}
+	return nil
 }
 
 // Lint runs golangci-lint against the configured gate (.golangci.yml).
@@ -87,9 +87,12 @@ func Coverage() error {
 	return nil
 }
 
-// Check is the full local gate: vet → lint → test.
+// Check is the full local gate: fmt → vet → lint → test.
 // Run this before pushing — it mirrors what CI validates.
 func Check() error {
+	if err := Fmt(); err != nil {
+		return err
+	}
 	if err := Vet(); err != nil {
 		return err
 	}
@@ -118,4 +121,29 @@ func Clean() {
 	fmt.Println("🧹 Cleaning")
 	os.RemoveAll("bin")
 	os.Remove("coverage.out")
+}
+
+// =============================================================================
+// Helpers — not mage targets
+// =============================================================================
+
+// run executes cmd with args, wiring stdout and stderr to the terminal.
+// All targets call through here — never shell out directly.
+func run(cmd string, args ...string) error {
+	c := exec.Command(cmd, args...)
+	c.Stdout = os.Stdout
+	c.Stderr = os.Stderr
+	return c.Run()
+}
+
+// goCmd runs a go subcommand, prepending -mod=vendor when a vendor directory
+// is present so local builds (no vendor) and CI builds (vendor restored from
+// snapshot) both work without separate configuration.
+func goCmd(verb string, extra ...string) error {
+	args := []string{verb}
+	if _, err := os.Stat("vendor"); err == nil {
+		args = append(args, "-mod=vendor")
+	}
+	args = append(args, extra...)
+	return run("go", args...)
 }
