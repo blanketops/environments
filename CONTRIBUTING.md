@@ -1,7 +1,14 @@
 # Contributing to BlanketOps Environments
 
-Thank you for your interest. Contributions of every kind are welcome: bug
-reports, documentation, reviews, design discussion and code.
+> **The project is not accepting contributions yet.**
+>
+> BlanketOps Environments is in early development and is not yet set up to
+> receive external contributions, including pull requests. Pull requests
+> from outside the maintainer team will be closed without review for now.
+>
+> Bug reports and feedback opened as issues are still welcome, and this
+> document stays in place as the reference for how contributions will work
+> once the project opens up.
 
 Everyone taking part follows the [Code of Conduct](.github/CODE_OF_CONDUCT.md). How
 decisions are made is described in [GOVERNANCE.md](GOVERNANCE.md).

@@ -244,11 +244,11 @@ Full documentation: **[blanketops-environments.netlify.app](https://blanketops-e
 
 ---
 
-BlanketOps Environments is developed in the open, and contributions are welcome. Good first steps: try the quick start, open an issue for anything that surprised you, or add your organization to [ADOPTERS.md](ADOPTERS.md).
+BlanketOps Environments is developed in the open, but is not accepting external contributions yet — pull requests will be closed without review for now. Good first steps: try the quick start, open an issue for anything that surprised you, or add your organization to [ADOPTERS.md](ADOPTERS.md).
 
 | | |
 |---|---|
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Report issues, set up a dev environment, open pull requests |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Report issues, set up a dev environment — pull requests are not accepted yet |
 | [DEVELOPING.md](docs/DEVELOPING.md) | How the repositories relate, the patterns the code follows, how to add or change a resource type |
 | [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md) | The CNCF Code of Conduct, which applies in all project spaces |
 | [CODEBASES.md](CODEBASES.md) | The repositories that make up the project and what each is for |
