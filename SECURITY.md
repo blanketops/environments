@@ -5,13 +5,13 @@ This policy covers every repository of BlanketOps Environments, listed in
 
 ## Supported Versions
 
-This project is pre-1.0. Security fixes are only made for the latest
-released minor version — older releases do not receive patches.
+Security fixes are only made for the latest released minor version — older
+releases do not receive patches.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.8.x   | :white_check_mark: |
-| < 0.8   | :x:                |
+| 1.5.x   | :white_check_mark: |
+| < 1.5   | :x:                |
 
 The other repositories version independently; for each, only the latest
 release is supported.
