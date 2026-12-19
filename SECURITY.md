@@ -45,6 +45,47 @@ versions and the fix.
 
 ## Security practices
 
-- CodeQL, govulncheck and OpenSSF Scorecard run in CI.
-- Native Go fuzz targets cover the parsing of contract data taken from
-  Custom Resources.
+How this repository is secured today.
+
+### Static and dependency scanning
+
+- CodeQL static analysis (Go) runs on pull requests and weekly; findings
+  are uploaded to the GitHub Security tab.
+- govulncheck scans the vendored dependency tree for reachable
+  vulnerabilities, on pull requests and weekly.
+- OpenSSF Scorecard checks the supply-chain posture on pull requests and
+  weekly.
+- Native Go fuzz targets (`testing.F`) cover the parsing of contract data
+  taken from Custom Resources; they run in CI on pushes to `main` and on a
+  weekly schedule.
+
+### Dependency hygiene
+
+- Dependabot keeps GitHub Actions and Go module dependencies current with
+  weekly pull requests.
+- The `vendor/` tree is built once and cached as a content-addressed OCI
+  snapshot, keyed on the hash of `go.sum`. CI builds offline against
+  `vendor/`, so an upstream module being yanked or tampered with cannot
+  change what a build compiles.
+
+### Release integrity
+
+- Every release artifact — the Go package docs, the coverage reports and the
+  SBOM — is signed with Cosign (keyless OIDC) **before** the release is
+  published, so a published release always has signatures.
+- SLSA v1 build-provenance attestations are generated for the release
+  artifacts.
+- An SPDX SBOM of the module (generated with syft) is attached to every
+  release.
+- The release workflows commit through the GitHub API, so their commits
+  carry verified signatures.
+
+### Repository controls
+
+- Branch protection on `main` and `develop` requires CI checks to pass
+  before merge (**Vendor Snapshot** and **Lint, Vet, Test** on both, plus
+  **Test and Coverage** on `main`).
+- Every commit requires a Developer Certificate of Origin sign-off.
+- Vulnerability reports are handled privately (see
+  [Reporting a Vulnerability](#reporting-a-vulnerability)); public issues
+  are not used for security reports.
