@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.png" alt="BlanketOps — Deterministic Software Delivery" width="200">
+  <img src="docs/assets/logo.png" alt="BlanketOps Environments — Deterministic Software Delivery" width="200">
 </p>
 
 <h1 align="center">BlanketOps Environments</h1>
@@ -38,7 +38,7 @@ There is no pipeline to babysit and no central orchestrator to fail. Every resou
 
 Kubernetes delivery is fragile by default. CI doesn't know about deployments, ingress doesn't know about certs, and runners don't know about environments. The result is implicit state, hidden coupling, and entropy that compounds with every release.
 
-BlanketOps replaces that with typed domain primitives:
+BlanketOps Environments replaces that with typed domain primitives:
 
 | | |
 |---|---|
@@ -99,7 +99,7 @@ That's the model. You declare it, and it converges.
 
 ## Install the CLI
 
-`bops-env` is the BlanketOps CLI. It installs and manages Environments on a cluster. It's a single Go binary.
+`bops-env` is the BlanketOps Environments CLI. It installs and manages Environments on a cluster. It's a single Go binary.
 
 **Linux (prebuilt binaries)**
 
@@ -133,7 +133,7 @@ mage build
 | `bops-env dependencies install [name]` | Install the platform stack, or one named dependency |
 | `bops-env dependencies status [name]` | Show install status for all dependencies, or one |
 | `bops-env cluster up/down/status [name]` | Manage a local kind cluster |
-| `bops-env secrets bootstrap/push/verify <provider>` | Bootstrap BlanketOps secrets into a secret store (aws, azure, gcp, vault) |
+| `bops-env secrets bootstrap/push/verify <provider>` | Bootstrap BlanketOps Environments secrets into a secret store (aws, azure, gcp, vault) |
 | `bops-env self install` | Fetch and install the latest bops-env binary |
 | `bops-env version` | Print the CLI version |
 | `bops-env` (no args) | List all commands; every subcommand takes `--help` |
@@ -196,7 +196,7 @@ The result is consistent behaviour across every client and no hidden side effect
 | **Route** | Workload-to-host binding; runtime materialisation | [docs](https://blanketops-environments.netlify.app/docs/concepts/route/) |
 | **Domain** | TLS chain ownership; cert-manager and Knative bridge | [docs](https://blanketops-environments.netlify.app/docs/concepts/domain/) |
 
-BlanketOps doesn't reinvent the tools underneath. It delegates to **Crossplane** for infrastructure, **Shipwright** for builds, **Knative and Kourier** for serving, **Flux** for GitOps, **Argo Events** for webhooks, **External Secrets** for secret stores, **Tekton** for pipelines, and **Carvel kapp** for application deployment. Only the reconciliation layer is ours.
+BlanketOps Environments doesn't reinvent the tools underneath. It delegates to **Crossplane** for infrastructure, **Shipwright** for builds, **Knative and Kourier** for serving, **Flux** for GitOps, **Argo Events** for webhooks, **External Secrets** for secret stores, **Tekton** for pipelines, and **Carvel kapp** for application deployment. Only the reconciliation layer is ours.
 
 ---
 
@@ -252,7 +252,7 @@ BlanketOps Environments is developed in the open, and contributions are welcome.
 | [DEVELOPING.md](docs/DEVELOPING.md) | How the repositories relate, the patterns the code follows, how to add or change a resource type |
 | [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md) | The CNCF Code of Conduct, which applies in all project spaces |
 | [CODEBASES.md](CODEBASES.md) | The repositories that make up the project and what each is for |
-| [GOVERNANCE.md](GOVERNANCE.md) | How decisions are made and how the project relates to BlanketOps' commercial products |
+| [GOVERNANCE.md](GOVERNANCE.md) | How decisions are made and how the project relates to BlanketOps Environments' commercial products |
 | [MAINTAINERS.md](MAINTAINERS.md) | Who maintains the project |
 | [ADOPTERS.md](ADOPTERS.md) | Who uses it |
 | [SECURITY.md](SECURITY.md) | Supported versions and how to report a vulnerability privately |
