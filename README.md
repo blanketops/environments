@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/blanketops/environments/releases"><img alt="Release" src="https://img.shields.io/badge/release-v1.0.0-blue"></a>
+  <a href="https://github.com/blanketops/environments/releases"><img alt="Release" src="https://img.shields.io/github/v/release/blanketops/environments"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache%202.0-green"></a>
   <a href="https://blanketops-environments.netlify.app"><img alt="Docs" src="https://img.shields.io/badge/docs-blanketops--environments-informational"></a>
   <a href=".github/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/CNCF-Code%20of%20Conduct-lightgrey"></a>
@@ -67,18 +67,25 @@ See [Install the CLI](#install-the-cli) below.
 ### 2. Bootstrap the cluster
 
 ```bash
+# Optional: create a local kind cluster if you don't have one
+bops-env cluster up
+
+# Install the platform stack Environments delegates to
+bops-env dependencies install
+
+# Install the Environments operator (CRDs, RBAC, controller-manager)
 bops-env install
 ```
 
-This installs what Environments delegates to: Crossplane, External Secrets, Knative and Kourier, and Shipwright, plus the Environments controller. Re-running it is safe.
+The dependency stack, in install order: Carvel kapp, Argo Events, Tekton Pipelines and Dashboard, Shipwright Build, Crossplane with the upjet-github provider CRDs, External Secrets, the Shipwright cluster build strategies (Buildpacks, Kaniko, Buildah), Flux, Knative Serving, and Kourier. Re-running any step is safe; `bops-env dependencies status` shows what's already in place.
 
 ### 3. Declare an environment
 
 ```bash
-kubectl apply -f examples/quickstart/
+kubectl apply -k examples/quickstart/
 ```
 
-<!-- TODO: confirm the examples/quickstart path and manifests ship in this repo, or link to the environments-install repo. -->
+The [examples/](examples/) tree ships in this repo: `quickstart/` runs one workload from a public image with no credentials; `builds/` and `git-to-deploy/` cover the source-to-deploy flow against real git and registry credentials.
 
 ### 4. Watch it converge
 
@@ -90,33 +97,26 @@ An Environment is the root of the delivery chain, and it's inert on its own. It 
 
 That's the model. You declare it, and it converges.
 
-<!-- TODO: confirm examples/quickstart/ exists here, or link to config/samples in environments-install. -->
-
 ## Install the CLI
 
 `bops-env` is the BlanketOps CLI. It installs and manages Environments on a cluster. It's a single Go binary.
 
-<!-- TODO: replace the placeholders below with the real release asset names and checksum steps. -->
-
-**Linux and macOS**
+**Linux (prebuilt binaries)**
 
 ```bash
-# Download the latest release for your platform
-curl -fsSL -o bops-env \
-  https://github.com/blanketops/environments-cli/releases/latest/download/bops-env_<os>_<arch>
+# amd64 (static build — arm64: use bops-env-static-arm64)
+curl -fsSLO https://github.com/blanketops/environments-cli/releases/latest/download/bops-env-static
 
-chmod +x bops
-sudo mv bops-env /usr/local/bin/
+chmod +x bops-env-static
+sudo mv bops-env-static /usr/local/bin/bops-env
 ```
 
-**Windows**
-
-Download `bops_windows_amd64.exe` from the [releases page](https://github.com/blanketops/environments-cli/releases), rename it to `bops.exe`, and add it to your `PATH`.
+Release binaries are signed — each asset on the [releases page](https://github.com/blanketops/environments-cli/releases) ships with a `.sig` alongside it. There is no prebuilt Windows or macOS binary yet; build from source below.
 
 **Verify**
 
 ```bash
-bops version
+bops-env version
 ```
 
 **From source**
@@ -129,11 +129,14 @@ mage build
 
 | Command | What it does |
 |---------|--------------|
-| `bops-env install` | Bootstrap a cluster with Environments and its dependencies |
+| `bops-env install` / `uninstall` | Install or remove the Environments operator (CRDs, RBAC, controller-manager) |
+| `bops-env dependencies install [name]` | Install the platform stack, or one named dependency |
+| `bops-env dependencies status [name]` | Show install status for all dependencies, or one |
+| `bops-env cluster up/down/status [name]` | Manage a local kind cluster |
+| `bops-env secrets bootstrap/push/verify <provider>` | Bootstrap BlanketOps secrets into a secret store (aws, azure, gcp, vault) |
+| `bops-env self install` | Fetch and install the latest bops-env binary |
 | `bops-env version` | Print the CLI version |
-| `bops-env --help` | List all commands |
-
-<!-- TODO: add uninstall and any other subcommands you want documented at 1.0. -->
+| `bops-env` (no args) | List all commands; every subcommand takes `--help` |
 
 ---
 
@@ -155,8 +158,6 @@ kubectl get environments -w
 The Environment moves back to Pending because a child it was watching is now missing. It does **not** recreate the child. Each primitive — ServiceUnit, Deployment, GitRepository, and so on — is managed by its own controller. If that controller reconciles on a deletion event, it brings the resource back. If it doesn't, the resource stays gone until you re-apply it.
 
 The Environment is the view. The primitives are the work.
-
-<!-- TODO: swap in a short terminal recording (docs/assets/observer.gif) showing the status reflect. -->
 
 ---
 
@@ -195,7 +196,7 @@ The result is consistent behaviour across every client and no hidden side effect
 | **Route** | Workload-to-host binding; runtime materialisation | [docs](https://blanketops-environments.netlify.app/docs/concepts/route/) |
 | **Domain** | TLS chain ownership; cert-manager and Knative bridge | [docs](https://blanketops-environments.netlify.app/docs/concepts/domain/) |
 
-BlanketOps doesn't reinvent the tools underneath. It delegates to **Crossplane** for infrastructure, **Shipwright** for builds, **Knative and Kourier** for serving, **Flux** for GitOps, and **Argo Events** for webhooks. Only the reconciliation layer is ours.
+BlanketOps doesn't reinvent the tools underneath. It delegates to **Crossplane** for infrastructure, **Shipwright** for builds, **Knative and Kourier** for serving, **Flux** for GitOps, **Argo Events** for webhooks, **External Secrets** for secret stores, **Tekton** for pipelines, and **Carvel kapp** for application deployment. Only the reconciliation layer is ours.
 
 ---
 
@@ -214,21 +215,18 @@ BlanketOps doesn't reinvent the tools underneath. It delegates to **Crossplane**
 
 ## Stability and roadmap
 
-BlanketOps Environments follows [Semantic Versioning](https://semver.org). **`v1.0.0` is a stable public contract** for the resources listed as stable below.
+BlanketOps Environments follows [Semantic Versioning](https://semver.org). **v1 is a stable public contract** for the resources listed below.
 
 | | |
 |---|---|
-| **Current version** | `v1.0.0` |
+| **Current version** | `v1.5.0` |
 | **API status** | Stable. Breaking changes now require a major version. |
 | **Intended use** | Integration with BlanketOps Environments controllers |
 
-<!-- TODO: confirm each row's real status at v1.0.0 before publishing. -->
-
 | Area | Status |
 |------|--------|
-| Environment, GitRepository, GitHubEvent, Build, ServiceUnit, Package | Stable in v1.0.0 |
-| Route and Domain | <!-- TODO: stable, or still deferred? --> |
-| Deployment | Planned for `v2.0.0` |
+| Environment, GitRepository, GitHubEvent, Build, ServiceUnit, Package | Stable in v1 |
+| Deployment, Route, Domain | Stable in v1 |
 
 See the [Roadmap](https://blanketops-environments.netlify.app/docs/Roadmap) for what has shipped and what's next.
 
@@ -243,8 +241,6 @@ Full documentation: **[blanketops-environments.netlify.app](https://blanketops-e
 | CRD definitions (Build API) | [docs](https://blanketops-environments.netlify.app/docs/api/environments/build/) |
 | API overview and state transitions | [docs](https://blanketops-environments.netlify.app/docs/api/overview/) |
 | Delivery lifecycle (state machine model) | [docs](https://blanketops-environments.netlify.app/docs/model/state-machine/) |
-
-<!-- TODO: confirm per-resource status at 1.0 (Deployment planned for v2.0.0; Route/Domain?). -->
 
 ---
 
